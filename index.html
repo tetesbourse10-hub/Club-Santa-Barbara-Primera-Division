@@ -9716,6 +9716,7 @@ window.addEventListener('popstate', () => {
   if (_tryOpenPartidoFromHash()) return;
   if (_tryRestoreRouteFromHash()) return;
   closePlayerProfile(true);
+  if (!location.hash) goBack();
 });
 
 // ──────────────────────────────────────────────
@@ -9766,6 +9767,9 @@ function openSection(section) {
 }
 
 function goBack() {
+  // Inicio = URL limpia, sin hash: antes el link quedaba con el último
+  // lugar visitado aunque se estuviera parado en la home.
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   document.getElementById('landing').style.display = 'flex';
   document.getElementById('app').style.display = 'none';
   document.getElementById('mobile-bottom-nav').style.display = 'none';
@@ -9806,14 +9810,25 @@ function _updateBackBtnVisibility() {
   if (btn) btn.style.display = _navStack.length ? 'inline-block' : 'none';
 }
 function _navPush(label, restore) {
-  _navStack.push({ label, restore, scrollY: window.scrollY });
+  // hash: el link de la vista de la que se sale — al tocar "Volver" se
+  // vuelve a poner tal cual (si no, la URL quedaba con el lugar del que se
+  // volvía y copiar el link llevaba a otro lado).
+  _navStack.push({ label, restore, scrollY: window.scrollY, hash: location.hash });
   _updateBackBtnVisibility();
+}
+function _navRestoreHash(h) {
+  if (h == null || /^#(jugador|partido)/.test(h)) return;
+  const url = h || (location.pathname + location.search);
+  const apply = () => { if (location.hash !== h) history.replaceState(null, '', url); };
+  apply();
+  setTimeout(apply, 0);
 }
 function volverAtras() {
   const entry = _navStack.pop();
   _updateBackBtnVisibility();
   if (entry && typeof entry.restore === 'function') {
     entry.restore();
+    _navRestoreHash(entry.hash);
     if (typeof entry.scrollY === 'number') setTimeout(() => window.scrollTo(0, entry.scrollY), 0);
     return;
   }
