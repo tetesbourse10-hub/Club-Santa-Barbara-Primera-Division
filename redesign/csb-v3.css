@@ -3327,3 +3327,38 @@ body { overflow-x: clip; }
   #tab-historial .jx-kpis:has(> div:nth-child(6)) > div:nth-child(6) { grid-column: 1 / -1; }
   #tab-historial .jx-kpis:has(> div:nth-child(6)) > div:nth-child(6) span { white-space: normal; font-size: 0.62rem !important; }
 }
+
+/* Celular: 11 titular / Suplentes / Cambios con el mismo diseño nuevo que desktop */
+@media (max-width: 768px) {
+  .fdx-squads { display: flex !important; margin-top: 12px; }
+  .ap-squad-tabs-m { display: none !important; }
+  .fdx-sq { padding: 8px 12px !important; border-radius: 16px !important; }
+  .fdx-row { padding: 7px 0; }
+  .fdx-name { font-size: 0.84rem; }
+  .fdx-change { justify-content: space-between; }
+}
+
+/* Detalle (goleadores / asistidores / presencias) en el celular — filas v3 dentro de una sola ficha */
+@media (max-width: 768px) {
+  .ed-mobile-section .mrow-cards { background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)); border: 1px solid var(--v3-line-2); border-radius: 18px; padding: 4px 12px; }
+  .ed-mobile-section .mrow-card { background: none !important; border: 0 !important; border-top: 1px solid var(--v3-line) !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 10px 0 !important; }
+  .ed-mobile-section .mrow-card:first-child { border-top: 0 !important; }
+  .ed-mobile-section .mrow-card.ed-top1, .ed-mobile-section .mrow-card.ed-top2, .ed-mobile-section .mrow-card.ed-top3 { background: none !important; }
+  .ed-mobile-section .mrow-title-row { gap: 10px !important; align-items: center; }
+  .ed-rank { width: 24px; height: 24px; min-width: 24px; border-radius: 50%; display: inline-flex !important; align-items: center; justify-content: center; font: 800 0.74rem 'Inter', sans-serif !important; color: var(--v3-muted) !important; background: none !important; }
+  .ed-rank.ed-m1 { background: #f3c24f !important; color: #071209 !important; }
+  .ed-rank.ed-m2 { background: #c9d3cf !important; color: #071209 !important; }
+  .ed-rank.ed-m3 { background: #d08b52 !important; color: #071209 !important; }
+  .ed-mobile-section .mrow-title { font-size: 0.9rem !important; font-weight: 700 !important; color: #fff !important; }
+  .ed-mobile-section .mrow-highlight { align-items: flex-end; background: none !important; border: 0 !important; padding: 0 !important; }
+  .ed-mobile-section .mrow-highlight-val { font-family: var(--v3-display); font-size: 1.35rem !important; line-height: 1; }
+  .ed-v-goles { color: #ef9f27 !important; } .ed-v-asist { color: #85b7eb !important; } .ed-v-pj { color: #8ef0b6 !important; }
+  .ed-mobile-section .mrow-highlight-label { font-size: 0.56rem !important; color: var(--v3-dim) !important; text-transform: uppercase; letter-spacing: 0.08em; }
+  .ed-mobile-section .mrow-chevron { color: var(--v3-dim) !important; }
+  .ed-mobile-section .ed-drill { background: rgba(3, 14, 8, 0.4); border-radius: 12px; margin-top: 8px; padding: 4px 10px; }
+  .ed-mobile-section .ed-drill-row { font-size: 0.78rem; padding: 5px 0; border-top: 1px solid var(--v3-line); }
+  .ed-mobile-section .ed-drill-row:first-child { border-top: 0; }
+  /* Último partido / Próximo (tabla) */
+  .tbx-mcards { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 0; }
+  .tbx-mcards .tbx-side { padding: 14px; border-radius: 18px; }
+}

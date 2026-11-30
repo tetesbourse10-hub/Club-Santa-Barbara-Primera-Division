@@ -10125,8 +10125,9 @@ function _aggregatePlayerRivalStats(matches) {
 // tarjeta (`ed-m-...`, distinto del `ed-...` de desktop) para que
 // window.edToggle pueda abrir/cerrar cada una sin colisionar ids en el DOM.
 function _edMobileCard(p, i, key, unitLabel, rid) {
-  const PODIO = ['🥇', '🥈', '🥉'];
-  const rankDisplay = i < 3 ? PODIO[i] : (i + 1);
+  // Diseño v3: puesto como número (1-2-3 en círculo dorado/plata/bronce),
+  // sin emojis de medalla.
+  const rankDisplay = i + 1;
   const topClass = i < 3 ? ` ed-top${i + 1}` : '';
   const rivales = Object.entries(p.porRival)
     .filter(([, v]) => v[key] > 0)
@@ -10139,14 +10140,14 @@ function _edMobileCard(p, i, key, unitLabel, rid) {
       <div class="mrow-top">
         <div class="mrow-top-main">
           <div class="mrow-title-row">
-            <span class="ed-rank${i < 3 ? ' ed-medal' : ''}">${rankDisplay}</span>
+            <span class="ed-rank${i < 3 ? ' ed-medal ed-m' + (i + 1) : ''}">${rankDisplay}</span>
             <span style="cursor:pointer" onclick="event.stopPropagation();goToPlayer('${nombreEsc}')">${_playerAvatarHtml(p.nombre)}</span>
             <div class="mrow-title">${pl(p.nombre)}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <div class="mrow-highlight">
-            <div class="mrow-highlight-val" style="color:var(--dorado)">${p[key]}</div>
+            <div class="mrow-highlight-val ed-v-${key}">${p[key]}</div>
             <div class="mrow-highlight-label">${unitLabel}</div>
           </div>
           <span class="mrow-chevron" id="${rid}-chev">▾</span>
@@ -12731,6 +12732,35 @@ function buildCentroDatosHtml(matches, opts) {
 // ──────────────────────────────────────────────
 // RENDER: APERTURA
 // ──────────────────────────────────────────────
+// Pastilla de Fecha a Fecha unificada (torneo actual y torneos anteriores):
+// "F3" + escudo + rival, con el puntito de color del resultado (v3-fw/fd/fl:
+// verde ganado, amarillo empate, rojo perdido).
+function _fechaChipHtml(f, onclick, label, partidos) {
+  const m = (partidos || []).find(x => parseInt(x.fecha) === f.n);
+  let r = '';
+  if (m && m.resultado != null && m.gf != null) {
+    const g = (typeof _csbGoles === 'function' ? _csbGoles(m) : null) || { csb: m.gf, riv: m.gc };
+    r = g.csb > g.riv ? ' v3-fw' : g.csb < g.riv ? ' v3-fl' : ' v3-fd';
+  }
+  return `<button class="ap-fecha-btn ${f.played ? 'played' : 'pending'} p ${f.played ? 'ok' : 'pe'}${r}" data-fecha="${f.n}" onclick="${onclick}(${f.n})" title="${f.rival ? 'vs ' + f.rival : ''}">${label || 'F' + f.n}${f.rival ? `<span class="fbx-crest">${_crestImgHtml(f.rival)}</span><span class="fbx-rival">${f.rival}</span>` : ''}</button>`;
+}
+// Ficha "Último partido" del diseño nuevo (la misma de desktop) — para los
+// torneos anteriores, en celular y desktop.
+function _tbxLastCardHtml(last, onclick, tabla, posLbl) {
+  if (!last) return `<div class="tbx-side"><div class="tbx-head"><span class="tbx-lbl">Último partido</span></div><div class="tbx-empty">Sin partidos jugados</div></div>`;
+  const g = _csbGoles(last);
+  const r = g.csb > g.riv ? 'w' : g.csb < g.riv ? 'l' : 'd';
+  const vis = /visit/i.test(last.local || '');
+  const csbT = `<div class="tbx-team"><span class="tbx-crest"><img src="logo-csb.webp" alt=""></span><b>Santa Bárbara</b></div>`;
+  const rivT = `<div class="tbx-team"><span class="tbx-crest">${_crestImgHtml(last.rival)}</span><b>${last.rival}</b></div>`;
+  const pos = (tabla || []).find(t => t.csb)?.pos;
+  return `<div class="tbx-side tbx-${r}" onclick="${onclick}">
+    <div class="tbx-head"><span class="tbx-lbl">Último partido</span><span class="tbx-res">${r === 'w' ? 'VICTORIA' : r === 'l' ? 'DERROTA' : 'EMPATE'}</span></div>
+    <div class="tbx-match">${vis ? rivT : csbT}<div class="tbx-score">${last.resultado}</div>${vis ? csbT : rivT}</div>
+    <div class="tbx-meta"><span><small>Fecha</small><b>${last.fecha}</b></span>${last.local ? `<span><small>Condición</small><b>${/local/i.test(last.local) ? 'Local' : /visit/i.test(last.local) ? 'Visitante' : last.local}</b></span>` : ''}</div>
+    ${pos ? `<div class="tbx-foot">${posLbl || 'Posición final'}: <b>${pos}</b> en la tabla</div>` : ''}
+  </div>`;
+}
 function renderTorneoApertura() {
   // BUG REAL encontrado (el auto-refresh de 60s "sacaba" al usuario de
   // Fecha a Fecha y lo mandaba a Centro de Datos): este render reconstruye
@@ -12988,15 +13018,7 @@ function renderTorneoApertura() {
       </div>
     </div>` : `<div class="tbx-side"><div class="tbx-head"><span class="tbx-lbl">Próximo partido</span></div><div class="tbx-empty">Torneo finalizado</div></div>`;
 
-  const lastCard = last ? `
-    <div class="ap-match-card" onclick="apSwitchTab('fechas');selectFecha(${last.fecha})">
-      <div class="ap-card-title">⚽ Último Partido</div>
-      ${badge(last)}
-      <div class="ap-mc-rival">vs ${last.rival}</div>
-      <div class="ap-mc-score" style="color:${rc(last)}">${last.resultado}</div>
-      <div class="ap-mc-meta">Fecha ${last.fecha}${last.local ? ' · ' + last.local : ''}${detLast?.dia ? '<br>' + detLast.dia : ''}${detLast?.hora ? ' · ' + detLast.hora : ''}</div>
-      ${last.posCSB ? `<div class="ap-mc-meta" style="color:var(--dorado)">🏅 Posición: ${last.posCSB}</div>` : ''}
-    </div>` : `<div class="ap-match-card"><div class="ap-card-title">⚽ Último Partido</div><div class="ap-mc-pending">Sin partidos jugados</div></div>`;
+  const lastCard = _tbxLastCardHtml(last, last ? `apSwitchTab('fechas');selectFecha(${last.fecha})` : '', d.tabla);
 
   const nextCard = next ? `
     <div class="ap-match-card" onclick="apSwitchTab('fechas');selectFecha(${next.fecha})">
@@ -13085,7 +13107,10 @@ function renderTorneoApertura() {
   const nextFechaNum = next ? parseInt(next.fecha) : null;
   const fechaBtns = allFechas.map(f => {
     const isNext = nextFechaNum !== null && f.n === nextFechaNum;
-    return `<button class="ap-fecha-btn ${f.played ? 'played' : 'pending'} p ${f.played ? 'ok' : isNext ? 'nx' : 'pe'}" data-fecha="${f.n}" onclick="selectFecha(${f.n})" title="${f.rival ? 'vs ' + f.rival : ''}">F${f.n}${isNext ? ' ⏱' : ''}${f.rival ? `<span class="fbx-crest">${_crestImgHtml(f.rival)}</span><span class="fbx-rival">${f.rival}</span>` : ''}</button>`;
+    const _pm = partidos.find(x => parseInt(x.fecha) === f.n);
+    const _g = _pm && _pm.resultado != null && _pm.gf != null ? (_csbGoles(_pm) || { csb: _pm.gf, riv: _pm.gc }) : null;
+    const _rc = _g ? (_g.csb > _g.riv ? ' v3-fw' : _g.csb < _g.riv ? ' v3-fl' : ' v3-fd') : '';
+    return `<button class="ap-fecha-btn ${f.played ? 'played' : 'pending'} p ${f.played ? 'ok' : isNext ? 'nx' : 'pe'}${_rc}" data-fecha="${f.n}" onclick="selectFecha(${f.n})" title="${f.rival ? 'vs ' + f.rival : ''}">F${f.n}${isNext ? ' ⏱' : ''}${f.rival ? `<span class="fbx-crest">${_crestImgHtml(f.rival)}</span><span class="fbx-rival">${f.rival}</span>` : ''}</button>`;
   }).join('');
 
   document.getElementById('torneo-apertura-content').innerHTML = `
@@ -13114,7 +13139,7 @@ function renderTorneoApertura() {
         ${tablaHtml}
         <div style="display:flex;flex-direction:column;gap:16px">${lastCardDesktop}${nextCardDesktop}</div>
       </div></div>
-      <div class="rsm-mobile">${_tablaMobileCardsHtml(tabla, copaLegendItems, aifaUrl)}${(isA && !fromAntiguos) ? `<div style="margin:0 16px 16px">${_SANCION_UBA_NOTA_HTML}</div>` : ''}<div class="ap-match-cards">${lastCard}${nextCard}</div></div>
+      <div class="rsm-mobile">${_tablaMobileCardsHtml(tabla, copaLegendItems, aifaUrl)}${(isA && !fromAntiguos) ? `<div style="margin:0 16px 16px">${_SANCION_UBA_NOTA_HTML}</div>` : ''}<div class="tbx-mcards">${lastCardDesktop}${nextCardDesktop}</div></div>
     </div>
 
     <div class="ap-tab-panel" id="ap-tab-fechas">
@@ -13327,15 +13352,7 @@ function renderTorneoApertura2025A() {
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
-  const lastCard = last ? `
-    <div class="ap-match-card" onclick="ap25SwitchTab('fechas');ap25SelectFecha(${last.fecha})">
-      <div class="ap-card-title">⚽ Último Partido</div>
-      ${badge(last)}
-      <div class="ap-mc-rival">vs ${last.rival}</div>
-      <div class="ap-mc-score" style="color:${rc(last)}">${last.resultado}</div>
-      <div class="ap-mc-meta">Fecha ${last.fecha}${last.local ? ' · ' + last.local : ''}</div>
-      ${last.posCSB ? `<div class="ap-mc-meta" style="color:var(--dorado)">🏅 Posición: ${last.posCSB}</div>` : ''}
-    </div>` : `<div class="ap-match-card"><div class="ap-card-title">⚽ Último Partido</div><div class="ap-mc-pending">Sin partidos jugados</div></div>`;
+  const lastCard = _tbxLastCardHtml(last, last ? `ap25SwitchTab('fechas');ap25SelectFecha(${last.fecha})` : '', d.tabla);
 
   const tabla = d.tabla || [];
   const copaLegendItems = [
@@ -13397,11 +13414,7 @@ function renderTorneoApertura2025A() {
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
-  const fechaBtns = allFechas.map(f => `<div class="ap-fecha-btn-wrap">
-    <button class="ap-fecha-btn ${f.played ? 'played' : 'pending'}" data-fecha="${f.n}" onclick="ap25SelectFecha(${f.n})">Fecha ${f.n}</button>
-    <div class="ap-fecha-rival">${f.rival ? 'vs ' + f.rival : ''}</div>
-  </div>`
-  ).join('');
+  const fechaBtns = allFechas.map(f => _fechaChipHtml(f, 'ap25SelectFecha', '', partidos)).join('');
 
   // ── Render shell ────────────────────────────────────────────────────────
   document.getElementById(CONTAINER).innerHTML = `
@@ -13425,7 +13438,7 @@ function renderTorneoApertura2025A() {
     </div>
 
     <div class="ap-tab-panel" id="ap25-tab-tabla">
-      <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="ap-match-cards">${lastCard}</div></div>
+      <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="tbx-mcards">${lastCard}</div></div>
     </div>
 
     <div class="ap-tab-panel" id="ap25-tab-fechas">
@@ -13624,15 +13637,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
-  const lastCard = last ? `
-    <div class="ap-match-card" onclick="ghSwitchTab('fechas');ghSelectFecha(${last.fecha})">
-      <div class="ap-card-title">⚽ Último Partido</div>
-      ${badge(last)}
-      <div class="ap-mc-rival">vs ${last.rival}</div>
-      <div class="ap-mc-score" style="color:${rc(last)}">${last.resultado}</div>
-      <div class="ap-mc-meta">Fecha ${last.fecha}${last.local ? ' · ' + last.local : ''}</div>
-      ${last.posCSB ? `<div class="ap-mc-meta" style="color:var(--dorado)">🏅 Posición: ${last.posCSB}</div>` : ''}
-    </div>` : `<div class="ap-match-card"><div class="ap-card-title">⚽ Último Partido</div><div class="ap-mc-pending">Sin partidos jugados</div></div>`;
+  const lastCard = _tbxLastCardHtml(last, last ? `ghSwitchTab('fechas');ghSelectFecha(${last.fecha})` : '', d.tabla);
 
   const tabla = d.tabla || [];
   const copaLegendItems = [
@@ -13694,11 +13699,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
-  const fechaBtns = allFechas.map(f => `<div class="ap-fecha-btn-wrap">
-    <button class="ap-fecha-btn ${f.played ? 'played' : 'pending'}" data-fecha="${f.n}" onclick="ghSelectFecha(${f.n})">${fechaLabels[f.n] || 'Fecha ' + f.n}</button>
-    <div class="ap-fecha-rival">${f.rival ? 'vs ' + f.rival : ''}</div>
-  </div>`
-  ).join('');
+  const fechaBtns = allFechas.map(f => _fechaChipHtml(f, 'ghSelectFecha', fechaLabels[f.n] || '', partidos)).join('');
 
   // ── Render shell ────────────────────────────────────────────────────────
   document.getElementById(CONTAINER).innerHTML = `
@@ -13722,7 +13723,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
     </div>
 
     <div class="ap-tab-panel" id="gh-tab-tabla">
-      <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="ap-match-cards">${lastCard}</div></div>
+      <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="tbx-mcards">${lastCard}</div></div>
     </div>
 
     <div class="ap-tab-panel" id="gh-tab-fechas">
@@ -14601,14 +14602,7 @@ function renderTorneoApt2024DB() {
     }
 
     // ── Tab 2: Tabla ────────────────────────────────────────────────────
-    const lastCard = last ? `
-      <div class="ap-match-card" onclick="ap24dSwitchTab('fechas');ap24dSelectFecha(${last.fecha})">
-        <div class="ap-card-title">⚽ Último Partido</div>${badge(last)}
-        <div class="ap-mc-rival">vs ${last.rival}</div>
-        <div class="ap-mc-score" style="color:${rc(last)}">${last.resultado}</div>
-        <div class="ap-mc-meta">Fecha ${last.fecha}${last.local ? ' · ' + last.local : ''}</div>
-        ${last.posCSB ? `<div class="ap-mc-meta" style="color:var(--dorado)">🏅 Posición: ${last.posCSB}</div>` : ''}
-      </div>` : `<div class="ap-match-card"><div class="ap-card-title">⚽ Último Partido</div><div class="ap-mc-pending">Sin partidos jugados</div></div>`;
+    const lastCard = _tbxLastCardHtml(last, last ? `ap24dSwitchTab('fechas');ap24dSelectFecha(${last.fecha})` : '', d.tabla);
 
     const tabla = d.tabla || [];
     const copaLegendItems = [
@@ -14667,11 +14661,7 @@ function renderTorneoApt2024DB() {
     // matchday — relabel it without changing the underlying fecha number
     // used for sorting/matching.
     const AP24D_FECHA_LABELS = { 16: 'Final Desempate' };
-    const fechaBtns = allFechas.map(f => `<div class="ap-fecha-btn-wrap">
-      <button class="ap-fecha-btn ${f.played ? 'played' : 'pending'}" data-fecha="${f.n}" onclick="ap24dSelectFecha(${f.n})">${AP24D_FECHA_LABELS[f.n] || 'Fecha ' + f.n}</button>
-      <div class="ap-fecha-rival">${f.rival ? 'vs ' + f.rival : ''}</div>
-    </div>`
-    ).join('');
+    const fechaBtns = allFechas.map(f => _fechaChipHtml(f, 'ap24dSelectFecha', AP24D_FECHA_LABELS[f.n] || '', partidos)).join('');
     const autoFecha = last ? last.fecha : (allFechas.length ? allFechas[0].n : null);
 
     // ── Render shell ────────────────────────────────────────────────────
@@ -14690,7 +14680,7 @@ function renderTorneoApt2024DB() {
       </div>
       <div class="ap-tab-panel" id="ap24d-tab-plantel">${buildPlantelTab()}</div>
       <div class="ap-tab-panel" id="ap24d-tab-tabla">
-        <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="ap-match-cards">${lastCard}</div></div>
+        <div class="ap-overview"><div class="mrow-desktop-only">${tablaHtml}</div>${_tablaMobileCardsHtml(tabla, copaLegendItems)}<div class="tbx-mcards">${lastCard}</div></div>
       </div>
       <div class="ap-tab-panel" id="ap24d-tab-fechas">
         <div class="ap-fechas-title">📅 Fechas del Torneo — ${name}</div>
