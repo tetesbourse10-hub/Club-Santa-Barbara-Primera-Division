@@ -4628,7 +4628,7 @@
 // y el navegador no tire el scroll para arriba. Si el usuario toca, hace
 // scroll o usa el teclado en el medio, no se corrige nada.
 (function () {
-  let lastUser = 0, depth = 0;
+  let lastUser = 0, depth = 0, locks = 0, origMin = '';
   ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown'].forEach(ev =>
     window.addEventListener(ev, () => { lastUser = Date.now(); }, { passive: true, capture: true }));
   const SKIP = '#v3-topbar,#v3-catbar,.v3-bnav,#v3-bnav,#v3-toast,#v3-ptr,#v3-splash,script,style';
@@ -4662,8 +4662,9 @@
     if (depth > 0 || window.__OG_BUILD__ || !document.body) return fn();
     const y0 = window.scrollY, t0 = Date.now();
     const anchors = y0 > 4 ? capture() : [];
-    const body = document.body, prevMin = body.style.minHeight;
-    body.style.minHeight = document.documentElement.scrollHeight + 'px';
+    const body = document.body;
+    if (!locks++) origMin = body.style.minHeight;
+    body.style.minHeight = Math.max(parseFloat(body.style.minHeight) || 0, document.documentElement.scrollHeight) + 'px';
     const fix = () => {
       if (lastUser > t0 || y0 <= 4) return;
       for (const a of anchors) {
@@ -4681,7 +4682,7 @@
     fix();
     requestAnimationFrame(fix);
     [120, 400, 900].forEach(ms => setTimeout(fix, ms));
-    setTimeout(() => { fix(); body.style.minHeight = prevMin; }, 1600);
+    setTimeout(() => { fix(); if (!--locks) body.style.minHeight = origMin; }, 1600);
     return r;
   };
 })();
