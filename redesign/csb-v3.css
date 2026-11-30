@@ -3248,3 +3248,21 @@ body { overflow-x: clip; }
   /* Club > Historia: la portada del torneo actual ya está en Torneo */
   #tab-resumen .rv4 > .rv4-hero { display: none !important; }
 }
+
+/* Copas en el celular: plantel compacto (fichas 2x2 chicas + tabla que entra en el ancho) */
+@media (max-width: 768px) {
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpis { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpi { display: grid !important; grid-template-columns: 1fr auto; grid-template-areas: "lbl val" "name val"; align-items: center; gap: 2px 8px;
+    padding: 10px 12px !important; border-radius: 14px !important; min-height: 0 !important; background: rgba(3, 14, 8, 0.4) !important; border: 1px solid var(--v3-line-2) !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpi-icon { display: none !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpi-label { grid-area: lbl; font-size: 0.56rem !important; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-muted) !important; margin: 0 !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpi-val { grid-area: val; font-family: var(--v3-display); font-size: 1.6rem !important; color: var(--v3-gold) !important; margin: 0 !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-kpi-name { grid-area: name; font-size: 0.8rem !important; font-weight: 700; color: #fff !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table-wrap { overflow: visible !important; border-radius: 14px !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table { width: 100% !important; min-width: 0 !important; table-layout: auto; font-size: 0.78rem !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(n+8)) { display: none !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table :is(th, td) { padding: 8px 5px !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table td:first-child { white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table th { font-size: 0.56rem !important; }
+  :is(#torneo-recopa-content, #torneo-copa-historico-content) > .section-title { display: none; }
+}
