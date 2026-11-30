@@ -5914,6 +5914,7 @@ function closePlayerProfile(skipHistory) {
 //                                          RIVAL, not fecha (see _ppCopaMatchesForKey).
 function goToMatchFecha(navKey, fecha) {
   if (!navKey) return;
+  if (navKey === 'chx') return window.openChallenger();
   // Just hide the overlay here — do NOT go through closePlayerProfile(),
   // which would pushState back to the pre-profile hash and collapse the
   // "#jugador/slug" history entry instead of stacking a new one on top of
@@ -9987,7 +9988,7 @@ function showHistoricoTorneo(key) {
     // dedicadas de B de arriba (partido único, sin tabla de posiciones).
     const el = document.getElementById('tab-torneo-copa-historico');
     if (el) el.classList.add('active');
-    renderCopaHistorico(DATA_A_CHALLENGER2026.apertura || [], 'Copa Challenger 2026', DATA_A_CHALLENGER2026.jugadores || []);
+    renderChallenger();
   } else {
     const el = document.getElementById('tab-torneo-historico-' + key);
     if (el) el.classList.add('active');
@@ -13008,6 +13009,7 @@ function renderTorneoApertura() {
   document.getElementById('torneo-apertura-content').innerHTML = `
     ${_volverBtnHtml()}
     <div class="section-title" style="margin-bottom:20px">🥇 ${name}</div>
+    ${fromAntiguos ? '' : _csbFinTorneoBanner(isA, d, name)}
 
     <nav class="ap-tab-nav">
       <button class="ap-tab-btn active" data-tab="datos"    onclick="apSwitchTab('datos')">   <span class="ap-tab-icon">🗂️</span> Centro de Datos</button>
@@ -19404,6 +19406,18 @@ function _grafSource(isB) {
         pos: campeon ? 'Campeón' : liveRow.pos,
       }];
     }
+    // Copa Challenger 2026: la tarjeta aparece sola recién cuando el
+    // partido ya tiene resultado (criterio del club), con Campeón/Subcampeón.
+    const ch = _challengerMatch();
+    if (ch && ch.resultado != null && ch.resultado !== '' && !source.some(t => t.anio === 2026 && t.competencia === 'Copa Challenger')) {
+      const gf = Number(ch.gf) || 0, gc = Number(ch.gc) || 0;
+      let gano = gf > gc;
+      if (gf === gc && ch.penales) { const [a, b] = String(ch.penales).split('-').map(Number); gano = a > b; }
+      source = [...source, {
+        competencia: 'Copa Challenger', anio: 2026, pj: 1, pg: gf > gc ? 1 : 0, pe: gf === gc ? 1 : 0, pp: gf < gc ? 1 : 0,
+        gf, gc, vi: gc === 0 ? 1 : 0, pts: null, pos: gano ? 'Campeón' : 'Subcampeón',
+      }];
+    }
   }
   return source;
 }
@@ -20885,13 +20899,143 @@ function _recopaANextMatch() {
 // 2026 (copa, corriendo en paralelo) — no asumir que siempre es de liga.
 // Sin fecha confirmada para alguno de los dos (dt null), se prioriza la
 // copa (en la práctica, la fase eliminatoria siempre es la más urgente).
+// ── Calendario de torneos ("la página se da cuenta sola") ──
+// La temporada AIFA se divide en Apertura (marzo → julio) y Clausura
+// (agosto → noviembre/diciembre); las copas (Recopa, Supercopa, Challenger)
+// corren aparte. Un torneo de liga se da por TERMINADO cuando todos los
+// equipos jugaron sus 15 fechas (o cuando ya pasó su ventana del
+// calendario). Con eso se arma, sin tocar código:
+//   · el cartel de "Torneo finalizado" arriba de En Vivo (campeón/estado),
+//   · "Lo que viene": el próximo partido de copa si hay uno (hoy: Copa
+//     Challenger) y el próximo torneo de liga con su mes de arranque.
+const CSB_CAL = {
+  fechasLiga: 15,
+  ventanas: { apertura: { desde: 3, hasta: 7 }, clausura: { desde: 8, hasta: 12 } },
+};
+function _csbLigaNombre(isA) { return (isA ? DATA_A : DATA_B).badge || (isA ? 'Clausura AIFA A' : 'Clausura AIFA B'); }
+function _csbLigaTerminada(d, nombre) {
+  const t = (d && d.tabla) || [];
+  const porFechas = t.length >= 4 && t.every(x => (Number(x.pj) || 0) >= CSB_CAL.fechasLiga);
+  const now = new Date();
+  const y = +((String(nombre || '').match(/20\d\d/) || [])[0] || now.getFullYear());
+  const k = /apertura/i.test(nombre || '') ? 'apertura' : 'clausura';
+  const fin = new Date(y, CSB_CAL.ventanas[k].hasta, 0, 23, 59); // último día del mes "hasta"
+  return porFechas || now > fin;
+}
+function _csbProximoTorneo(nombre) {
+  const y = +((String(nombre || '').match(/20\d\d/) || [])[0] || new Date().getFullYear());
+  return /clausura/i.test(nombre || '')
+    ? { nombre: `Apertura ${y + 1}`, cuando: `marzo ${y + 1}` }
+    : { nombre: `Clausura ${y}`, cuando: `agosto ${y}` };
+}
+// Copa Challenger 2026 (Primera A): campeón del Apertura vs campeón del
+// Clausura, partido único. Datos de su propia pestaña del sheet
+// (DATA_A_CHALLENGER2026, ver loadLiveData).
+function _challengerMatch() { return (DATA_A_CHALLENGER2026.apertura || [])[0] || null; }
+function _challengerANextMatch() {
+  const m = _challengerMatch();
+  if (!m || (m.resultado != null && m.resultado !== '')) return null;
+  return {
+    rival: m.rival, fecha: null, etiqueta: 'Copa Challenger · Final', dia: m.dia || '', hora: m.hora || '',
+    lugar: m.lugar || '', lugarLink: m.lugarLink || '', local: m.local || 'NEUTRAL', dt: _parseFechaHora(m.dia, m.hora),
+    navKey: 'chx', locator: 'challenger',
+  };
+}
+window.openChallenger = function () {
+  const landing = document.getElementById('landing');
+  if (currentData !== DATA_A || (landing && landing.style.display !== 'none')) openSection('a');
+  showHistoricoTorneo('challenger-2026a');
+  window.scrollTo(0, 0);
+};
+function _csbFinTorneoBanner(isA, d, nombre) {
+  if (!_csbLigaTerminada(d, nombre)) return '';
+  const est = _csbEstadoTorneo(d.tabla, CSB_CAL.fechasLiga);
+  const own = (d.tabla || []).find(t => t.csb);
+  const pos = own ? String(own.pos || '').replace(/[°º]/g, '') : '';
+  const campeon = [...(d.tabla || [])].sort((a, b) => (parseInt(a.pos) || 99) - (parseInt(b.pos) || 99))[0];
+  const titulo = est && est.estado === 'campeon' ? `🏆 ¡Santa Bárbara campeón del ${nombre}!`
+    : est && est.estado === 'descendido' ? `${nombre} finalizado · Descenso`
+    : `${nombre} finalizado${pos ? ` · Santa Bárbara terminó ${pos}°` : ''}`;
+  const sub = est && est.estado === 'campeon' ? `${own.pts} pts · ${own.pg}G ${own.pe}E ${own.pp}P · ${own.gf}:${own.gc}`
+    : campeon && !campeon.csb ? `Campeón: ${_rcxTitle(campeon.equipo)} (${campeon.pts} pts)` : '';
+  const ch = isA ? _challengerANextMatch() : null;
+  const prox = _csbProximoTorneo(nombre);
+  const chMeta = ch ? _fmtProximoMeta(ch) : null;
+  return `<section class="ftx${est && est.estado === 'campeon' ? ' champ' : est && est.estado === 'descendido' ? ' down' : ''}">
+    <div class="ftx-main"><span class="ftx-kicker">🏁 Torneo finalizado</span><h3>${titulo}</h3>${sub ? `<small>${sub}</small>` : ''}</div>
+    <div class="ftx-next">
+      ${ch ? `<button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">Lo que viene · Copa Challenger</span>
+        <b>vs ${_rcxTitle(ch.rival)}</b><small>${[chMeta.weekday, chMeta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}${ch.hora ? ' · ' + ch.hora : ''} · Final</small><em>Ver la previa →</em></button>` : ''}
+      <div class="ftx-card"><span class="ftx-lbl">Próximo torneo de liga</span><b>${prox.nombre}</b><small>Arranca en ${prox.cuando}</small></div>
+    </div>
+  </section>`;
+}
+// Vista de la Copa Challenger: previa (cruce, fecha, cancha, cómo llegó
+// cada uno, historial vs el rival) y, cuando ya se jugó, el resultado
+// arriba + las pestañas normales de copa (plantel, ficha del partido).
+function renderChallenger() {
+  const m = _challengerMatch();
+  const box = document.getElementById('torneo-copa-historico-content');
+  if (!box) return;
+  const played = m && m.resultado != null && m.resultado !== '';
+  if (played) renderCopaHistorico(DATA_A_CHALLENGER2026.apertura || [], 'Copa Challenger 2026', DATA_A_CHALLENGER2026.jugadores || []);
+  else box.innerHTML = _volverBtnHtml();
+  if (!m) { box.insertAdjacentHTML('beforeend', `<div class="v3-card jx-empty">Todavía no hay datos de la Copa Challenger.</div>`); return; }
+  const rival = m.rival || 'Rival';
+  const ap = (typeof DATA_A_APERTURA2026 !== 'undefined' && DATA_A_APERTURA2026.tabla) || [];
+  const rivRow = ap.find(t => String(t.equipo || '').toUpperCase().includes(String(rival).toUpperCase().replace(/\s*"?A"?$/, '')));
+  const usRow = (DATA_A.tabla || []).find(t => t.csb);
+  const dt = _parseFechaHora(m.dia, m.hora);
+  const meta = _fmtProximoMeta({ ...m, dt });
+  const cd = !played && dt ? _countdownParts(dt) : null;
+  const gf = Number(m.gf), gc = Number(m.gc);
+  const res = played ? (gf > gc ? 'w' : gf < gc ? 'l' : (m.penales ? null : 'd')) : null;
+  const camp = (t, lbl) => t ? `<div class="chx-camp"><span>${lbl}</span><b>${String(t.pos || '1°')} · ${t.pts} pts</b><small>${t.pg}G ${t.pe}E ${t.pp}P · ${t.gf}:${t.gc}</small></div>` : `<div class="chx-camp"><span>${lbl}</span><b>Campeón</b></div>`;
+  const usTeam = `<div class="chx-team"><span class="chx-crest us"><img src="logo-csb.webp" alt=""></span><b>Santa Bárbara</b>${camp(usRow, 'Campeón Clausura 2026')}</div>`;
+  const rvTeam = `<div class="chx-team"><span class="chx-crest">${_crestImgHtml(rival)}</span><b>${_rcxTitle(rival)}</b>${camp(rivRow, 'Campeón Apertura 2026')}</div>`;
+  const center = played
+    ? `<div class="chx-vs played r-${res || 'd'}"><b>${m.resultado}</b><span>${res === 'w' ? '¡Campeones!' : res === 'l' ? 'Subcampeón' : m.penales ? 'Penales ' + m.penales : 'Final'}</span></div>`
+    : `<div class="chx-vs"><b>VS</b><span>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}</span><em>${m.hora ? m.hora : 'Hora a confirmar'}</em>
+        ${cd ? `<i>Faltan ${cd.days > 0 ? cd.days + 'd ' + cd.hours + 'h' : cd.hours + 'h ' + cd.minutes + 'm'}</i>` : ''}</div>`;
+  const maps = m.lugarLink ? _mapsUrlFor(m) : null;
+  box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
+    <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
+      <p>El campeón del Apertura contra el campeón del Clausura.</p></div>
+    <div class="chx-match">${rvTeam}${center}${usTeam}</div>
+    <div class="chx-info">
+      <div><span>Cancha</span><b>${m.lugar || 'A confirmar'}${/neutral/i.test(m.local || '') ? ' <em>(neutral)</em>' : ''}</b>${maps ? `<a href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
+      <div><span>Día</span><b>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'A confirmar'}</b></div>
+      <div><span>Hora</span><b>${m.hora || 'A confirmar'}</b></div>
+    </div>
+    <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
+  </section>`);
+  Promise.resolve(_loadPartidosCache()).then(all => {
+    const el = document.getElementById('chx-h2h');
+    if (!el) return;
+    const key = String(rival).toUpperCase().replace(/\s*"?A"?$/, '').trim();
+    const list = (all || []).filter(x => x.rival === key && x.resultado);
+    if (!list.length) { el.innerHTML = `<div class="chx-h2h-empty">Primer partido entre ambos.</div>`; return; }
+    const r = x => x.gf > x.gc ? 'w' : x.gf < x.gc ? 'l' : 'd';
+    const c = { w: 0, d: 0, l: 0 };
+    list.forEach(x => c[r(x)]++);
+    const last = list.slice(-6).reverse();
+    el.innerHTML = `<div class="chx-h2h-h"><b>Historial vs ${_rcxTitle(rival)}</b><span>${list.length} partidos</span>
+        <span class="chx-rec"><i class="w">${c.w}G</i><i class="d">${c.d}E</i><i class="l">${c.l}P</i></span>
+        <button onclick="goToRivalHistorial('${key.replace(/'/g, "\\'")}')">Ver todo →</button></div>
+      <div class="chx-last">${last.map(x => `<div class="chx-g r-${r(x)}"><b>${x.resultado}</b><span>${_rcxTitle(String(x.torneo || '').replace(/AIFA.*$/i, '').trim())}</span><small>${/visit/i.test(x.local) ? 'Visitante' : 'Local'}</small></div>`).join('')}</div>`;
+  }).catch(() => {});
+}
+
 function _primeraANextMatch() {
   const liga = _teamNextMatch(DATA_A, 'a');
-  const copa = _recopaANextMatch();
-  if (!copa) return liga;
-  if (!liga || !liga.dt) return copa;
-  if (!copa.dt) return copa;
-  return copa.dt.getTime() <= liga.dt.getTime() ? copa : liga;
+  // Copas (Recopa en paralelo a la liga, Challenger al terminar el año):
+  // gana la más próxima; sin fecha confirmada, la copa va primero.
+  const copas = [_recopaANextMatch(), _challengerANextMatch()].filter(Boolean);
+  let best = liga;
+  for (const copa of copas) {
+    if (!best || !best.dt || !copa.dt || copa.dt.getTime() <= best.dt.getTime()) best = copa;
+  }
+  return best;
 }
 const DIAS_SEMANA = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 // "Sábado · 17:00hs · 01/08" instead of the raw sheet date — weekday name
@@ -20899,7 +21043,7 @@ const DIAS_SEMANA = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes',
 // human-readable), day/month re-formatted zero-padded from the same Date so
 // it doesn't depend on the sheet's own separator/leading-zero conventions.
 function _fmtProximoMeta(m) {
-  const localTxt = /visit/i.test(m.local) ? 'Visitante' : /local/i.test(m.local) ? 'Local' : '';
+  const localTxt = /visit/i.test(m.local) ? 'Visitante' : /local/i.test(m.local) ? 'Local' : /neutral/i.test(m.local) ? 'Neutral' : '';
   if (!m.dt) return { weekday: '', diaMes: m.dia || '', horaTxt: m.hora || '', localTxt };
   const pad = n => String(n).padStart(2, '0');
   return {
@@ -21080,7 +21224,8 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   // locator compuesto ("rival|fase"), no un simple número de fecha.
   const clickNavKey = m.navKey || navKey;
   const clickLocator = m.locator != null ? m.locator : m.fecha;
-  const clickAttr = clickLocator != null ? ` onclick="goToMatchFecha('${clickNavKey}', '${String(clickLocator).replace(/'/g, "\\'")}')"` : '';
+  const clickAttr = clickNavKey === 'chx' ? ` onclick="openChallenger()"`
+    : clickLocator != null ? ` onclick="goToMatchFecha('${clickNavKey}', '${String(clickLocator).replace(/'/g, "\\'")}')"` : '';
   // Acento por categoría: ámbar para Primera A, celeste para Primera B —
   // mismo criterio de color que ya usaba .nmb-box-a/.nmb-box-b. Clases
   // completas por rama (no `${accent}-500` armado a pedazos) porque el
@@ -21110,7 +21255,10 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   const mapsUrl = _mapsUrlFor(m);
   // De local no hace falta ubicación: todos saben dónde queda el club.
   const esLocal = /local/i.test(m.local || '') && !isVisitante;
-  const mapQ = esLocal ? '' : (m.lugar || m.estadio || '').trim();
+  // Cancha neutral sin link cargado: solo el nombre (un "Lasalle" suelto en
+  // Google Maps puede llevar a cualquier lado).
+  const neutralSinLink = /neutral/i.test(m.local || '') && !m.lugarLink;
+  const mapQ = esLocal || neutralSinLink ? '' : (m.lugar || m.estadio || '').trim();
   const mapEmbed = mapQ ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQ)}&z=15&output=embed` : '';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   const center = m.isLive
@@ -21119,7 +21267,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   _softSetHtml(el, `
     <div class="nmx${clickAttr ? ' is-link' : ''}"${clickAttr}>
       <div class="nmx-head">
-        <span class="nmx-sq">${label}</span>${m.fecha ? `<span class="nmx-fecha">Fecha ${m.fecha}</span>` : ''}
+        <span class="nmx-sq">${label}</span>${m.etiqueta ? `<span class="nmx-fecha">${m.etiqueta}</span>` : m.fecha ? `<span class="nmx-fecha">Fecha ${m.fecha}</span>` : ''}
         ${meta.localTxt ? `<span class="nmx-loc">${meta.localTxt}</span>` : ''}
         ${m.isLive ? '' : (cd ? `<span class="nmx-cd"><i></i>Faltan <b>${cdVal}</b></span>` : '')}
       </div>
@@ -21129,6 +21277,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
         <div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha</small><b>${m.lugar || mapQ}</b></span>
           ${mapsUrl ? `<a class="nmx-go" href="${mapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${pin}Cómo llegar</a>` : ''}</div>
       </div>` : ''}
+      ${neutralSinLink && m.lugar ? `<div class="nmx-place"><div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha neutral</small><b>${m.lugar}</b></span></div></div>` : ''}
       ${footHtml}
     </div>`);
   if (footHtml) requestAnimationFrame(() => _nmbHistLineHtml(navKey, m.rival, histTargetId));
