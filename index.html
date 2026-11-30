@@ -15532,7 +15532,8 @@ function renderResumen() {
     </div>
   </section>`;
 
-  const _pane = window._rv4Pane || 'torneo';
+  // En el celular el Resumen es "Historia del club": lo del torneo actual vive en Torneo e Inicio.
+  const _pane = window.matchMedia('(max-width: 768px)').matches ? 'historia' : (window._rv4Pane || 'torneo');
   const _mt = (k, l) => `<button class="${_pane === k ? 'on' : ''}" onclick="_rv4SetPane('${k}')">${l}</button>`;
   const _resumenHtml = `<div class="rv4" data-pane="${_pane}">
     ${_hero}

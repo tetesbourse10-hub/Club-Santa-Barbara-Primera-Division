@@ -30,7 +30,7 @@
 
   const TABS = ['resumen', 'posiciones', 'jugadores', 'historial', 'graficos'];
   const TAB_TITLES = ['Resumen', 'En Vivo', 'Jugadores', 'Historial vs Clubes', 'Torneos'];
-  const TAB_TITLES_M = ['Equipo', 'En Vivo', 'Estadísticas', 'vs Clubes', 'Torneos'];
+  const TAB_TITLES_M = ['Historia del club', 'Torneo', 'Estadísticas', 'vs Clubes', 'Todos los torneos'];
 
   // ── Íconos (trazos simples, mismo grosor en todo el shell) ──
   const I = {
@@ -47,6 +47,8 @@
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    medal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="15" r="5"/><path d="M8.5 11 6 3h4l2 5 2-5h4l-2.5 8"/><path d="m12 13 .9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',
+    club: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="M9 11h6M9 14.5h6"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   };
 
@@ -154,10 +156,9 @@
     bn.setAttribute('aria-label', 'Navegación principal');
     bn.innerHTML = `
       <button data-nav="home">${I.home}<span>Inicio</span></button>
-      <button data-nav="resumen">${I.resumen}<span>Equipo</span></button>
-      <button data-nav="posiciones">${I.vivo}<span>En Vivo</span></button>
-      <button data-nav="jugadores" data-cat="jug">${I.jugadores}<span>Jugadores</span></button>
-      <button data-nav="graficos" data-cat="hist">${I.torneos}<span>Historia</span></button>`;
+      <button data-nav="posiciones">${I.vivo}<span>Torneo</span></button>
+      <button data-nav="resumen" data-cat="club">${I.club}<span>Club</span></button>
+      <button data-nav="jugadores" data-cat="jug">${I.jugadores}<span>Jugadores</span></button>`;
     document.body.appendChild(bn);
 
     // Barra de categoría (solo celular): sub-secciones de Jugadores e Historia
@@ -168,10 +169,11 @@
         <button data-nav="jugadores">${I.jugadores}<span>Estadísticas</span></button>
         <button data-nav="h2h">${I.h2h}<span>Cara a cara</span></button>
       </div>
-      <div class="v3-cat" data-cat="hist">
+      <div class="v3-cat" data-cat="club">
+        <button data-nav="resumen">${I.club}<span>Historia</span></button>
         <button data-nav="graficos">${I.torneos}<span>Torneos</span></button>
         <button data-nav="historial">${I.historial}<span>vs Clubes</span></button>
-        <button data-act="titles"><span class="v3-cat-emo">🏆</span><span>Títulos</span></button>
+        <button data-act="titles">${I.medal}<span>Títulos</span></button>
       </div>`;
     const tb = $('#v3-topbar');
     if (tb) tb.after(cat); else document.body.appendChild(cat);
@@ -235,9 +237,16 @@
     if (v.profileOn) { active = null; kicker = 'El Nido'; title = 'Perfil de jugador'; }
     else if (v.landingOn) { active = 'home'; }
     else if (v.nidoOn) { active = 'nido'; kicker = 'Jugadores'; title = 'El Nido'; }
-    else if (v.idx >= 0) { active = TABS[v.idx]; kicker = (v.idx === 2 ? 'Jugadores · ' : v.idx >= 3 ? 'Historia · ' : '') + sqLabel; title = (window.matchMedia('(max-width: 768px)').matches ? TAB_TITLES_M : TAB_TITLES)[v.idx]; }
+    else if (v.idx >= 0) {
+      active = TABS[v.idx];
+      const mob = window.matchMedia('(max-width: 768px)').matches;
+      kicker = (mob ? (v.idx === 2 ? 'Jugadores · ' : v.idx === 1 ? 'Torneo · ' : 'Club · ') : (v.idx === 2 ? 'Jugadores · ' : v.idx >= 3 ? 'Historia · ' : '')) + sqLabel;
+      title = (mob ? TAB_TITLES_M : TAB_TITLES)[v.idx];
+      // En el celular, "Torneo" muestra el nombre del torneo que se está viendo.
+      if (mob && v.idx === 1) { const t = safe(() => document.querySelector('#torneo-apertura-content .section-title, .panel.active .section-title')); const n = t && t.textContent.replace(/^[^A-Za-zÁ-ú0-9]+/, '').trim(); if (n) title = n; }
+    }
     $$('#v3-sidebar [data-nav], #v3-bottomnav [data-nav], #v3-more [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active));
-    const catKey = ['nido', 'jugadores'].includes(active) ? 'jug' : ['graficos', 'historial'].includes(active) ? 'hist' : '';
+    const catKey = ['nido', 'jugadores'].includes(active) ? 'jug' : ['resumen', 'graficos', 'historial'].includes(active) ? 'club' : '';
     $$('#v3-bottomnav [data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === catKey));
     $$('#v3-catbar .v3-cat').forEach(c => c.classList.toggle('on', c.dataset.cat === catKey));
     $$('#v3-catbar [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active));
@@ -1147,14 +1156,14 @@
       ${champs.map(k => `<button class="mh-champ" data-nav="posiciones" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
       <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
       <div class="mh-qa">
-        <button data-nav="resumen"><span>${I.resumen}</span>Equipo</button>
-        <button data-nav="posiciones"><span>${I.vivo}</span>En Vivo</button>
+        <button data-nav="posiciones"><span>${I.vivo}</span>Torneo</button>
+        <button data-nav="resumen"><span>${I.club}</span>Historia</button>
         <button data-nav="nido"><span>${I.nido}</span>El Nido</button>
         <button data-nav="jugadores"><span>${I.jugadores}</span>Estadísticas</button>
         <button data-nav="h2h"><span>${I.h2h}</span>Cara a cara</button>
         <button data-nav="graficos"><span>${I.torneos}</span>Torneos</button>
         <button data-nav="historial"><span>${I.historial}</span>vs Clubes</button>
-        <button data-act="titles"><span>🏆</span>Títulos (${tit})</button>
+        <button data-act="titles"><span>${I.medal}</span>Títulos (${tit})</button>
       </div>
       ${(() => { const ms = mhMatch('a') + mhMatch('b'); return ms ? `<section><div class="mh-sec"><b>Próximos partidos</b></div><div class="mh-matches" data-noptr>${ms}</div></section>` : ''; })()}
       <section><div class="mh-sec"><b>Líderes históricos</b><button data-nav="nido">Ver todos ›</button></div>${mhLeaders()}</section>

@@ -3214,3 +3214,15 @@ body { overflow-x: clip; }
 @media (max-width: 768px) { #player-profile-overlay .ppv3-mtabs { top: calc(60px + env(safe-area-inset-top, 0px)) !important; z-index: 50; } }
 .chx-map { width: 100%; height: 200px; border: 0; border-radius: 14px; filter: saturate(.85) brightness(.92); }
 @media (max-width: 768px) { .chx-map { height: 160px; } }
+
+/* ═════ MÓVIL v2: navegación Inicio · Torneo · Club · Jugadores ═════ */
+#v3-bottomnav { grid-template-columns: repeat(4, 1fr); }
+#v3-bottomnav button { font-size: 0.64rem; }
+@media (max-width: 768px) {
+  .v3-cat[data-cat="club"] { grid-template-columns: repeat(4, 1fr); }
+  .v3-cat[data-cat="club"] button { font-size: 0.7rem; gap: 4px; padding: 8px 2px; }
+  .v3-cat[data-cat="club"] svg { width: 14px; height: 14px; }
+  /* Historia del club: sin pestañas internas (lo del torneo actual vive en Torneo) */
+  .rv4-mtabs { display: none !important; }
+  .mh-qa svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+}
