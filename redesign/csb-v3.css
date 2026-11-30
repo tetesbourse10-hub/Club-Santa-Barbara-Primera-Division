@@ -3167,3 +3167,15 @@ body { overflow-x: clip; }
   .rv5-title-n { grid-area: n; font-size: 0.82rem; }
   .rv5-title-k { grid-area: k; margin: 0; }
 }
+@media (max-width: 768px) {
+  .jxt-table th.c-pos { width: 26px; } .jxt-table th.c-ac { width: 50px; } .jxt-table th.c-pts { width: 36px; } .jxt-table th.c-n { width: 36px; }
+  .jxt-table td, .jxt-table th { padding-left: 3px; padding-right: 3px; }
+  .jxt-table th { font-size: 0.5rem; letter-spacing: 0.02em; }
+  .jxt-side-pts { display: none; }
+  .jxt-team { display: grid; grid-template-columns: 20px 1fr; grid-template-areas: "c n" "c d"; column-gap: 6px; row-gap: 2px; align-items: center; }
+  .jxt-team .jxt-crest { grid-area: c; }
+  .jxt-team b { grid-area: n; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
+  .jxt-team .jxt-dots { grid-area: d; margin: 0; }
+  .jxt-dot { width: 6px; height: 6px; }
+  .jxt-pts b { font-size: 1rem; }
+}
