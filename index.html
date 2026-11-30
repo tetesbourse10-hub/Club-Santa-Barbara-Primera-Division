@@ -10949,9 +10949,9 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
   const squadTabsDesktop = `
     <div class="fdx-squads">
       <div class="fdx-tabs">
-        <button class="on" onclick="_fdxTab(this,0)">11 titular <em>${titulares.length}</em></button>
-        <button onclick="_fdxTab(this,1)">Suplentes <em>${banco.length}</em></button>
-        <button onclick="_fdxTab(this,2)">Cambios <em>${cambios.length}</em></button>
+        <button class="on" onclick="_fdxTab(this,0)">11 titular</button>
+        <button onclick="_fdxTab(this,1)">Suplentes</button>
+        <button onclick="_fdxTab(this,2)">Cambios</button>
       </div>
       <div class="fdx-sq fdx-panel">
         ${titulares.length ? titulares.map(j => _sqRow(j, j.salio ? '<i class="out" title="Salió">▼</i>' : '')).join('') : '<div class="fdx-empty">Sin alineación cargada.</div>'}</div>
@@ -11248,6 +11248,20 @@ function selectFaseCopa(key) {
   renderFechaDetail(basic, detail, 'rc-fase-detail');
 }
 
+// Resultado de un partido de copa desde el lado de Santa Bárbara: 'w'/'l'/'d'.
+// Un empate en los 90' se define por penales: si fue el último partido
+// jugado de la copa (el equipo no siguió), se cuenta como perdido; si
+// después hubo otro partido, como ganado.
+function _rcxRes(m, all) {
+  const gf = Number(m.gf), gc = Number(m.gc);
+  if (gf > gc) return 'w';
+  if (gf < gc) return 'l';
+  const playedAll = (all || []).filter(x => x.resultado != null && x.resultado !== '');
+  const idx = playedAll.indexOf(m);
+  if (idx >= 0 && idx < playedAll.length - 1) return 'w';
+  return (m.penales || /semi|cuarto|octavo|final/i.test(m.posCSB || '')) ? 'l' : 'd';
+}
+function _rcxTitle(n) { return String(n || '').toLowerCase().replace(/(^|[\s."(])([a-záéíóúñ])/g, (x, a, b) => a + b.toUpperCase()).replace(/\bF\.c\b/i, 'F.C').replace(/\b(Uba|Unlam|Geba|Afalp|Cissab|Sitas)\b/g, w => w.toUpperCase()); }
 function renderRecopa() {
   const isA = currentData === DATA_A;
   // B's Recopa 2026 has its own dedicated sheet (DATA_B_RECOPA2026), fully
@@ -11408,7 +11422,7 @@ function renderRecopa() {
     rcMatch('LIBERTADOR "A"','SANTA BÁRBARA "A"',2,5,'📅 23/05 14:30 · Santa Bárbara, C. Marcos',isA,false,'t2'),
   ];
   const leftSemis = [
-    rcMatch('GEBA BLANCO','SANTA BÁRBARA "A"',1,1,'📅 13/08/2026 · GEBA BLANCO avanza por penales',isA,false,'t2','4-3'),
+    rcMatch('GEBA BLANCO','SANTA BÁRBARA "A"',1,1,'📅 13/08/2026 21:00 · GEBA, Sede Palermo · GEBA avanza por penales',isA,false,'t2','5-4'),
   ];
   const rightOctavos = [
     rcMatch('VILO','SHOLEM',0,1,'📅 07/03 19:00 · Club Vilo, Vte. López',false,false),
@@ -11421,13 +11435,13 @@ function renderRecopa() {
     rcMatch('HEBRAICA','CISSAB',2,3,'📅 23/05 14:00 · Est. Monumental de C.',false,false),
   ];
   const rightSemis = [
-    rcMatch('SHOLEM','CISSAB',null,null,'📅 15/08 20:00 · Por definir',false,true),
+    rcMatch('SHOLEM','CISSAB',2,4,'📅 08/09/2026 21:00 · Est. Monumental de Cissab',false,false),
   ];
   const finalMatch = `<div class="rc-match-card final-card" style="margin:0 8px">
     <div style="text-align:center;font-size:0.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#f59e0b;margin-bottom:8px">🏆 Final</div>
-    ${rcTeam('TBD', null, false, false, true)}
-    ${rcTeam('TBD', null, false, false, true)}
-    <div class="rc-meta">📅 22/11/2026 20:00 · Por definir</div>
+    ${rcTeam('GEBA BLANCO', null, false, false, true)}
+    ${rcTeam('CISSAB', null, false, false, true)}
+    <div class="rc-meta">📅 A confirmar fecha y hora (AIFA)</div>
   </div>`;
 
   const bracketHtml = `
@@ -11468,14 +11482,59 @@ function renderRecopa() {
     const key = m.rival + '|' + (m.posCSB || m.fecha);
     const played = m.resultado !== null;
     const lbl = m.posCSB || m.rival || 'Copa';
-    return `<button class="ap-fecha-btn ${played?'played':'pending'}" data-key="${key}" onclick="selectFaseCopa('${key.replace(/'/g,"\\'")}')">
-      ${lbl}
+    const rr = _rcxRes(m, sortedCopa);
+    return `<button class="ap-fecha-btn rcx-fbtn ${played?'played':'pending'}" data-key="${key}" onclick="selectFaseCopa('${key.replace(/'/g,"\\'")}')">
+      <span>${lbl}</span><small>vs ${_rcxTitle(m.rival)}${played ? ` <b class="rcx-c-${rr}">${m.resultado}</b>` : ''}</small>
     </button>`;
   }).join('');
 
+  // ── Recorrido del equipo (resumen arriba de las pestañas) ──
+  const played = sortedCopa.filter(m => m.resultado != null && m.resultado !== '');
+  const rec = { w: 0, d: 0, l: 0, gf: 0, gc: 0 };
+  played.forEach(m => { const r = _rcxRes(m, sortedCopa); rec[r]++; rec.gf += Number(m.gf) || 0; rec.gc += Number(m.gc) || 0; });
+  const last = played[played.length - 1];
+  const RECOPA_2026_FINAL = { a: 'GEBA BLANCO', b: 'CISSAB', campeon: null, cuando: 'A confirmar fecha y hora' };
+  const eliminado = last && _rcxRes(last, sortedCopa) === 'l';
+  const estado = !last ? 'Todavía sin partidos'
+    : eliminado ? `Eliminado en ${last.posCSB || 'la copa'}${Number(last.gf) === Number(last.gc) ? ' (por penales)' : ''}`
+    : RECOPA_2026_FINAL.campeon && /santa/i.test(RECOPA_2026_FINAL.campeon) ? '¡Campeón!' : `Sigue en carrera · ${last.posCSB || ''}`;
+  const caminoHtml = `<section class="rcx">
+    <div class="rcx-head">
+      <div><span class="rcx-kicker">${isA ? 'Primera A' : 'Primera B'} · Copa por eliminación directa</span><h2 class="rcx-h">${name}</h2>
+        <span class="rcx-estado ${eliminado ? 'out' : 'in'}">${estado}</span></div>
+      <div class="rcx-kpis">
+        <div><b>${played.length}</b><span>PJ</span></div>
+        <div class="w"><b>${rec.w}</b><span>Ganados</span></div>
+        <div class="d"><b>${rec.d}</b><span>Empates</span></div>
+        <div class="l"><b>${rec.l}</b><span>Perdidos</span></div>
+        <div><b>${rec.gf}:${rec.gc}</b><span>Goles</span></div>
+      </div>
+    </div>
+    <div class="rcx-path">
+      ${sortedCopa.map((m, i) => {
+        const r = (m.resultado != null && m.resultado !== '') ? _rcxRes(m, sortedCopa) : 'p';
+        const key = (m.rival + '|' + (m.posCSB || m.fecha)).replace(/'/g, "\\'");
+        const pen = r !== 'p' && Number(m.gf) === Number(m.gc);
+        return `${i ? '<i class="rcx-arrow">›</i>' : ''}<button class="rcx-step rcx-${r}" onclick="rcSwitchTab('rc-fases');selectFaseCopa('${key}')">
+          <span class="rcx-round">${m.posCSB || 'Copa'}</span>
+          <span class="rcx-crest">${_crestImgHtml(m.rival)}</span>
+          <span class="rcx-rival">${_rcxTitle(m.rival)}</span>
+          <span class="rcx-score">${r === 'p' ? 'Próx.' : m.resultado}</span>
+          <span class="rcx-tag">${r === 'w' ? (pen ? 'Ganó por penales' : 'Ganó') : r === 'l' ? (pen ? 'Perdió por penales' : 'Perdió') : r === 'd' ? 'Empate' : 'Pendiente'} · ${m.local === 'LOCAL' ? 'Local' : m.local === 'VISITANTE' ? 'Visitante' : ''}</span>
+        </button>`;
+      }).join('')}
+      <i class="rcx-arrow">›</i>
+      <div class="rcx-step rcx-final">
+        <span class="rcx-round">🏆 Final</span>
+        <span class="rcx-rival">${_rcxTitle(RECOPA_2026_FINAL.a)} <em>vs</em> ${_rcxTitle(RECOPA_2026_FINAL.b)}</span>
+        <span class="rcx-tag">${RECOPA_2026_FINAL.campeon ? 'Campeón: ' + _rcxTitle(RECOPA_2026_FINAL.campeon) : RECOPA_2026_FINAL.cuando}</span>
+      </div>
+    </div>
+  </section>`;
+
   document.getElementById('torneo-recopa-content').innerHTML = `
     ${_volverBtnHtml()}
-    <div class="section-title" style="margin-bottom:20px">🏆 ${name}</div>
+    ${caminoHtml}
 
     <nav class="ap-tab-nav">
       <button class="ap-tab-btn active" data-tab="rc-plantel"  onclick="rcSwitchTab('rc-plantel')"> <span class="ap-tab-icon">🌟</span> Plantel</button>
@@ -13711,8 +13770,19 @@ function _applySancionUBAClausura2026A(tabla) {
   const list = (tabla || []).map(t => ({ ...t }));
   const uba = list.find(t => /^UBA$/i.test((t.equipo || '').trim()));
   if (!uba) return list;
-  uba.pts = (uba.pts || 0) - 3;
-  uba.pg = Math.max(0, (uba.pg || 0) - 1);
+  // Idempotente: AIFA ya publica los 32 pts con la sanción aplicada, pero
+  // la planilla del club a veces trae los 35 sin sancionar. Solo se restan
+  // los 3 pts si todavía no están descontados (pts === G*3 + E), y después
+  // se ajusta el récord para que cierre con los puntos: el partido
+  // sancionado cuenta como perdido (11-2-2 → 10-2-3), así G+E+P = PJ.
+  // Récord real en cancha: 11-2-2 = 35 pts. Solo si la fuente trae esos 35
+  // (sin sancionar) se restan los 3 — si ya viene con 32, no se toca.
+  const pe = uba.pe || 0;
+  if ((uba.pg || 0) >= 11 && (uba.pts || 0) === (uba.pg || 0) * 3 + pe) uba.pts = (uba.pts || 0) - 3;
+  if ((uba.pg || 0) * 3 + pe > (uba.pts || 0)) {
+    uba.pg = Math.max(0, Math.floor(((uba.pts || 0) - pe) / 3));
+  }
+  if (uba.pj && (uba.pg || 0) + pe + (uba.pp || 0) !== uba.pj) uba.pp = Math.max(0, uba.pj - (uba.pg || 0) - pe);
   list.sort((a, b) => (b.pts - a.pts) || ((b.df ?? (b.gf - b.gc)) - (a.df ?? (a.gf - a.gc))) || (b.gf - a.gf));
   list.forEach((t, i) => { t.pos = (i + 1) + '°'; });
   return list;
@@ -13720,7 +13790,7 @@ function _applySancionUBAClausura2026A(tabla) {
 // Nota a pie de tabla explicando la sanción — misma condición que decide
 // cuándo se aplica _applySancionUBAClausura2026A (Tabla Completa del
 // Clausura A 2026, nunca el Apertura A 2026 archivado ni Primera B).
-const _SANCION_UBA_NOTA_HTML = `<div style="margin-top:10px;padding:10px 12px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:0.75rem;color:var(--gris-texto)">⚠️ UBA tiene 3 puntos menos por una sanción de AIFA (incumplimiento en una ficha) — el resultado de ese partido no cambió, solo se le descontaron los puntos.</div>`;
+const _SANCION_UBA_NOTA_HTML = `<div style="margin-top:10px;padding:10px 12px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:0.75rem;color:var(--gris-texto)">⚠️ UBA tiene 3 puntos menos por una sanción de AIFA (incumplimiento en una ficha): en la tabla ese partido figura como perdido.</div>`;
 
 // Apertura AIFA B 2026's live sheet has 2 leftover copa fixtures (ZAFADOS,
 // SHOLEM — now read from their own dedicated Recopa AIFA B 2026 sheet
