@@ -3362,3 +3362,37 @@ body { overflow-x: clip; }
   .tbx-mcards { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 0; }
   .tbx-mcards .tbx-side { padding: 14px; border-radius: 18px; }
 }
+
+/* Arqueros: vallas invictas en gráfico de temporadas y tabla por rival */
+.ppv3-bar-col i.v { background: #85b7eb; }
+.ppv3-rivals.arq .ppv3-rivals-head, .ppv3-rivals.arq .ppv3-rival-row { grid-template-columns: minmax(160px, 2fr) 1.2fr 1fr 0.9fr; }
+.ppv3-rivals.arq.arq-ga .ppv3-rivals-head, .ppv3-rivals.arq.arq-ga .ppv3-rival-row { grid-template-columns: minmax(160px, 2fr) 1.2fr 1fr 0.8fr 0.8fr; }
+@media (max-width: 768px) {
+  .ppv3-rivals.arq .ppv3-rivals-head, .ppv3-rivals.arq .ppv3-rival-row { grid-template-columns: minmax(0, 1.8fr) 0.6fr 1.1fr 0.8fr; }
+  .ppv3-rivals.arq.arq-ga .ppv3-rivals-head, .ppv3-rivals.arq.arq-ga .ppv3-rival-row { grid-template-columns: minmax(0, 1.8fr) 0.6fr 1.1fr 0.7fr 0.7fr; }
+  .ppv3-rivals.arq .ppv3-rivals-head > :nth-child(5), .ppv3-rivals.arq .ppv3-rival-row > :nth-child(5) { display: block; }
+}
+
+/* ═════ Incidencias del partido v3 ═════ */
+.incx { background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)); border: 1px solid var(--v3-line-2); border-radius: 18px; padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.incx-h { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--v3-muted); }
+.incx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.incx-col { --ic: #fff; background: rgba(3, 14, 8, 0.4); border: 1px solid var(--v3-line-2); border-top: 3px solid var(--ic); border-radius: 13px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; }
+.incx-g { --ic: #ef9f27; } .incx-a { --ic: #97c459; } .incx-r { --ic: #ff5f5f; }
+.incx-lbl { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ic); margin-bottom: 2px; }
+.incx-lbl svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.incx-lbl em { margin-left: auto; font-style: normal; font-family: var(--v3-display); font-size: 1rem; color: #fff; }
+.incx-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px solid var(--v3-line); font-size: 0.82rem; }
+.incx-row:nth-of-type(1) { border-top: 0; }
+.incx-row b { flex: 1; min-width: 0; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.incx-row em { font-style: normal; font-weight: 800; font-size: 0.72rem; color: var(--ic); }
+
+/* Ficha del partido en el celular: parcial bajo el marcador, comentario plegable */
+.ap-fd-mobile-parcial { text-align: center; margin-top: 10px; font-size: 0.74rem; font-weight: 700; color: var(--v3-muted); }
+.ap-fd-obs-more { display: none; }
+@media (max-width: 768px) {
+  .ap-fd-pill-parcial { display: none !important; }
+  .ap-fd-obs-long:not(.open) { display: -webkit-box !important; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ap-fd-obs-more { display: inline-block; margin-top: 6px; border: 0; background: none; color: var(--v3-brand); font: 800 0.76rem 'Inter', sans-serif; cursor: pointer; padding: 2px 0; }
+  .incx-grid { grid-template-columns: 1fr; }
+}

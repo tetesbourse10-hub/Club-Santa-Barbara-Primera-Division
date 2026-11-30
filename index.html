@@ -7708,13 +7708,14 @@ function _pp2RivalSummaryRows(list) {
   const map = {};
   for (const p of list) {
     if (!p.rival) continue;
-    if (!map[p.rival]) map[p.rival] = { rival: p.rival, pj: 0, v: 0, e: 0, d: 0, goles: 0, asist: 0, partidos: [] };
+    if (!map[p.rival]) map[p.rival] = { rival: p.rival, pj: 0, v: 0, e: 0, d: 0, goles: 0, asist: 0, vi: 0, partidos: [] };
     const r = map[p.rival];
     r.pj++; r.goles += p.goles || 0; r.asist += p.asist || 0;
     r.partidos.push(p);
     if (p.gf != null && p.gc != null) {
       const { csb, riv } = _csbGoles(p);
       if (csb > riv) r.v++; else if (csb < riv) r.d++; else r.e++;
+      if (riv === 0) r.vi++;
     }
   }
   return Object.values(map).sort((a, b) => b.pj - a.pj);
@@ -8678,8 +8679,12 @@ function _ppV3RivalRows(rows) {
   const sort = window._pp2ResumenSort || { col: 'pj', dir: 'desc' };
   const th = (col, label) => `<button class="${sort.col === col ? 'on' : ''}" onclick="_ppV2SetResumenSort('${col}')">${label}${sort.col === col ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : ''}</button>`;
   const maxPj = Math.max(...rows.map(r => r.pj), 1);
-  return `<div class="ppv3-rivals">
-    <div class="ppv3-rivals-head"><span>Rival</span>${th('pj', 'PJ')}${th('ved', 'G-E-P')}${th('goles', 'Goles')}${th('asist', 'Asist.')}${th('ga', 'G+A')}</div>
+  // Arqueros: vallas invictas en vez de goles/asistencias (si además tiene
+  // algún gol o asistencia, se agrega la columna G+A).
+  const arq = !!(window._pp2State && window._pp2State.isArquero);
+  const arqGA = arq && rows.some(r => r.goles + r.asist > 0);
+  return `<div class="ppv3-rivals${arq ? (arqGA ? ' arq arq-ga' : ' arq') : ''}">
+    <div class="ppv3-rivals-head"><span>Rival</span>${th('pj', 'PJ')}${th('ved', 'G-E-P')}${arq ? th('vi', 'Vallas') + (arqGA ? th('ga', 'G+A') : '') : th('goles', 'Goles') + th('asist', 'Asist.') + th('ga', 'G+A')}</div>
     ${rows.map(r => {
       const open = window._pp2ResumenExpanded === r.rival;
       return `<div class="ppv3-rival${open ? ' open' : ''}">
@@ -8687,9 +8692,10 @@ function _ppV3RivalRows(rows) {
           <span class="ppv3-rival-name"><span class="ppv3-crest">${_crestImgHtml(r.rival)}</span><span>${_ppv3Esc(r.rival)}</span><span class="ppv3-chev">›</span></span>
           <span class="ppv3-rival-pj"><b>${r.pj}</b><i style="width:${Math.round(r.pj / maxPj * 100)}%"></i></span>
           <span class="ppv3-rival-ved"><b style="color:${_PPV3_C.win}">${r.v}</b>-<b style="color:${_PPV3_C.draw}">${r.e}</b>-<b style="color:${_PPV3_C.loss}">${r.d}</b></span>
-          <span style="color:${_PPV3_C.goles}">${r.goles}</span>
+          ${arq ? `<span style="color:${_PPV3_C.vallas}">${r.vi || 0}</span>${arqGA ? `<span style="color:${_PPV3_C.ga}">${r.goles + r.asist}</span>` : ''}`
+            : `<span style="color:${_PPV3_C.goles}">${r.goles}</span>
           <span style="color:${_PPV3_C.asist}">${r.asist}</span>
-          <span style="color:${_PPV3_C.ga}">${r.goles + r.asist}</span>
+          <span style="color:${_PPV3_C.ga}">${r.goles + r.asist}</span>`}
         </div>
         ${open ? `<div class="ppv3-rival-matches">${r.partidos.map(_ppV3MatchRow).join('')}</div>` : ''}
       </div>`;
@@ -8698,15 +8704,19 @@ function _ppV3RivalRows(rows) {
 }
 
 function _ppV3SeasonChart(catList) {
+  const arq = !!(window._pp2State && window._pp2State.isArquero);
   const by = {};
   catList.forEach(p => {
     if (!p.anio) return;
     const y = p.anio;
-    if (!by[y]) by[y] = { y, pj: 0, goles: 0, asist: 0 };
+    if (!by[y]) by[y] = { y, pj: 0, goles: 0, asist: 0, vi: 0 };
     by[y].pj++; by[y].goles += p.goles || 0; by[y].asist += p.asist || 0;
+    if (p.gf != null && p.gc != null && _csbGoles(p).riv === 0) by[y].vi++;
   });
   const years = Object.values(by).sort((a, b) => a.y - b.y);
-  if (years.length < 2) return '';
+  // Con una sola temporada también se muestra (antes se ocultaba y, por
+  // ejemplo, un arquero con un solo año en la B no tenía gráfico).
+  if (!years.length) return '';
   // Altura con piso en el año de MENOS partidos (no en 0) y curva
   // exponencial: así 22 vs 29 se nota a simple vista en vez de verse
   // casi iguales, como pasaba con una escala lineal desde cero.
@@ -8717,13 +8727,13 @@ function _ppV3SeasonChart(catList) {
   const sel = String(window._pp2Year);
   return `<div class="ppv3-card ppv3-season">
     <div class="ppv3-card-head"><span class="ppv3-card-title">Temporada por temporada</span>
-      <span class="ppv3-legend"><i style="background:rgba(186,240,210,.35)"></i>Partidos <i style="background:${_PPV3_C.goles}"></i>Goles <i style="background:${_PPV3_C.asist}"></i>Asist.</span></div>
+      <span class="ppv3-legend"><i style="background:rgba(186,240,210,.35)"></i>Partidos ${arq ? `<i style="background:${_PPV3_C.vallas}"></i>Vallas invictas${years.some(y => y.goles || y.asist) ? ` <i style="background:${_PPV3_C.goles}"></i>Goles <i style="background:${_PPV3_C.asist}"></i>Asist.` : ''}` : `<i style="background:${_PPV3_C.goles}"></i>Goles <i style="background:${_PPV3_C.asist}"></i>Asist.`}</span></div>
     <div class="ppv3-bars">${years.map(y => {
       const on = sel === String(y.y);
       const dim = sel !== 'todos' && !on;
-      return `<button class="ppv3-bar${on ? ' on' : ''}${dim ? ' dim' : ''}" onclick="_ppV3YearFromChart('${y.y}')" title="${y.y}: ${y.pj} PJ · ${y.goles} G · ${y.asist} A">
-        <span class="ppv3-bar-plot"><span class="ppv3-bar-val">${y.pj}<small> PJ</small></span><span class="ppv3-bar-col" style="height:${h(y.pj)}%">${y.goles ? `<i class="g" style="height:${Math.max(6, Math.min(100, y.goles / y.pj * 100))}%"></i>` : ''}${y.asist ? `<i class="a" style="height:${Math.max(6, Math.min(100, y.asist / y.pj * 100))}%"></i>` : ''}</span></span>
-        <span class="ppv3-bar-nums"><b style="color:${_PPV3_C.goles}">⚽ ${y.goles}</b><b style="color:${_PPV3_C.asist}">👟 ${y.asist}</b></span>
+      return `<button class="ppv3-bar${on ? ' on' : ''}${dim ? ' dim' : ''}" onclick="_ppV3YearFromChart('${y.y}')" title="${y.y}: ${y.pj} PJ · ${arq ? y.vi + ' vallas invictas · ' : ''}${y.goles} G · ${y.asist} A">
+        <span class="ppv3-bar-plot"><span class="ppv3-bar-val">${y.pj}<small> PJ</small></span><span class="ppv3-bar-col" style="height:${h(y.pj)}%">${arq && y.vi ? `<i class="v" style="height:${Math.max(6, Math.min(100, y.vi / y.pj * 100))}%"></i>` : ''}${y.goles ? `<i class="g" style="height:${Math.max(6, Math.min(100, y.goles / y.pj * 100))}%"></i>` : ''}${y.asist ? `<i class="a" style="height:${Math.max(6, Math.min(100, y.asist / y.pj * 100))}%"></i>` : ''}</span></span>
+        <span class="ppv3-bar-nums">${arq ? `<b style="color:${_PPV3_C.vallas}">🧤 ${y.vi}</b>${y.goles ? `<b style="color:${_PPV3_C.goles}">⚽ ${y.goles}</b>` : ''}${y.asist ? `<b style="color:${_PPV3_C.asist}">👟 ${y.asist}</b>` : ''}` : `<b style="color:${_PPV3_C.goles}">⚽ ${y.goles}</b><b style="color:${_PPV3_C.asist}">👟 ${y.asist}</b>`}</span>
         <span class="ppv3-bar-y">${y.y}</span>
       </button>`;
     }).join('')}</div>
@@ -10765,6 +10775,7 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
           : (estadoVivoActivo ? (vivoMarcadorTxt || 'vs') : 'vs')}</div>
         <div class="ap-fd-mobile-team">${rightCrest}<span class="ap-fd-mobile-team-name">${rightNameClickable}</span>${rightPos}</div>
       </div>
+      ${played && parcialesVal !== '—' ? `<div class="ap-fd-mobile-parcial">Parcial: ${parcialesVal}</div>` : ''}
       ${!played ? (estadoVivoActivo ? `<div class="ap-fd-mobile-pending ap-fd-mobile-pending-vivo">● En vivo</div>` : `<div class="ap-fd-mobile-pending">Pendiente</div>`) : ''}
     </div>`;
 
@@ -10838,7 +10849,7 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
         ${extraMeta}
       </div>
       ${formRow}
-      ${obs ? `<div class="ap-fd-obs-title"><span class="ap-fd-emo">💬 </span>Comentario del Partido</div><div class="ap-fd-obs">${obs}</div>` : ''}
+      ${obs ? `<div class="ap-fd-obs-title"><span class="ap-fd-emo">💬 </span>Comentario del Partido</div><div class="ap-fd-obs${String(obs).length > 110 ? ' ap-fd-obs-long' : ''}">${obs}</div>${String(obs).length > 110 ? `<button class="ap-fd-obs-more" onclick="const o=this.previousElementSibling;o.classList.toggle('open');this.textContent=o.classList.contains('open')?'Ver menos ▴':'Ver más ▾'">Ver más ▾</button>` : ''}` : ''}
     </div>`;
 
   const titulares  = jugadores.filter(j => j.titular);
@@ -10901,12 +10912,25 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
   const goalScorers = jugadores.filter(j => j.goles > 0);
   const assisters   = jugadores.filter(j => j.asist  > 0);
   const redCards    = jugadores.filter(j => j.rojas  > 0);
+  // Incidencias v3 (desktop y celular): una columna por tipo (goles,
+  // asistencias, rojas), cada jugador en su fila con ícono de línea y "×N".
+  const _incIc = {
+    g: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/></svg>',
+    a: '<svg viewBox="0 0 24 24"><path d="M5 19c2-1 4-1 6 0s4 1 6 0"/><path d="M7 15 4 9l5-4 4 6 6 1-1 3z"/></svg>',
+    r: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="16" rx="2"/></svg>',
+  };
+  const _incCol = (k, lbl, list, n) => list.length ? `<div class="incx-col incx-${k}">
+      <span class="incx-lbl">${_incIc[k]}${lbl}<em>${list.reduce((t, j) => t + (n(j) || 1), 0)}</em></span>
+      ${list.map(j => `<div class="incx-row"><b>${pl(j.nombre)}</b>${n(j) > 1 ? `<em>×${n(j)}</em>` : ''}</div>`).join('')}
+    </div>` : '';
   const incidenciasHtml = played && (goalScorers.length || assisters.length || redCards.length) ? `
-    <div class="ap-incidencias">
-      <div class="ap-card-title" style="margin-bottom:8px">📋 Incidencias del Partido</div>
-      ${goalScorers.length ? `<div class="ap-inc-group"><span class="ap-inc-label">⚽ Goles</span>${goalScorers.map(j=>`<span class="ap-inc-item">${pl(j.nombre)}${j.goles>1?' ×'+j.goles:''}</span>`).join('')}</div>` : ''}
-      ${assisters.length ? `<div class="ap-inc-group"><span class="ap-inc-label">🎯 Asistencias</span>${assisters.map(j=>`<span class="ap-inc-item">${pl(j.nombre)}${j.asist>1?' ×'+j.asist:''}</span>`).join('')}</div>` : ''}
-      ${redCards.length ? `<div class="ap-inc-group"><span class="ap-inc-label">🟥 Tarjetas rojas</span>${redCards.map(j=>`<span class="ap-inc-item">${pl(j.nombre)}</span>`).join('')}</div>` : ''}
+    <div class="incx">
+      <div class="incx-h">Incidencias del partido</div>
+      <div class="incx-grid">
+        ${_incCol('g', 'Goles', goalScorers, j => j.goles)}
+        ${_incCol('a', 'Asistencias', assisters, j => j.asist)}
+        ${_incCol('r', 'Rojas', redCards, j => j.rojas)}
+      </div>
     </div>` : '';
 
   // Mobile: 3 pestañas (Titular/Suplentes/Cambios) en vez del scroll con las
