@@ -3477,3 +3477,38 @@ td > .pl-pos-alt { margin-left: 2px; }
 .rv4-wn-next .rv4-wn-lbl { width: 100%; }
 .rv4-wn:not(:has(.rv4-wn-ch)) .rv4-wn-next { flex: 1; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .rv4-wn:not(:has(.rv4-wn-ch)) .rv4-wn-next strong { font-size: 1.6rem; }
+
+/* ═══ Centro de Datos móvil v3: números compactos + lista de una línea ═══ */
+.cd-m-sum-card.cdm { background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)) !important; border: 1px solid var(--v3-line-2) !important; border-radius: 18px !important; padding: 12px !important; display: flex; flex-direction: column; gap: 10px; box-shadow: none !important; }
+.cdm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cdm-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px; border-radius: 12px; background: rgba(3, 14, 8, 0.45); border: 1px solid var(--v3-line-2); min-width: 0; }
+.cdm-w2 { grid-column: span 2; }
+.cdm-t b { font-family: var(--v3-display); font-weight: 800; font-size: 1.35rem; line-height: 1; color: #fff; white-space: nowrap; }
+.cdm-t b.gold { color: var(--v3-gold); }
+.cdm-t b em { font-style: normal; } .cdm-t em.g { color: #8fe03a; } .cdm-t em.e { color: #ffc83d; } .cdm-t em.p { color: #ff5f5f; }
+.cdm-t i { font-style: normal; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v3-muted); white-space: nowrap; }
+.cdm-pos { border-color: rgba(52, 209, 123, 0.35); background: rgba(52, 209, 123, 0.08); }
+.cdm-eff { padding: 0 2px; }
+.cdm-eff-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v3-muted); }
+.cdm-eff-head b { font-family: var(--v3-display); font-size: 1.05rem; letter-spacing: 0; }
+.cdm-eff-bar { height: 5px; border-radius: 5px; background: rgba(186, 240, 210, 0.1); overflow: hidden; margin: 5px 0 4px; }
+.cdm-eff-bar i { display: block; height: 100%; border-radius: 5px; }
+.cdm-eff small { font-size: 0.64rem; color: var(--v3-dim); }
+
+.mrow-cards:has(> .cdl) { display: flex !important; flex-direction: column; gap: 0 !important; background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)); border: 1px solid var(--v3-line-2); border-radius: 18px; overflow: hidden; padding: 0 !important; }
+.mrow-card.cdl { --rc: #6f8a7c; display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 9px 12px !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--v3-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; }
+.mrow-card.cdl:last-child { border-bottom: 0 !important; }
+.mrow-card.cdl[style*="display: none"] { display: none !important; }
+.mrow-card.cdl.clickable:active { background: rgba(186, 240, 210, 0.05) !important; }
+.cdl-w { --rc: #8fe03a; } .cdl-d { --rc: #ffc83d; } .cdl-l { --rc: #ff5f5f; }
+.cdl-f { flex: 0 0 30px; font-size: 0.66rem; font-weight: 800; color: var(--v3-muted); }
+.cdl-crest { flex: 0 0 auto; display: inline-flex; }
+.cdl-crest > * { width: 26px !important; height: 26px !important; min-width: 26px; font-size: 0.6rem; margin: 0 !important; }
+.cdl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cdl-name b { font-size: 0.82rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.cdl-name small { font-size: 0.62rem; color: var(--v3-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdl-name small.cdl-nx { color: var(--v3-gold); font-weight: 800; }
+.cdl-score { flex: 0 0 auto; min-width: 46px; text-align: center; font-family: var(--v3-display); font-weight: 800; font-size: 0.92rem; padding: 4px 8px; border-radius: 8px; color: #071209; background: var(--rc); }
+.cdl-n .cdl-score { background: rgba(186, 240, 210, 0.08); color: var(--v3-muted); }
+.cdl-next { background: rgba(243, 194, 79, 0.06) !important; }
+.cdl-go { flex: 0 0 auto; color: var(--v3-dim); font-size: 1.1rem; line-height: 1; margin-left: -4px; }

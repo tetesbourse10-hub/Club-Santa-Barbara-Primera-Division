@@ -12189,25 +12189,22 @@ function _cdMobileCardsHtml(rows, opts) {
     const obsHtmlMobile = obsText
       ? `<div class="cd-m-obs-wrap"><span class="cd-m-obs-text cd-m-obs-truncated">${obsText}</span><button type="button" class="cd-m-obs-toggle" onclick="_cdToggleObsMobile(this)">Ver más ▾</button></div>`
       : '';
+    // Fila compacta (v3): fecha · escudo · rival · condición · resultado.
+    // El comentario, parciales y posiciones quedan en la ficha (Fechas).
+    const _g = played ? _cdCsbGoles(m) : null;
+    const _r = !played ? 'n' : _g.csb > _g.riv ? 'w' : _g.csb < _g.riv ? 'l' : 'd';
+    const _cond = _cdCondKey(m.local);
+    const _condTxt = _cond === 'local' ? 'Local' : _cond === 'visitante' ? 'Visitante' : (m.local ? 'Neutral' : '');
+    const _fl = _cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels);
+    const _flShort = String(_fl).replace(/^fecha\s*/i, 'F');
+    const _sub = [ _condTxt, !played && scheduleBits ? scheduleBits : '' ].filter(Boolean).join(' · ');
     return `
-      <div class="mrow-card${clickable ? ' clickable' : ''}${isNext ? ' cd-mcard-next' : ''}" data-cd-cond="${_cdCondKey(m.local)}"${clickAttr}>
-        ${isNext ? `<div class="cd-next-flag">⭐ Próximo Partido</div>` : ''}
-        <div class="cd-mcard-headrow"><span>${_cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels)}</span><span class="cd-mcard-cond">${condLabel}</span></div>
-        <div class="mrow-top">
-          <div class="mrow-top-main">
-            <div class="mrow-title-row">${_rivalAvatarHtml(m.rival)}<div class="mrow-title">${m.rival}</div></div>
-          </div>
-          <div class="mrow-highlight">${resPill}</div>
-        </div>
-        ${played
-          ? `<div class="mrow-secondary">
-              <div class="mrow-sec-item"><span class="mrow-sec-val">${_cdParciales(m.parciales)}</span><span class="mrow-sec-label">Parciales</span></div>
-              <div class="mrow-sec-item"><span class="mrow-sec-val">${_cdPosicion(m, isCopaRow)}</span><span class="mrow-sec-label">Posición / Instancia</span></div>
-            </div>`
-          : (scheduleBits ? `<div class="cd-mcard-schedule">${scheduleBits}</div>` : '')}
-        ${rachaChip ? `<div style="margin-top:8px">${rachaChip}</div>` : ''}
-        ${obsHtmlMobile}
-        ${played && clickable ? `<div class="cd-mcard-footer">Ver Ficha →</div>` : ''}
+      <div class="mrow-card cdl cdl-${_r}${clickable ? ' clickable' : ''}${isNext ? ' cdl-next' : ''}" data-cd-cond="${_cond}"${clickAttr}>
+        <span class="cdl-f">${_flShort}</span>
+        <span class="cdl-crest">${_rivalAvatarHtml(m.rival)}</span>
+        <span class="cdl-name"><b>${m.rival}</b>${isNext ? '<small class="cdl-nx">Próximo partido</small>' : _sub ? `<small>${_sub}</small>` : ''}</span>
+        <span class="cdl-score">${played ? (m.resultado || (m.gf + '-' + m.gc)) : (m.resultado && !/^[-—\s]*$/.test(String(m.resultado)) ? '⏸' : '—')}</span>
+        ${clickable ? '<span class="cdl-go">›</span>' : ''}
       </div>`;
   }).join('');
   return `<div class="mrow-cards">${cardsHtml || '<div class="mrow-empty">📭 Sin datos cargados para este torneo todavía.</div>'}</div>`;
@@ -12422,45 +12419,27 @@ function _cdPosMedal(pos) {
   return n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : '';
 }
 function _cdMobileSummaryCardHtml(stats, mode, posActual) {
+  // v3 compacto: una grilla de números (PJ/Pts/G-E-P + GF/GC/Dif/Vallas) y
+  // una línea de efectividad. El resto del detalle vive en las pestañas.
   const s = stats;
   const pct = s.pj > 0 ? Math.round((s.pts / (s.pj * 3)) * 100) : 0;
-  const grad = pct >= 75 ? 'linear-gradient(90deg,#4ade80,#16a34a)'
-    : pct >= 50 ? 'linear-gradient(90deg,#60a5fa,#22d3ee)'
-    : 'linear-gradient(90deg,#f87171,#fb7185)';
-  const effColor = pct >= 75 ? '#4ade80' : pct >= 50 ? '#60a5fa' : '#f87171';
-  const medal = _cdPosMedal(posActual);
-  const posPill = (mode === 'general' && posActual)
-    ? `<div style="display:flex;justify-content:center"><span class="cd-m-pos-pill">${medal ? medal : '🏆'} ${posActual} en la tabla de posiciones</span></div>`
-    : '';
-  const effLabel = mode === 'general' ? 'Efectividad General' : mode === 'local' ? 'Efectividad como Local' : 'Efectividad como Visitante';
-  return `<div class="cd-m-sum-card" data-cd-m-summary="${mode}"${mode === 'general' ? '' : ' style="display:none"'}>
-    ${posPill}
-    <div class="cd-m-pjpts-grid">
-      <div class="cd-m-pjpts-box">
-        <div class="cd-m-pjpts-lbl">Partidos Jugados</div>
-        <div class="cd-m-pjpts-val">${s.pj} <span class="cd-m-pjpts-unit">PJ</span></div>
-      </div>
-      <div class="cd-m-pjpts-box cd-m-pjpts-box-pts">
-        <div class="cd-m-pjpts-lbl" style="color:rgba(142,240,182,0.8)">Puntos Conseguidos</div>
-        <div class="cd-m-pjpts-val" style="color:#8ef0b6">${s.pts} <span class="cd-m-pjpts-unit" style="color:rgba(142,240,182,0.8)">PTS</span></div>
-      </div>
+  const effC = pct >= 66 ? '#8fe03a' : pct >= 40 ? '#ffc83d' : '#ff6b6b';
+  const pos = mode === 'general' && posActual ? String(posActual).replace(/[°º]/g, '') : '';
+  const effLbl = mode === 'general' ? 'Efectividad' : mode === 'local' ? 'Efectividad de local' : 'Efectividad de visitante';
+  return `<div class="cd-m-sum-card cdm" data-cd-m-summary="${mode}"${mode === 'general' ? '' : ' style="display:none"'}>
+    <div class="cdm-grid">
+      ${pos ? `<div class="cdm-t cdm-pos"><b>${pos}°</b><i>Posición</i></div>` : `<div class="cdm-t"><b>${s.pj}</b><i>Jugados</i></div>`}
+      <div class="cdm-t"><b class="gold">${s.pts}</b><i>Puntos</i></div>
+      <div class="cdm-t cdm-w2"><b><em class="g">${s.v}</em>-<em class="e">${s.e}</em>-<em class="p">${s.d}</em></b><i>G-E-P${pos ? ` · ${s.pj} PJ` : ''}</i></div>
+      <div class="cdm-t"><b style="color:#ef9f27">${s.gf}</b><i>GF</i></div>
+      <div class="cdm-t"><b style="color:#ff8a8a">${s.gc}</b><i>GC</i></div>
+      <div class="cdm-t"><b style="color:${s.dg >= 0 ? '#8fe03a' : '#ff6b6b'}">${s.dg > 0 ? '+' : ''}${s.dg}</b><i>Dif.</i></div>
+      <div class="cdm-t"><b style="color:#85b7eb">${s.vallas}</b><i>Vallas</i></div>
     </div>
-    <div class="cd-m-record-row">
-      <span class="cd-m-record-chip" style="background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.25);color:#22c55e">${s.v} <span class="cd-m-record-sub" style="color:rgba(34,197,94,0.8)">PG</span></span>
-      <span class="cd-m-record-sep">—</span>
-      <span class="cd-m-record-chip" style="background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.25);color:#f59e0b">${s.e} <span class="cd-m-record-sub" style="color:rgba(245,158,11,0.8)">PE</span></span>
-      <span class="cd-m-record-sep">—</span>
-      <span class="cd-m-record-chip" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.25);color:#ef4444">${s.d} <span class="cd-m-record-sub" style="color:rgba(239,68,68,0.8)">PP</span></span>
-    </div>
-    <div class="cd-m-stats-grid">
-      <div class="cd-m-stats-item"><span class="cd-m-stats-lbl">⚽ GF:</span><span class="cd-m-stats-val" style="color:#ef9f27">${s.gf}</span></div>
-      <div class="cd-m-stats-item"><span class="cd-m-stats-lbl">🛡️ GC:</span><span class="cd-m-stats-val" style="color:#f09595">${s.gc}</span></div>
-      <div class="cd-m-stats-item"><span class="cd-m-stats-lbl">⚖️ Dif:</span><span class="cd-m-dg-pill" style="background:${s.dg >= 0 ? 'rgba(151,196,89,0.1)' : 'rgba(240,149,149,0.1)'};border-color:${s.dg >= 0 ? 'rgba(151,196,89,0.3)' : 'rgba(240,149,149,0.3)'};color:${s.dg >= 0 ? '#97c459' : '#f09595'}">${s.dg >= 0 ? '+' : ''}${s.dg} DG</span></div>
-      <div class="cd-m-stats-item"><span class="cd-m-stats-lbl">🧤 Vallas Inv:</span><span class="cd-m-stats-val" style="color:#85b7eb">${s.vallas}</span></div>
-    </div>
-    <div class="cd-m-eff">
-      <div class="cd-m-eff-head"><span>${effLabel}</span><span style="color:${effColor};font-weight:900">${pct}%</span></div>
-      <div class="cd-m-eff-bar"><div class="cd-m-eff-fill" style="width:${pct}%;background:${grad}"></div></div>
+    <div class="cdm-eff">
+      <div class="cdm-eff-head"><span>${effLbl}</span><b style="color:${effC}">${pct}%</b></div>
+      <div class="cdm-eff-bar"><i style="width:${pct}%;background:${effC}"></i></div>
+      <small>${s.pts} de ${s.pj * 3} puntos posibles</small>
     </div>
   </div>`;
 }
