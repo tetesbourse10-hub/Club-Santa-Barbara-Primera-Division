@@ -12042,8 +12042,11 @@ function _tablaMobileCardsHtml(tabla, legendItems, aifaUrl) {
   if (!tabla || !tabla.length) return '<div class="mrow-empty">📭 Tabla no disponible.</div>';
   const rows = tabla.map(t => {
     const dot = _tablaMobileDotColor(t.copas);
-    const dfColor = t.df > 0 ? '#22c55e' : t.df < 0 ? '#ef4444' : 'inherit';
-    const df = (t.df > 0 ? '+' : '') + (t.df ?? '–');
+    // Si la planilla trae goles a favor/en contra, la diferencia sale de ahí
+    // (en torneos viejos la columna DF venía vacía y se mostraba 0).
+    const _dfv = (Number(t.gf) || Number(t.gc)) ? (Number(t.gf) || 0) - (Number(t.gc) || 0) : t.df;
+    const dfColor = _dfv > 0 ? '#22c55e' : _dfv < 0 ? '#ef4444' : 'inherit';
+    const df = (_dfv > 0 ? '+' : '') + (_dfv ?? '–');
     const isLeader = parseInt(t.pos) === 1;
     const teamNameHtml = t.csb
       ? t.equipo
@@ -20149,7 +20152,7 @@ function parseSimStandings(rows, offset) {
       pos: pos + '°', equipo, copas: '', pts, pj,
       pg: parseInt(row[offset+4])||0, pe: parseInt(row[offset+5])||0,
       pp: parseInt(row[offset+6])||0, gf: parseInt(row[offset+7])||0,
-      gc: parseInt(row[offset+8])||0, df: parseInt(row[offset+9])||0,
+      gc: parseInt(row[offset+8])||0, df: (parseInt(row[offset+9])||0) || ((parseInt(row[offset+7])||0) - (parseInt(row[offset+8])||0)),
       csb: /santa\s*barb/i.test(equipo),
     });
   }
@@ -20397,7 +20400,8 @@ function parseTablaSheet(rows) {
       pp:    num(r[cPp]),
       gf:    num(r[cGf]),
       gc:    num(r[cGc]),
-      df:    num(r[cDf]),
+      // Si la columna DF viene vacía o en 0, se calcula de GF − GC.
+      df:    num(r[cDf]) || (num(r[cGf]) - num(r[cGc])),
       csb:   /santa.b[aá]rb/i.test(equipo),
     });
     rank++;
