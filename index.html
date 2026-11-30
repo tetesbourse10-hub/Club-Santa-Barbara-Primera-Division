@@ -15172,7 +15172,13 @@ function renderResumen() {
     }
     if (rivalGoles === 0 && arqTitular) _vallaCount[arqTitular] = (_vallaCount[arqTitular] || 0) + 1;
   }
-  const _top1 = obj => Object.entries(obj).sort((a, b) => b[1] - a[1])[0] || null;
+  // Líder de cada rubro con EMPATES incluidos: [nombres[], valor] — si dos o
+  // más jugadores comparten el máximo, aparecen todos.
+  const _top1 = obj => {
+    const e = Object.entries(obj).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    if (!e.length) return null;
+    return [e.filter(x => x[1] === e[0][1]).map(x => x[0]), e[0][1]];
+  };
   const golLeader = _top1(_golCount), asistLeader = _top1(_asistCount), vallaLeader = _top1(_vallaCount), presenciasLeader = _top1(_pjCount);
 
   // Porcentajes/promedios en relación a Partidos Jugados — se muestran
@@ -15390,34 +15396,53 @@ function renderResumen() {
     <button class="rv4-btn" onclick="${verTablaCompletaAttr}">Ver tabla completa →</button>
   </div>`;
 
-  // Destacados (Valla invicta siempre visible)
+  // Destacados (Valla invicta siempre visible) — v3: ícono de línea, todos
+  // los jugadores empatados en el primer puesto (avatar + nombre, cada uno
+  // abre su perfil) y el valor grande a la derecha.
+  const _ic = {
+    gol: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/><path d="M12 3v4M21 10l-5 0M3 10h5M15.5 15l2.5 4M8.5 15 6 19"/></svg>',
+    asis: '<svg viewBox="0 0 24 24"><path d="M5 19c2-1 4-1 6 0s4 1 6 0"/><path d="M7 15 4 9l5-4 4 6 6 1-1 3z"/></svg>',
+    valla: '<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    pj: '<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-1 1.5-2.5 2-4 2s-3-.5-4-2z"/></svg>',
+  };
   const _dest = [
-    { leader: golLeader, icon: '⚽', label: 'Goleador', color: '#ef9f27', always: false },
-    { leader: asistLeader, icon: '👟', label: 'Asistidor', color: '#97c459', always: false },
-    { leader: vallaLeader, icon: '🧤', label: 'Valla invicta', color: '#85b7eb', always: true },
-    { leader: presenciasLeader, icon: '👕', label: 'Más presencias', color: '#eef6f1', always: false },
+    { leader: golLeader, icon: _ic.gol, label: 'Goleador', color: '#ef9f27', unit: 'goles', always: false },
+    { leader: asistLeader, icon: _ic.asis, label: 'Asistidor', color: '#97c459', unit: 'asist.', always: false },
+    { leader: vallaLeader, icon: _ic.valla, label: 'Valla invicta', color: '#85b7eb', unit: 'vallas', always: true },
+    { leader: presenciasLeader, icon: _ic.pj, label: 'Más presencias', color: '#eef6f1', unit: 'PJ', always: false },
   ].filter(x => x.leader || x.always);
   const _destCard = `<div class="rv4-card">
     <div class="rv4-card-head"><span class="rv4-h3">Destacados</span><span class="rv4-meta">${_e(clausuraLabel)} · ${ligaClausura.length} PJ</span></div>
-    <div class="rv4-dest">${_dest.map(x => `<div class="rv4-dest-row"${x.leader ? ` onclick="goToPlayer('${_q(x.leader[0])}')"` : ''}>
-      <span class="rv4-dest-ico" style="--c:${x.color}">${x.icon}</span>
-      <span class="rv4-dest-txt"><small>${x.label}</small><b>${x.leader ? _e(x.leader[0]) : '—'}</b></span>
-      <span class="rv4-dest-val" style="color:${x.leader ? x.color : 'var(--v3-dim)'}">${x.leader ? x.leader[1] : 0}</span>
-    </div>`).join('')}</div>
+    <div class="rv5-dest">${_dest.map(x => {
+      const names = x.leader ? x.leader[0] : [];
+      const shown = names.slice(0, 3), extra = names.length - shown.length;
+      return `<div class="rv5-dest-row" style="--c:${x.color}">
+        <span class="rv5-dest-ico">${x.icon}</span>
+        <div class="rv5-dest-mid"><small>${x.label}${names.length > 1 ? ` <em>· ${names.length} empatados</em>` : ''}</small>
+          <div class="rv5-dest-names">${shown.length ? shown.map(n => `<button onclick="goToPlayer('${_q(n)}')"><span class="rv5-av">${_e(_rivalInitials(n))}</span>${_e(n)}</button>`).join('') : '<span class="rv5-none">Todavía nadie</span>'}${extra > 0 ? `<span class="rv5-more">+${extra}</span>` : ''}</div></div>
+        <span class="rv5-dest-val"><b>${x.leader ? x.leader[1] : 0}</b><small>${x.unit}</small></span>
+      </div>`;
+    }).join('')}</div>
     <button class="rv4-btn" onclick="${verEstadisticasAttr}">Ver plantel completo →</button>
   </div>`;
 
-  // Historia: palmarés + récords
+  // Historia: palmarés (fichas de títulos) + récords
   const _palmares = `<div class="rv4-card rv4-pal">
     <div class="rv4-card-head"><span class="rv4-h3">Palmarés</span><span class="rv4-meta">${d.titulos.length} título${d.titulos.length === 1 ? '' : 's'}</span></div>
-    <div class="rv4-titles">${d.titulos.map(t => {
+    <div class="rv5-titles">${d.titulos.map(t => {
       const tCompetencia = t.nombre.replace(/^Campeón\s+/i, '');
       const tNav = TORNEO_NAV_MAP[`${t.anio}|${tCompetencia}|${isA ? 'A' : 'B'}`] || TORNEO_NAV_MAP[`${t.anio}|${tCompetencia}`];
-      return `<div class="rv4-title-row${tNav ? ' rv4-click' : ''}"${tNav ? ` onclick="_navPush('Resumen', () => renderResumen()); _navPushTorneosAntiguos(); ${tNav.fn.replace(/"/g, '&quot;')}"` : ''}><span class="rv4-trophy">🏆</span><b>${_e(t.nombre)}</b><span class="rv4-year">${_e(t.anio)}</span>${tNav ? '<span class="rv4-chev">›</span>' : ''}</div>`;
+      const esCopa = /copa|recopa|supercopa|challenger/i.test(tCompetencia);
+      return `<div class="rv5-title${tNav ? ' rv4-click' : ''}"${tNav ? ` onclick="_navPush('Resumen', () => renderResumen()); _navPushTorneosAntiguos(); ${tNav.fn.replace(/"/g, '&quot;')}"` : ''}>
+        <span class="rv5-cup"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg></span>
+        <span class="rv5-title-y">${_e(t.anio)}</span>
+        <span class="rv5-title-n">${_e(tCompetencia)}</span>
+        <span class="rv5-title-k">${esCopa ? 'Copa' : 'Liga'}${tNav ? ' · Ver →' : ''}</span>
+      </div>`;
     }).join('') || '<div class="rv4-empty">Sin títulos todavía</div>'}</div>
-    <div class="rv4-records">
-      <div><small>🔥 Racha invicta récord</small><b>15 partidos</b><em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em></div>
-      <div class="${goleadaNav ? 'rv4-click' : ''}"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}><small>⚡ Máxima goleada</small><b>${isA ? '8–0 vs Sitas' : '13–0 vs Rep. del Oeste'}</b><em>${goleadaNav ? 'Ver partido ›' : '&nbsp;'}</em></div>
+    <div class="rv5-records">
+      <div><span class="rv5-rec-ico">🔥</span><small>Racha invicta récord</small><b>15 partidos</b><em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em></div>
+      <div class="${goleadaNav ? 'rv4-click' : ''}"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}><span class="rv5-rec-ico">⚡</span><small>Máxima goleada</small><b>${isA ? '8–0 vs Sitas' : '13–0 vs Rep. del Oeste'}</b><em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em></div>
     </div>
     <button class="rv4-btn" onclick="_navPush('Resumen', () => renderResumen()); _navGoTab('graficos', document.querySelectorAll('#main-nav button')[4]);">Ver todos los torneos →</button>
   </div>`;
@@ -15427,14 +15452,11 @@ function renderResumen() {
     <div class="rv4-card-head"><span class="rv4-h3">Totales históricos</span><span class="rv4-meta">desde el debut en la liga</span></div>
     <div class="rv4-tot-top">
       <div class="rv4-ring" style="--w:${_pctOfPJ(h.pg)};--d:${_pctOfPJ(h.pe)}"><div><b>${efectividad}%</b><span>efectividad</span></div></div>
-      <div class="rv4-tot-main">
-        <div class="rv4-tot-pj rv4-tot-pj-c"><b>${h.pj}</b><span>partidos jugados</span></div>
-        <div class="rv4-ged rv4-ged-sm">
-          <div class="g"><b>${h.pg}</b><span>Ganados · ${_pctOfPJ(h.pg)}%</span></div>
-          <div class="e"><b>${h.pe}</b><span>Empatados · ${_pctOfPJ(h.pe)}%</span></div>
-          <div class="p"><b>${h.pp}</b><span>Perdidos · ${_pctOfPJ(h.pp)}%</span></div>
-        </div>
-        <div class="rv4-pts-chip"><b>${_histPts}</b> de ${3 * h.pj} puntos posibles</div>
+      <div class="rv5-tot-cards">
+        <div class="rv5-tc pj"><span>Partidos jugados</span><b>${h.pj}</b><small><em>${_histPts}</em> de ${3 * h.pj} pts posibles</small></div>
+        <div class="rv5-tc g"><span>Ganados</span><b>${h.pg}</b><small>${_pctOfPJ(h.pg)}% de los partidos</small><i style="width:${_pctOfPJ(h.pg)}%"></i></div>
+        <div class="rv5-tc e"><span>Empatados</span><b>${h.pe}</b><small>${_pctOfPJ(h.pe)}% de los partidos</small><i style="width:${_pctOfPJ(h.pe)}%"></i></div>
+        <div class="rv5-tc p"><span>Perdidos</span><b>${h.pp}</b><small>${_pctOfPJ(h.pp)}% de los partidos</small><i style="width:${_pctOfPJ(h.pp)}%"></i></div>
       </div>
     </div>
     <div class="rv4-tot-grid">
@@ -19565,7 +19587,8 @@ function renderGraficos() {
         ${view === 'temp' ? `<div class="jxyp-years tax-years">${byYear.map(y => `<button class="${y.anio === selectedYear ? 'on' : ''}" onclick="window._grafYear(${y.anio})">${y.anio}</button>`).join('')}</div>` : ''}
       </div>
       ${view === 'temp'
-        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>`
+        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>
+           ${_anualesTablaAnualReady(String(selectedYear), currentData === DATA_B) ? `<div class="tax-tabla">${_jxtTablaAnualView(String(selectedYear), currentData === DATA_B, true)}</div>` : ''}`
         : tabla}
       </div>
     </div>`;
@@ -23783,44 +23806,63 @@ function _jxyTableHtml(players, sortCol, asc, query, sortFn) {
 // ── TABLA ANUAL v3 ──
 function _jxtTablaHtml(rows, opts) {
   // rows: [{equipo,csb,pos,pts,pj,pg,pe,pp,gf,gc,df, ap?:{pos,pts,copas}, cl?:{pos,pts,copas}, copas?}]
+  // Columnas fijas: Apertura/Clausura muestran solo puesto + puntos (sin
+  // badges, para que ninguna fila se ensanche), y las copas que ganó cada
+  // equipo van juntas en su propia columna, como chips cortos que bajan de
+  // renglón dentro de un ancho fijo. En el celular las copas pasan a puntitos
+  // de color al lado del nombre.
   const two = !!opts.split;
-  const maxPts = Math.max(1, ...rows.map(r => r.pts || 0));
-  const side = s => s ? `<div class="jxt-side"><span class="jxt-side-pos">${_jxEsc(s.pos || '—')}</span><span class="jxt-side-pts">${s.pts ?? 0} pts</span>${s.copas && s.copas !== '-' ? _anualesCopaBadgeSingle(s.copas) : ''}</div>` : '<span class="jxt-dash">—</span>';
+  const side = s => s ? `<div class="jxt-side"><span class="jxt-side-pos">${_jxEsc(s.pos || '—')}</span><span class="jxt-side-pts">${s.pts ?? 0} pts</span></div>` : '<span class="jxt-dash">—</span>';
   const trs = rows.map((t, i) => {
-    const pj = Math.max(1, t.pg + t.pe + t.pp);
     const df = t.df ?? (t.gf - t.gc);
+    const copas = two
+      ? [..._jxtCopas(t.ap && t.ap.copas, 'Ap'), ..._jxtCopas(t.cl && t.cl.copas, 'Cl')]
+      : _jxtCopas(t.copas, '');
+    const dots = copas.map(c => `<i class="jxt-dot ${c.cls}" title="${_jxEsc(c.full)}"></i>`).join('');
     const team = t.csb
-      ? `<span class="jxt-team"><span class="jxt-crest">${_teamCrestHtml(t.equipo, true)}</span><b>${_jxEsc(t.equipo)}</b></span>`
-      : `<span class="jxt-team is-link" onclick="event.stopPropagation();goToRivalHistorial('${_jxJs(t.equipo)}')"><span class="jxt-crest">${_teamCrestHtml(t.equipo, false)}</span><b>${_jxEsc(t.equipo)}</b></span>`;
+      ? `<span class="jxt-team"><span class="jxt-crest">${_teamCrestHtml(t.equipo, true)}</span><b>${_jxEsc(t.equipo)}</b>${dots ? `<span class="jxt-dots">${dots}</span>` : ''}</span>`
+      : `<span class="jxt-team is-link" onclick="event.stopPropagation();goToRivalHistorial('${_jxJs(t.equipo)}')"><span class="jxt-crest">${_teamCrestHtml(t.equipo, false)}</span><b>${_jxEsc(t.equipo)}</b>${dots ? `<span class="jxt-dots">${dots}</span>` : ''}</span>`;
     return `<tr class="${t.csb ? 'csb' : ''}">
       <td class="jxt-pos">${i === 0 ? '<span class="jxt-cup">1</span>' : i + 1}</td>
       <td class="jxt-tm">${team}</td>
-      ${two ? `<td>${side(t.ap)}</td><td>${side(t.cl)}</td>` : `<td class="jxt-copa">${t.copas && t.copas !== '-' ? _anualesCopaBadgeSingle(t.copas) : '<span class="jxt-dash">—</span>'}</td>`}
-      <td class="jxt-pts"><b>${t.pts}</b><u><s style="width:${(t.pts / maxPts * 100).toFixed(1)}%"></s></u></td>
+      ${two ? `<td class="jxt-ac">${side(t.ap)}</td><td class="jxt-ac">${side(t.cl)}</td>` : ''}
+      <td class="jxt-pts"><b>${t.pts}</b></td>
       <td class="m-x">${t.pj}</td>
       <td class="w m-x">${t.pg}</td><td class="d m-x">${t.pe}</td><td class="l m-x">${t.pp}</td>
-      <td class="jxt-form m-x"><span><i class="w" style="width:${(t.pg / pj * 100).toFixed(1)}%"></i><i class="d" style="width:${(t.pe / pj * 100).toFixed(1)}%"></i><i class="l" style="width:${(t.pp / pj * 100).toFixed(1)}%"></i></span></td>
       <td class="m-x">${t.gf}:${t.gc}</td>
       <td class="${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df > 0 ? '+' : ''}${df}</td>
+      <td class="jxt-copas m-x">${copas.length ? copas.map(c => `<span class="jxt-cp ${c.cls}" title="${_jxEsc(c.full)}">${c.tag ? `<i>${c.tag}</i>` : ''}${_jxEsc(c.lbl)}</span>`).join('') : '<span class="jxt-dash">—</span>'}</td>
     </tr>`;
   }).join('');
   return `<div class="jx-table-wrap jxt-wrap"><table class="jx-table jxt-table">
-    <thead><tr><th class="jxt-pos">#</th><th>Equipo</th>${two ? '<th>Apertura</th><th>Clausura</th>' : '<th>Clasificación</th>'}<th class="jx-num">Pts</th><th class="jx-num m-x">PJ</th><th class="jx-num m-x">G</th><th class="jx-num m-x">E</th><th class="jx-num m-x">P</th><th class="m-x">Rendimiento</th><th class="jx-num m-x">Goles</th><th class="jx-num">Dif</th></tr></thead>
+    <thead><tr><th class="jxt-pos c-pos">#</th><th class="c-tm">Equipo</th>${two ? '<th class="c-ac">Apertura</th><th class="c-ac">Clausura</th>' : ''}<th class="jx-num c-pts">Pts</th><th class="jx-num c-n m-x">PJ</th><th class="jx-num c-n m-x">G</th><th class="jx-num c-n m-x">E</th><th class="jx-num c-n m-x">P</th><th class="jx-num c-g m-x">Goles</th><th class="jx-num c-n">Dif</th><th class="c-cp m-x">Copas</th></tr></thead>
     <tbody>${trs}</tbody></table></div>`;
 }
-function _jxtLegend() {
-  return `<div class="jxt-legend">${[['copa-campeon', 'Campeón / Supercopa'], ['copa-recopa', 'Recopa'], ['copa-honor', 'Copa de Honor'], ['copa-promocion', 'Promoción'], ['copa-descenso', 'Descenso']]
-    .map(([c, l]) => `<span class="copa-badge ${c}">${l}</span>`).join('')}</div>`;
+// "Campeon y Supercopa" → [{lbl:'Campeón'}, {lbl:'Supercopa'}], con color y
+// etiqueta corta del torneo donde se ganó (Ap/Cl).
+function _jxtCopas(copa, tag) {
+  if (!copa || /^[-–—\s]*$/.test(copa)) return [];
+  return String(copa).split(/\s+y\s+|\s*\+\s*|\s*,\s*/i).filter(Boolean).map(c => {
+    const cls = /campe[oó]n/i.test(c) ? 'cp-campeon' : /supercopa/i.test(c) ? 'cp-super' : /recopa/i.test(c) ? 'cp-recopa'
+      : /honor/i.test(c) ? 'cp-honor' : /promoci/i.test(c) ? 'cp-promo' : /descen/i.test(c) ? 'cp-desc' : /ascen/i.test(c) ? 'cp-asc' : 'cp-otro';
+    const lbl = /campe[oó]n/i.test(c) ? 'Campeón' : /honor/i.test(c) ? 'C. de Honor' : /promoci/i.test(c) ? 'Promoción' : c.trim().replace(/^\w/, x => x.toUpperCase());
+    return { cls, lbl, tag, full: (tag === 'Ap' ? 'Apertura: ' : tag === 'Cl' ? 'Clausura: ' : '') + c.trim() };
+  });
 }
-function _jxtTablaAnualView(year, isB) {
+function _jxtLegend() {
+  return `<div class="jxt-legend"><span class="jxt-legend-h">Copas:</span>${[['cp-campeon', 'Campeón'], ['cp-super', 'Supercopa'], ['cp-recopa', 'Recopa'], ['cp-honor', 'Copa de Honor'], ['cp-promo', 'Promoción'], ['cp-desc', 'Descenso']]
+    .map(([c, l]) => `<span class="jxt-lg"><i class="jxt-dot ${c}"></i>${l}</span>`).join('')}<span class="jxt-legend-n">Ap = ganada en el Apertura · Cl = en el Clausura</span></div>`;
+}
+function _jxtTablaAnualView(year, isB, compact) {
   const src = _anualesCombinadaSrc(year, isB);
-  if (!src) return '<div class="v3-card jx-empty">Sin datos.</div>';
+  if (!src) return compact ? '' : '<div class="v3-card jx-empty">Sin datos.</div>';
   const tAp = src.ap.obj.tabla || [], tCl = src.cl.obj.tabla || [];
   const norm = s => String(s || '').toUpperCase().trim().replace(/\s+/g, ' ');
   const posOf = (t, i) => t.pos ? (String(t.pos).includes('°') ? t.pos : t.pos + '°') : (i + 1) + '°';
   const csbAp = tAp.find(t => t.csb), csbCl = tCl.find(t => t.csb);
   const csbApPos = csbAp ? posOf(csbAp, tAp.indexOf(csbAp)) : '—', csbClPos = csbCl ? posOf(csbCl, tCl.indexOf(csbCl)) : '—';
-  const head = (kpis) => `<section class="jx-head jxt-head">
+  const head = (kpis) => compact ? `<div class="jxyp-sec tax-tabla-h"><h3>Tabla anual ${year}</h3><small>${src.mixedDivision ? 'Apertura y Clausura en categorías distintas' : 'Apertura + Clausura sumados'}</small></div>`
+    : `<section class="jx-head jxt-head">
       <div><span class="jx-kicker">${isB ? 'Primera B' : 'Primera A'} · Temporada ${year}</span><h2 class="jx-h">Tabla anual ${year}</h2>
         <p class="jxi-lead">${src.mixedDivision ? 'Apertura y Clausura se jugaron en categorías distintas: se muestran por separado.' : 'Apertura y Clausura sumados, equipo por equipo.'}</p></div>
       <div class="jx-kpis">${kpis}</div>
