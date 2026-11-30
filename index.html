@@ -11492,7 +11492,9 @@ function renderRecopa() {
   // ── Recorrido del equipo (resumen arriba de las pestañas) ──
   const played = sortedCopa.filter(m => m.resultado != null && m.resultado !== '');
   const rec = { w: 0, d: 0, l: 0, gf: 0, gc: 0 };
-  played.forEach(m => { const r = _rcxRes(m, sortedCopa); rec[r]++; rec.gf += Number(m.gf) || 0; rec.gc += Number(m.gc) || 0; });
+  // Récord por goles en los 90' (un 1-1 definido por penales cuenta como empate,
+  // igual que en el resto de las estadísticas del sitio).
+  played.forEach(m => { const gf = Number(m.gf) || 0, gc = Number(m.gc) || 0; rec[gf > gc ? 'w' : gf < gc ? 'l' : 'd']++; rec.gf += gf; rec.gc += gc; });
   const last = played[played.length - 1];
   const RECOPA_2026_FINAL = { a: 'GEBA BLANCO', b: 'CISSAB', campeon: null, cuando: 'A confirmar fecha y hora' };
   const eliminado = last && _rcxRes(last, sortedCopa) === 'l';
@@ -21243,7 +21245,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
     cdText: 'text-sky-400', pinText: 'text-sky-400/80',
   };
   const histTargetId = elId + '-hist';
-  const posLine = _nmbPosLineHtml(navKey, m.rival);
+  const posLine = m.navKey === 'chx' ? '<span class="nmb-foot-pos">Campeón Clausura vs campeón Apertura</span>' : _nmbPosLineHtml(navKey, m.rival);
   // La fila se arma siempre que haya rival (la posición puede faltar — ver
   // _nmbPosLineHtml — pero el historial siempre tiene algo para mostrar,
   // aunque sea "Primer partido entre ambos").
