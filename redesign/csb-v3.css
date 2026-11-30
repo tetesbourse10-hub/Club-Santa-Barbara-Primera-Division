@@ -3500,7 +3500,7 @@ td > .pl-pos-alt { margin-left: 2px; }
 .mrow-card.cdl:last-child { border-bottom: 0 !important; }
 .mrow-card.cdl[style*="display: none"] { display: none !important; }
 .mrow-card.cdl.clickable:active { background: rgba(186, 240, 210, 0.05) !important; }
-.cdl-w { --rc: #8fe03a; } .cdl-d { --rc: #ffc83d; } .cdl-l { --rc: #ff5f5f; }
+.mrow-card.cdl.cdl-w { --rc: #8fe03a; } .mrow-card.cdl.cdl-d { --rc: #ffc83d; } .mrow-card.cdl.cdl-l { --rc: #ff5f5f; }
 .cdl-f { flex: 0 0 30px; font-size: 0.66rem; font-weight: 800; color: var(--v3-muted); }
 .cdl-crest { flex: 0 0 auto; display: inline-flex; }
 .cdl-crest > * { width: 26px !important; height: 26px !important; min-width: 26px; font-size: 0.6rem; margin: 0 !important; }
