@@ -3461,3 +3461,19 @@ td > .pl-pos-alt { margin-left: 2px; }
   /* La ficha de cierre ya incluye lo que viene: el banner aparte sobra */
   #torneo-apertura-content:has(.v3-tv-fin) .ftx { display: none !important; }
 }
+/* Resumen: "Lo que viene" cuando la liga ya terminó */
+.rv4-wn { flex: 1; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.rv4-wn-lbl { font-size: 0.58rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v3-muted); }
+.rv4-wn-ch, .rv4-wn-next { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 14px; border-radius: 16px; background: rgba(3, 14, 8, 0.45); border: 1px solid var(--v3-line-2); color: var(--v3-text); font: inherit; }
+.rv4-wn-ch { flex: 1; justify-content: center; cursor: pointer; border-color: rgba(243, 194, 79, 0.45); background: radial-gradient(300px 120px at 50% 0%, rgba(243, 194, 79, 0.12), transparent 70%), rgba(3, 14, 8, 0.45); transition: border-color .15s; }
+.rv4-wn-ch:hover { border-color: rgba(243, 194, 79, 0.8); }
+.rv4-wn-ch .rv4-wn-lbl { color: var(--v3-gold); }
+.rv4-wn-vs { display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
+.rv4-wn-vs b { font-family: var(--v3-display); font-size: 1.1rem; color: var(--v3-muted); }
+.rv4-wn strong { font-family: var(--v3-display); font-size: 1.15rem; color: #fff; }
+.rv4-wn small { font-size: 0.74rem; color: var(--v3-muted); }
+.rv4-wn em { font-style: normal; font-size: 0.74rem; font-weight: 700; color: var(--v3-gold); margin-top: 2px; }
+.rv4-wn-next { flex-direction: row; justify-content: space-between; flex-wrap: wrap; text-align: left; gap: 2px 10px; }
+.rv4-wn-next .rv4-wn-lbl { width: 100%; }
+.rv4-wn:not(:has(.rv4-wn-ch)) .rv4-wn-next { flex: 1; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.rv4-wn:not(:has(.rv4-wn-ch)) .rv4-wn-next strong { font-size: 1.6rem; }

@@ -15452,7 +15452,7 @@ function renderResumen() {
   // Próximo partido
   const _estadio = proximo ? _rsmCanonEstadio(proximo.lugar || proximo.estadio) : '';
   const _proxCard = `<div class="rv4-card rv4-next${proximo ? ' rv4-click' : ''}"${proximo ? ` onclick="goToMatchFecha('${clausuraNavKey}', '${_q(proximo.fecha)}')"` : ''}>
-    <div class="rv4-card-head"><span class="rv4-tag rv4-tag-brand">Próximo partido</span>${proximo && proximo.fecha ? `<span class="rv4-meta">Fecha ${_e(proximo.fecha)}</span>` : ''}${proximoCdVal ? `<span class="rv4-countdown">⏱ ${_e(proximoCdVal)}</span>` : ''}</div>
+    <div class="rv4-card-head"><span class="rv4-tag rv4-tag-brand">${proximo ? 'Próximo partido' : 'Lo que viene'}</span>${proximo && proximo.fecha ? `<span class="rv4-meta">Fecha ${_e(proximo.fecha)}</span>` : ''}${proximoCdVal ? `<span class="rv4-countdown">⏱ ${_e(proximoCdVal)}</span>` : ''}</div>
     ${proximo ? `<div class="rv4-next-body">
       ${(() => {
         // Mismo orden que el resto del sitio: el local a la izquierda.
@@ -15465,7 +15465,22 @@ function renderResumen() {
         ${proximoDiaHora ? `<span>📅 ${_e(proximoDiaHora)}</span>` : ''}
         ${_estadio ? (proximoMapsUrl ? `<a href="${proximoMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 ${_e(_estadio)}</a>` : `<span>📍 ${_e(_estadio)}</span>`) : ''}
       </div>
-    </div>` : `<div class="rv4-empty">Torneo finalizado</div>`}
+    </div>` : (() => {
+      // Sin próximo partido de liga: en vez de una tarjeta vacía, lo que viene
+      // (final de la Copa Challenger si está pendiente y el próximo torneo).
+      const _ch = isA ? _challengerANextMatch() : null;
+      const _px = _csbProximoTorneo(d.badge || '');
+      const _chM = _ch ? _fmtProximoMeta(_ch) : null;
+      return `<div class="rv4-wn">
+        ${_ch ? `<button class="rv4-wn-ch" onclick="openChallenger()">
+          <span class="rv4-wn-lbl">Copa Challenger · Final</span>
+          <div class="rv4-wn-vs"><span class="rv4-crest-lg"><img src="logo-csb.webp" alt=""></span><b>VS</b><span class="rv4-crest-lg">${_crestImgHtml(_ch.rival)}</span></div>
+          <strong>Santa Bárbara vs ${_e(_rcxTitle(_ch.rival))}</strong>
+          <small>${_e([_chM.weekday, _chM.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar')}${_ch.hora ? ' · ' + _e(_ch.hora) : ''}</small>
+          <em>Ver la previa →</em></button>` : ''}
+        <div class="rv4-wn-next"><span class="rv4-wn-lbl">Próximo torneo de liga</span><strong>${_e(_px.nombre)}</strong><small>Arranca en ${_e(_px.cuando)}</small></div>
+      </div>`;
+    })()}
   </div>`;
 
   // Último partido
