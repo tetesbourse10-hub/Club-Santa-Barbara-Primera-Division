@@ -15427,14 +15427,26 @@ function renderResumen() {
         </div>
       </div>
     </div>
-    ${_own ? `<div class="rv4-hero-pos">
-      <div class="rv4-pos-big"><span>${_posN(_own.pos)}</span><small>°</small></div>
-      <div class="rv4-pos-side">
-        <div class="rv4-pts"><b>${_e(_own.pts)}</b> pts</div>
-        ${_objetivo ? `<div class="rv4-obj">${_objetivo}</div>` : ''}
-        ${_rsmTotalFechas ? `<div class="rv4-prog"><i style="width:${_progreso.toFixed(1)}%"></i></div><div class="rv4-prog-lbl">${_pjJugados} de ${_rsmTotalFechas} partidos</div>` : ''}
-      </div>
-    </div>` : ''}
+    ${_own ? (() => {
+      const _fin = _estado && (_estado.estado === 'campeon' || _estado.estado === 'descendido') || (_rsmTotalFechas && _pjJugados >= _rsmTotalFechas);
+      const _st = _estado && _estado.estado === 'campeon' ? 'champ' : _estado && _estado.estado === 'descendido' ? 'down' : _fin ? 'done' : 'live';
+      const _tag = _st === 'champ' ? '🏆 Campeón' : _st === 'down' ? 'Descendido' : _st === 'done' ? 'Torneo finalizado' : 'En juego';
+      const _dg = (Number(_own.gf) || 0) - (Number(_own.gc) || 0);
+      const _objTxt = _st === 'live' && _objetivo ? `<div class="ssn-obj">${_objetivo}</div>` : '';
+      return `<div class="ssn ssn-${_st}">
+        <div class="ssn-pos"><b>${_e(_posN(_own.pos))}<small>°</small></b><span>${_fin ? 'Posición final' : 'Posición'}</span></div>
+        <div class="ssn-body">
+          <span class="ssn-tag">${_tag}</span>
+          <div class="ssn-kpis">
+            <span><b class="gold">${_e(_own.pts)}</b><i>Pts</i></span>
+            <span><b><em class="g">${_e(_own.pg)}</em>-<em class="e">${_e(_own.pe)}</em>-<em class="p">${_e(_own.pp)}</em></b><i>G-E-P</i></span>
+            <span><b>${_dg > 0 ? '+' : ''}${_dg}</b><i>Dif. gol</i></span>
+          </div>
+          ${_objTxt}
+          ${_st === 'live' && _rsmTotalFechas ? `<div class="ssn-prog"><i style="width:${_progreso.toFixed(1)}%"></i></div><div class="ssn-prog-lbl">Fecha ${_pjJugados} de ${_rsmTotalFechas}</div>` : ''}
+        </div>
+      </div>`;
+    })() : ''}
   </section>`;
 
   // Próximo partido

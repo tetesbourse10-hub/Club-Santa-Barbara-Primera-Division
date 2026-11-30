@@ -3413,3 +3413,51 @@ td > .pl-pos-alt { margin-left: 2px; }
   #pmf-list .mrow-top-main { flex-wrap: wrap !important; row-gap: 2px; }
   #pmf-list .mrow-top-main > .pl-pos-alt { order: 99; flex-basis: 100%; margin-top: 0; }
 }
+
+/* ═══ Ficha de temporada (.ssn) — Resumen (hero) y Torneo terminado ═══ */
+.ssn { --sc: var(--v3-brand); display: flex; align-items: stretch; gap: 0; border-radius: 20px; overflow: hidden; background: rgba(3, 14, 8, 0.5); border: 1px solid color-mix(in srgb, var(--sc) 35%, transparent); min-width: 0; }
+.ssn-champ { --sc: #f3c24f; } .ssn-down { --sc: #ff6b6b; } .ssn-done { --sc: #9fb8a8; }
+.ssn-pos { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 24%, transparent), color-mix(in srgb, var(--sc) 6%, transparent)); border-right: 1px solid color-mix(in srgb, var(--sc) 25%, transparent); min-width: 108px; }
+.ssn-pos b { font-family: var(--v3-display); font-weight: 800; font-size: 3.6rem; line-height: 0.85; color: #fff; display: flex; align-items: flex-start; }
+.ssn-pos b small { font-size: 1.3rem; color: var(--sc); margin-left: 2px; }
+.ssn-pos > span { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v3-muted); white-space: nowrap; }
+.ssn-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px 18px; min-width: 0; }
+.ssn-tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc); background: color-mix(in srgb, var(--sc) 13%, transparent); border: 1px solid color-mix(in srgb, var(--sc) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
+.ssn-live .ssn-tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--v3-brand); box-shadow: 0 0 0 3px rgba(52, 209, 123, 0.25); }
+.ssn-kpis { display: flex; gap: 22px; }
+.ssn-kpis > span { display: flex; flex-direction: column; gap: 3px; }
+.ssn-kpis b { font-family: var(--v3-display); font-weight: 800; font-size: 1.6rem; line-height: 1; color: #fff; white-space: nowrap; }
+.ssn-kpis b.gold { color: var(--v3-gold); }
+.ssn-kpis b em { font-style: normal; } .ssn-kpis em.g { color: #8fe03a; } .ssn-kpis em.e { color: #ffc83d; } .ssn-kpis em.p { color: #ff5f5f; }
+.ssn-kpis i { font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v3-muted); }
+.ssn-obj { font-size: 0.76rem; color: var(--v3-text); } .ssn-obj b { color: var(--v3-brand); }
+.ssn-prog { height: 5px; border-radius: 5px; background: rgba(186, 240, 210, 0.1); overflow: hidden; }
+.ssn-prog i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--v3-brand-2), var(--v3-brand)); }
+.ssn-prog-lbl { font-size: 0.64rem; color: var(--v3-muted); margin-top: -5px; }
+.rv4-hero > .ssn { flex: 0 1 auto; }
+
+/* Torneo terminado (En Vivo) */
+.v3-tv-hero.v3-tv-fin { align-items: center; }
+.v3-tv-fin .v3-tv-title { margin-bottom: 6px; }
+.v3-tv-fin .v3-tv-stats-fin { flex: 0 0 auto; }
+.v3-tv-nexts { display: none; }
+@media (max-width: 768px) {
+  .ssn { width: 100%; border-radius: 16px; }
+  .ssn-pos { min-width: 92px; padding: 12px 14px; }
+  .ssn-pos b { font-size: 3rem; }
+  .ssn-body { padding: 10px 14px; gap: 8px; }
+  .ssn-kpis { gap: 0; justify-content: space-between; }
+  .ssn-kpis b { font-size: 1.3rem; }
+  .ssn-kpis i { font-size: 0.5rem; }
+  .v3-tv-fin .v3-tv-stats-fin { display: block !important; width: 100%; }
+  .v3-tv-fin .v3-tv-stats-fin .v3-tv-form { display: flex !important; flex-direction: row !important; align-items: center; justify-content: space-between; width: 100%; }
+  .v3-tv-nexts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; width: 100%; }
+  .v3-tv-next { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(3, 14, 8, 0.45); border: 1px solid var(--v3-line-2); color: var(--v3-text); font: inherit; }
+  .v3-tv-next span { font-size: 0.52rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v3-muted); }
+  .v3-tv-next b { font-family: var(--v3-display); font-size: 1rem; color: #fff; }
+  .v3-tv-next small { font-size: 0.66rem; color: var(--v3-muted); }
+  .v3-tv-next.ch { border-color: rgba(243, 194, 79, 0.45); cursor: pointer; }
+  .v3-tv-next.ch span { color: var(--v3-gold); }
+  /* La ficha de cierre ya incluye lo que viene: el banner aparte sobra */
+  #torneo-apertura-content:has(.v3-tv-fin) .ftx { display: none !important; }
+}

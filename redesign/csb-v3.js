@@ -1017,9 +1017,47 @@
     const el = document.createElement('section');
     el.id = 'v3-tv-hero';
     el.className = 'v3-tv-hero';
+    const fin = !nm && (pj >= total || (est && (est.estado === 'campeon' || est.estado === 'descendido')));
+    if (fin && own) {
+      // Torneo terminado: una sola ficha de cierre (posición final + estado +
+      // números + lo que viene), sin barra de progreso ni "en curso".
+      const st = est && est.estado === 'campeon' ? 'champ' : est && est.estado === 'descendido' ? 'down' : 'done';
+      const tag = st === 'champ' ? '🏆 Campeón' : st === 'down' ? 'Descendido' : 'Finalizado';
+      const dg = (Number(own.gf) || 0) - (Number(own.gc) || 0);
+      const champRow = [...tabla].sort((x, y) => (parseInt(x.pos) || 99) - (parseInt(y.pos) || 99))[0];
+      const isA = d !== getData('b');
+      const ch = isA ? safe(() => _challengerANextMatch()) : null;
+      const prox = safe(() => _csbProximoTorneo(d.badge || '')) || null;
+      const nexts = [];
+      if (ch) nexts.push(`<button class="v3-tv-next ch" onclick="openChallenger()"><span>Copa Challenger · Final</span><b>vs ${esc(safe(() => _rcxTitle(ch.rival)) || ch.rival)}</b></button>`);
+      if (prox) nexts.push(`<div class="v3-tv-next"><span>Próximo torneo</span><b>${esc(prox.nombre)}</b><small>Arranca en ${esc(prox.cuando)}</small></div>`);
+      el.classList.add('v3-tv-fin');
+      el.innerHTML = `
+      <div class="v3-tv-id">
+        <div class="v3-tv-kicker">${esc(sqLabel)} · Torneo finalizado</div>
+        <h2 class="v3-tv-title">${esc(d.badge || 'Torneo')}</h2>
+        ${champRow && !champRow.csb ? `<div class="v3-tv-prog-lbl">Campeón: <b>${esc(safe(() => _rcxTitle(champRow.equipo)) || champRow.equipo)}</b> (${esc(champRow.pts)} pts)</div>` : ''}
+      </div>
+      <div class="ssn ssn-${st}">
+        <div class="ssn-pos"><b>${esc(String(own.pos).replace(/[°º]/g, ''))}<small>°</small></b><span>Posición final</span></div>
+        <div class="ssn-body">
+          <span class="ssn-tag">${tag}</span>
+          <div class="ssn-kpis">
+            <span><b class="gold">${esc(own.pts)}</b><i>Pts</i></span>
+            <span><b><em class="g">${esc(own.pg)}</em>-<em class="e">${esc(own.pe)}</em>-<em class="p">${esc(own.pp)}</em></b><i>G-E-P</i></span>
+            <span><b>${dg > 0 ? '+' : ''}${dg}</b><i>Dif. gol</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="v3-tv-stats v3-tv-stats-fin">
+        <div class="v3-tv-stat v3-tv-form"><div>${last5.map((p, i) => `<span class="r${res(p)}${i === 0 ? ' first' : ''}" title="F${esc(p.fecha)} vs ${esc(p.rival)}">${res(p)}<u>${crest(p.rival)}</u></span>`).join('')}</div><span>← Últimos 5</span></div>
+      </div>
+      ${nexts.length ? `<div class="v3-tv-nexts">${nexts.join('')}</div>` : ''}`;
+      return el;
+    }
     el.innerHTML = `
       <div class="v3-tv-id">
-        <div class="v3-tv-kicker">${esc(sqLabel)} · Torneo en curso ${status}</div>
+        <div class="v3-tv-kicker">${esc(sqLabel)} · ${nm ? 'Torneo en curso' : 'Torneo'} ${status}</div>
         <h2 class="v3-tv-title">${esc(d.badge || 'Torneo')}</h2>
         <div class="v3-tv-prog"><i style="width:${Math.min(100, pj / total * 100).toFixed(1)}%"></i></div>
         <div class="v3-tv-prog-lbl">${pj} de ${total} fechas jugadas${nm ? ` · Próxima: <b>Fecha ${esc(nm.fecha)} vs ${esc(nm.rival)}</b>` : ''}</div>
