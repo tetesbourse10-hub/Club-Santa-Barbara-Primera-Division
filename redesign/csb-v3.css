@@ -3408,3 +3408,8 @@ body { overflow-x: clip; }
 .pl-pos-alt em { font-style: normal; color: var(--v3-muted); margin-right: 3px; }
 .plx-name { display: inline-flex; flex-direction: column; }
 td > .pl-pos-alt { margin-left: 2px; }
+/* Plantel móvil: "También…" en su propia línea, debajo del nombre */
+@media (max-width: 767px) {
+  #pmf-list .mrow-top-main { flex-wrap: wrap !important; row-gap: 2px; }
+  #pmf-list .mrow-top-main > .pl-pos-alt { order: 99; flex-basis: 100%; margin-top: 0; }
+}
