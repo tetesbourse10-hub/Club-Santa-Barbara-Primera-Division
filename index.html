@@ -4616,6 +4616,76 @@
 </div>
 
 <script>
+// ── Pantalla quieta al actualizar ──
+// Cada refresco de datos (cada 60s, al volver a la pestaña, al recargar,
+// pull-to-refresh) vuelve a dibujar secciones enteras. Antes solo se
+// restauraba window.scrollY, pero si algo de arriba cambiaba de alto o una
+// parte se completaba un instante después, lo que estabas leyendo se movía
+// igual. Ahora: antes de redibujar se toman como "anclas" los textos que
+// están a la vista y su posición en pantalla; después se buscan esos mismos
+// textos y se corrige el scroll para que queden exactamente donde estaban.
+// Mientras tanto se fija el alto mínimo de la página para que no se achique
+// y el navegador no tire el scroll para arriba. Si el usuario toca, hace
+// scroll o usa el teclado en el medio, no se corrige nada.
+(function () {
+  let lastUser = 0, depth = 0;
+  ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown'].forEach(ev =>
+    window.addEventListener(ev, () => { lastUser = Date.now(); }, { passive: true, capture: true }));
+  const SKIP = '#v3-topbar,#v3-catbar,.v3-bnav,#v3-bnav,#v3-toast,#v3-ptr,#v3-splash,script,style';
+  const sig = el => el.tagName + '|' + (typeof el.className === 'string' ? el.className : '') + '|' + el.textContent.trim().slice(0, 90);
+  function capture() {
+    const vh = window.innerHeight, out = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.textContent.trim().length < 3) continue;
+      const el = n.parentElement;
+      if (!el || el.closest(SKIP)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.height || r.top < vh * 0.12 || r.bottom > vh * 0.9) continue;
+      const pos = getComputedStyle(el).position;
+      if (pos === 'fixed' || pos === 'sticky') continue;
+      const k = sig(el);
+      const same = [...document.getElementsByTagName(el.tagName)].filter(e => sig(e) === k);
+      out.push({ el, k, tag: el.tagName, idx: same.indexOf(el), top: r.top });
+      if (out.length >= 5) break;
+    }
+    return out;
+  }
+  function locate(a) {
+    if (a.el.isConnected && a.el.getClientRects().length) return a.el;
+    const same = [...document.getElementsByTagName(a.tag)].filter(e => sig(e) === a.k && e.getClientRects().length);
+    if (!same.length) return null;
+    return same[Math.min(Math.max(a.idx, 0), same.length - 1)];
+  }
+  window._csbKeepScroll = function (fn) {
+    if (depth > 0 || window.__OG_BUILD__ || !document.body) return fn();
+    const y0 = window.scrollY, t0 = Date.now();
+    const anchors = y0 > 4 ? capture() : [];
+    const body = document.body, prevMin = body.style.minHeight;
+    body.style.minHeight = document.documentElement.scrollHeight + 'px';
+    const fix = () => {
+      if (lastUser > t0 || y0 <= 4) return;
+      for (const a of anchors) {
+        const el = locate(a);
+        if (!el) continue;
+        const d = el.getBoundingClientRect().top - a.top;
+        if (Math.abs(d) > 1) window.scrollTo(0, window.scrollY + d);
+        return;
+      }
+      if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);
+    };
+    depth++;
+    let r;
+    try { r = fn(); } finally { depth--; }
+    fix();
+    requestAnimationFrame(fix);
+    [120, 400, 900].forEach(ms => setTimeout(fix, ms));
+    setTimeout(() => { fix(); body.style.minHeight = prevMin; }, 1600);
+    return r;
+  };
+})();
+
 // ──────────────────────────────────────────────
 // DATA
 // ──────────────────────────────────────────────
@@ -21478,7 +21548,7 @@ function renderLandingWidgets() {
   renderLandingNextMatch();
   renderLandingCardStats();
 }
-setInterval(renderLandingNextMatch, 60000);
+setInterval(() => window._csbKeepScroll(renderLandingNextMatch), 60000);
 // Rotates the El Nido footer through every ranking (Goleadores, Asistidores,
 // Partidos Jugados, Títulos, ...) × categoría (General/Primera A/Primera B)
 // every few seconds, with a brief fade instead of snapping the text.
@@ -21517,9 +21587,9 @@ function refreshCurrentView() {
       // restauraba el SCROLL — el navegador lo resetea a 0 al reemplazar
       // contenido). Se guarda la posición antes y se restaura después,
       // igual que ya hace volverAtras() con _navStack.
-      const _refreshScrollY = window.scrollY;
-      fn();
-      if (_refreshScrollY > 0) setTimeout(() => window.scrollTo(0, _refreshScrollY), 0);
+      // Ahora lo maneja _csbKeepScroll (anclas de texto + alto bloqueado),
+      // que también corrige cuando lo que cambia es contenido de arriba.
+      window._csbKeepScroll(fn);
       break;
     }
   }
@@ -22274,7 +22344,7 @@ async function loadLiveData() {
   _invalidatePlayerMatchIndex();
   _invalidatePlayerPartidosCache();
   if (window._nidoInvalidateVEDCache) window._nidoInvalidateVEDCache();
-  if (window._csbVallasRefresh) window._csbVallasRefresh();
+  if (window._csbVallasRefresh) window._csbKeepScroll(() => window._csbVallasRefresh());
   // Recién ahora (después de invalidar) hay una carga completa disponible
   // para calcular V-E-D con confianza — ver _matchDataReadyOnce.
   _matchDataReadyOnce = true;
@@ -22294,9 +22364,11 @@ async function loadLiveData() {
     const nidoVisible = nidoTabEl && nidoTabEl.style.display !== 'none' && nidoTabEl.classList.contains('active');
     const nidoSearchFocused = document.activeElement &&
       (document.activeElement.id === 'nido-search' || document.activeElement.id === 'nido-search-mobile');
-    if (nidoVisible && !nidoSearchFocused && window.renderNido) window.renderNido();
-    refreshCurrentView();
-    renderLandingWidgets();
+    window._csbKeepScroll(() => {
+      if (nidoVisible && !nidoSearchFocused && window.renderNido) window.renderNido();
+      refreshCurrentView();
+      renderLandingWidgets();
+    });
   }
   } catch (e) {
     // Ver el comentario grande más arriba (justo después del
@@ -23590,8 +23662,7 @@ if (window.__OG_BUILD__) {
     // runs immediately after exactly as before; when it resolves, the soft-
     // update helpers above skip the repaint if nothing actually changed, or
     // fade smoothly into whatever did.
-    renderLandingWidgets();
-    refreshCurrentView();
+    window._csbKeepScroll(() => { renderLandingWidgets(); refreshCurrentView(); });
   }
   // Arranca el fetch de data/records.json (índice V-E-D histórico para El
   // Nido) ya en el arranque de la página, en paralelo con loadLiveData(),

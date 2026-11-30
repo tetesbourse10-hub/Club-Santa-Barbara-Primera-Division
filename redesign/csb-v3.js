@@ -1181,8 +1181,9 @@
       if (mf && g('goToMatchFecha')) goToMatchFecha(mf.dataset.fechaNav, mf.dataset.fechaLoc);
     });
     renderMHome();
-    setInterval(renderMHome, 60000);
-    setTimeout(() => ensureNido().then(renderMHome), 1800);
+    const keep = f => () => (window._csbKeepScroll ? window._csbKeepScroll(f) : f());
+    setInterval(keep(renderMHome), 60000);
+    setTimeout(() => ensureNido().then(keep(renderMHome)), 1800);
   }
 
   // ════════════════ MODO APP (celular / web app instalada) ════════════════
