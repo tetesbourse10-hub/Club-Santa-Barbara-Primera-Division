@@ -20915,8 +20915,16 @@ function _teamNextMatch(d, navKey) {
 // existe de por sí — así el botón siempre tiene algo útil para abrir,
 // mejorando de precisión automáticamente el día que el club pegue el link
 // real de la cancha.
+// Links de Google Maps cargados en la planilla como hipervínculo dentro de
+// la celda "Lugar" (la lectura CSV de la planilla trae solo el texto, no el
+// link): se registran acá por nombre de cancha.
+const _VENUE_LINKS = {
+  'ESTADIO MONUMENTAL DE VILLA BONICH': 'https://maps.app.goo.gl/Gs9FWy4bFb4tA1CQ9',
+};
+function _venueLink(lugar) { return _VENUE_LINKS[String(lugar || '').toUpperCase().trim().replace(/\s+/g, ' ')] || ''; }
 function _mapsUrlFor(m) {
   if (!m) return null;
+  if (!m.lugarLink && _venueLink(m.lugar || m.estadio)) return _venueLink(m.lugar || m.estadio);
   if (m.lugarLink && /^https?:\/\//i.test(m.lugarLink.trim())) return m.lugarLink.trim();
   const q = (m.lugar || m.estadio || '').trim();
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
@@ -21002,7 +21010,7 @@ function _challengerANextMatch() {
   if (!m || (m.resultado != null && m.resultado !== '')) return null;
   return {
     rival: m.rival, fecha: null, etiqueta: 'Copa Challenger · Final', dia: m.dia || '', hora: m.hora || '',
-    lugar: m.lugar || '', lugarLink: m.lugarLink || '', local: m.local || 'NEUTRAL', dt: _parseFechaHora(m.dia, m.hora),
+    lugar: m.lugar || '', lugarLink: m.lugarLink || _venueLink(m.lugar), local: m.local || 'NEUTRAL', dt: _parseFechaHora(m.dia, m.hora),
     navKey: 'chx', locator: 'challenger',
   };
 }
@@ -21062,7 +21070,8 @@ function renderChallenger() {
     ? `<div class="chx-vs played r-${res || 'd'}"><b>${m.resultado}</b><span>${res === 'w' ? '¡Campeones!' : res === 'l' ? 'Subcampeón' : m.penales ? 'Penales ' + m.penales : 'Final'}</span></div>`
     : `<div class="chx-vs"><b>VS</b><span>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}</span><em>${m.hora ? m.hora : 'Hora a confirmar'}</em>
         ${cd ? `<i>Faltan ${cd.days > 0 ? cd.days + 'd ' + cd.hours + 'h' : cd.hours + 'h ' + cd.minutes + 'm'}</i>` : ''}</div>`;
-  const maps = m.lugarLink ? _mapsUrlFor(m) : null;
+  const maps = (m.lugarLink || _venueLink(m.lugar)) ? _mapsUrlFor(m) : null;
+  const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(m.lugar)}&z=15&output=embed` : '';
   box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
     <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
       <p>El campeón del Apertura contra el campeón del Clausura.</p></div>
@@ -21072,6 +21081,7 @@ function renderChallenger() {
       <div><span>Día</span><b>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'A confirmar'}</b></div>
       <div><span>Hora</span><b>${m.hora || 'A confirmar'}</b></div>
     </div>
+    ${mapEmbed ? `<iframe class="chx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de la cancha"></iframe>` : ''}
     <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
   </section>`);
   Promise.resolve(_loadPartidosCache()).then(all => {

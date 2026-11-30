@@ -3212,3 +3212,5 @@ body { overflow-x: clip; }
   .pp-overlay .pp-topbar > .volver-btn, .pp-overlay .pp-topbar > .pp-share-trigger-btn { height: 34px !important; padding: 0 11px !important; font-size: 0.76rem !important; }
 }
 @media (max-width: 768px) { #player-profile-overlay .ppv3-mtabs { top: calc(60px + env(safe-area-inset-top, 0px)) !important; z-index: 50; } }
+.chx-map { width: 100%; height: 200px; border: 0; border-radius: 14px; filter: saturate(.85) brightness(.92); }
+@media (max-width: 768px) { .chx-map { height: 160px; } }
