@@ -3051,15 +3051,15 @@ body { overflow-x: clip; }
 
 /* ═════ TABLA ANUAL v4: columnas fijas, copas aparte ═════ */
 .jxt-table { table-layout: fixed; min-width: 860px; }
-.jxt-table th.c-pos { width: 46px; } .jxt-table th.c-ac { width: 92px; }
-.jxt-table th.c-pts { width: 62px; } .jxt-table th.c-n { width: 48px; } .jxt-table th.c-g { width: 70px; } .jxt-table th.c-cp { width: 210px; }
+.jxt-table th.c-pos { width: 42px; } .jxt-table th.c-ac { width: 84px; }
+.jxt-table th.c-pts { width: 56px; } .jxt-table th.c-n { width: 42px; } .jxt-table th.c-g { width: 64px; } .jxt-table th.c-cp { width: 190px; }
 .jxt-table td { vertical-align: middle; }
 .jxt-team b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .jxt-team { max-width: 100%; min-width: 0; }
 .jxt-pts b { font-family: var(--v3-display); font-size: 1.3rem; color: #fff; }
 .jxt-side { gap: 1px; }
 .jxt-copas { text-align: left !important; }
-.jxt-cp { display: inline-flex; align-items: center; gap: 4px; margin: 2px 4px 2px 0; padding: 2px 8px 2px 3px; border-radius: 999px; font-size: 0.66rem; font-weight: 800;
+.jxt-cp { display: inline-flex; align-items: center; gap: 4px; margin: 2px 4px 2px 0; padding: 2px 7px 2px 3px; border-radius: 999px; font-size: 0.62rem; font-weight: 800;
   white-space: nowrap; background: color-mix(in srgb, var(--cc) 16%, transparent); color: var(--cc); border: 1px solid color-mix(in srgb, var(--cc) 40%, transparent); }
 .jxt-cp i { font-style: normal; font-size: 0.56rem; font-weight: 800; color: #071209; background: var(--cc); border-radius: 999px; padding: 1px 5px; }
 .jxt-cp:not(:has(i)) { padding-left: 8px; }
@@ -3154,3 +3154,8 @@ body { overflow-x: clip; }
   .rv5-tot-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
   .rv5-tc { padding: 10px 11px 13px; } .rv5-tc b { font-size: 1.6rem; }
 }
+
+.jxt-side.champ .jxt-side-pos { color: var(--v3-gold); }
+.jxt-side-pos i { font-style: normal; font-size: 0.8em; margin-right: 3px; }
+.jxt-legend .jxt-lg:has(.cp-campeon) { display: none; }
+.jxt-legend::after { content: '🏆 = campeón de ese torneo'; font-size: 0.7rem; color: var(--v3-dim); }

@@ -23812,12 +23812,16 @@ function _jxtTablaHtml(rows, opts) {
   // renglón dentro de un ancho fijo. En el celular las copas pasan a puntitos
   // de color al lado del nombre.
   const two = !!opts.split;
-  const side = s => s ? `<div class="jxt-side"><span class="jxt-side-pos">${_jxEsc(s.pos || '—')}</span><span class="jxt-side-pts">${s.pts ?? 0} pts</span></div>` : '<span class="jxt-dash">—</span>';
+  const isCamp = c => /campe[oó]n/i.test(String(c || ''));
+  const side = s => s ? `<div class="jxt-side${isCamp(s.copas) ? ' champ' : ''}"><span class="jxt-side-pos">${isCamp(s.copas) ? '<i title="Campeón">🏆</i>' : ''}${_jxEsc(s.pos || '—')}</span><span class="jxt-side-pts">${s.pts ?? 0} pts</span></div>` : '<span class="jxt-dash">—</span>';
   const trs = rows.map((t, i) => {
     const df = t.df ?? (t.gf - t.gc);
-    const copas = two
+    // "Campeón" no es una clasificación a copa: se marca con 🏆 en la
+    // posición de ese torneo; acá quedan solo las copas (Supercopa, Recopa,
+    // Copa de Honor, Promoción, Descenso).
+    const copas = (two
       ? [..._jxtCopas(t.ap && t.ap.copas, 'Ap'), ..._jxtCopas(t.cl && t.cl.copas, 'Cl')]
-      : _jxtCopas(t.copas, '');
+      : _jxtCopas(t.copas, '')).filter(c => c.cls !== 'cp-campeon' || !two);
     const dots = copas.map(c => `<i class="jxt-dot ${c.cls}" title="${_jxEsc(c.full)}"></i>`).join('');
     const team = t.csb
       ? `<span class="jxt-team"><span class="jxt-crest">${_teamCrestHtml(t.equipo, true)}</span><b>${_jxEsc(t.equipo)}</b>${dots ? `<span class="jxt-dots">${dots}</span>` : ''}</span>`
