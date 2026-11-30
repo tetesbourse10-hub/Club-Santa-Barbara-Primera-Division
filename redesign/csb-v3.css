@@ -3085,7 +3085,7 @@ body { overflow-x: clip; }
 /* Perfil: aire entre las fichas de números (partidos, goles, asistencias,
    vallas invictas) y las fichas de abajo */
 .ppv3-kpis + .ppv3-grid3, .ppv3-kpis + * { margin-top: 18px; }
-@media (max-width: 768px) { .ppv3-kpis + .ppv3-grid3, .ppv3-kpis + * { margin-top: 12px; } }
+@media (max-width: 768px) { .ppv3-kpis + .ppv3-grid3, .ppv3-kpis + * { margin-top: 0; } }
 
 /* ═════ RESUMEN v5: destacados, palmarés, totales ═════ */
 .rv5-dest { display: flex; flex-direction: column; gap: 8px; }
@@ -3159,3 +3159,11 @@ body { overflow-x: clip; }
 .jxt-side-pos i { font-style: normal; font-size: 0.8em; margin-right: 3px; }
 .jxt-legend .jxt-lg:has(.cp-campeon) { display: none; }
 .jxt-legend::after { content: '🏆 = campeón de ese torneo'; font-size: 0.7rem; color: var(--v3-dim); }
+@media (max-width: 768px) {
+  .rv5-titles { grid-template-columns: 1fr; gap: 6px; }
+  .rv5-title { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: "cup y n" "cup y k"; column-gap: 10px; row-gap: 0; align-items: center; padding: 9px 12px; }
+  .rv5-cup { grid-area: cup; margin: 0; width: 32px; height: 32px; }
+  .rv5-title-y { grid-area: y; font-size: 1.35rem; }
+  .rv5-title-n { grid-area: n; font-size: 0.82rem; }
+  .rv5-title-k { grid-area: k; margin: 0; }
+}
