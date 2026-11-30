@@ -3266,3 +3266,56 @@ body { overflow-x: clip; }
   :is(#torneo-recopa-content, #torneo-copa-historico-content) .ap-plantel-table th { font-size: 0.56rem !important; }
   :is(#torneo-recopa-content, #torneo-copa-historico-content) > .section-title { display: none; }
 }
+
+/* Detalle del torneo en el celular: una lista a la vez con tres botones */
+.edm-tabs { display: none; }
+@media (max-width: 768px) {
+  .edm-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 14px; background: var(--v3-surface); border: 1px solid var(--v3-line-2); }
+  .edm-tabs button { border: 0; background: none; color: var(--v3-muted); font: 700 0.78rem 'Inter', sans-serif; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
+  .edm-tabs button.on { background: var(--v3-brand); color: var(--v3-brand-ink); }
+  .ed-grid[data-on="goles"] .ed-mobile-section:not([data-k="goles"]),
+  .ed-grid[data-on="asist"] .ed-mobile-section:not([data-k="asist"]),
+  .ed-grid[data-on="pj"] .ed-mobile-section:not([data-k="pj"]) { display: none !important; }
+  .ed-grid[data-on] .ed-mobile-section > .ed-card-title { display: none; }
+  .ed-grid[data-on] { margin-top: 0 !important; }
+}
+
+/* vs Clubes en el celular: nada se sale de su ficha */
+@media (max-width: 768px) {
+  .hvx-hl { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hvx-hl-card, .hvx-hl-main, .hvx-hl-main > span { min-width: 0; }
+  .hvx-hl-main b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hvx-hl-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tab-historial .jx-kpis { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px !important; }
+  #tab-historial .jx-kpis > div { min-width: 0; padding: 8px 7px !important; overflow: hidden; }
+  #tab-historial .jx-kpis b { font-size: 1.15rem !important; white-space: nowrap; }
+  #tab-historial .jx-kpis span { font-size: 0.48rem !important; letter-spacing: 0.02em !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .hvx-chips, .hvx-filter { flex-wrap: wrap; }
+  #tab-historial .jx-head h2, #tab-historial .hdx-name, #tab-historial .jx-h { overflow-wrap: anywhere; }
+}
+
+/* ═════ Ficha del partido (Fechas) en el celular — diseño v3 ═════ */
+@media (max-width: 768px) {
+  .ap-fd-mobile { background: radial-gradient(500px 180px at 50% 0%, rgba(52, 209, 123, 0.10), transparent 70%), linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)) !important;
+    border: 1px solid var(--v3-line-2) !important; border-radius: 20px !important; padding: 14px 14px 16px !important; }
+  .ap-fd-mobile-topbar { justify-content: center; gap: 0 !important; padding-bottom: 10px !important; margin-bottom: 12px !important; border-bottom: 1px solid var(--v3-line-2) !important; }
+  .ap-fd-mobile-pill { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; font-size: 0.68rem !important; font-weight: 700 !important; color: var(--v3-muted) !important; }
+  .ap-fd-mobile-pill + .ap-fd-mobile-pill::before { content: '·'; margin: 0 7px; color: var(--v3-dim); }
+  .ap-fd-mp-fecha { color: var(--v3-brand) !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: 0.08em; }
+  .ap-fd-mp-lugar { flex-basis: 100%; text-align: center; margin-top: 3px; }
+  .ap-fd-mp-lugar::before { display: none !important; }
+  .ap-fd-mobile-matchup { align-items: center; }
+  .ap-fd-mobile-crest { width: 58px !important; height: 58px !important; }
+  .ap-fd-mobile-team-name { font-family: var(--v3-display); font-weight: 800; text-transform: uppercase; font-size: 0.86rem !important; color: #fff !important; }
+  .ap-fd-mobile-pos { background: rgba(3, 14, 8, 0.45) !important; border: 1px solid var(--v3-line-2) !important; color: var(--v3-muted) !important; border-radius: 999px !important; font-size: 0.6rem !important; }
+  .ap-fd-mobile-score.is-played { font-family: var(--v3-display); color: #071209 !important; background: var(--rc); border-radius: 14px; padding: 8px 14px !important; font-size: 1.9rem !important; }
+  .ap-fd-mobile-score.is-played small { color: #071209; opacity: .8; }
+  .ap-fd-mobile-score:not(.is-played) { font-family: var(--v3-display); color: #fff; font-size: 1.6rem !important; }
+  .ap-fd-mobile-pending { text-align: center; font-size: 0.7rem; font-weight: 800; color: var(--v3-muted); margin-top: 8px; }
+  .ap-fd-emo, .ap-fd-pill-ico { display: none !important; }
+  .ap-fd-card { background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)) !important; border: 1px solid var(--v3-line-2) !important; border-radius: 18px !important; }
+  .ap-fd-obs-title { font-size: 0.62rem !important; font-weight: 800 !important; letter-spacing: 0.12em !important; text-transform: uppercase; color: var(--v3-muted) !important; }
+  .ap-fd-obs { background: rgba(3, 14, 8, 0.4) !important; border: 1px solid var(--v3-line-2) !important; border-left: 3px solid var(--v3-brand) !important; border-radius: 12px !important; font-style: normal !important; color: var(--v3-text) !important; font-size: 0.84rem !important; line-height: 1.5 !important; }
+  .ap-fd-pill { background: rgba(3, 14, 8, 0.4) !important; border: 1px solid var(--v3-line-2) !important; border-radius: 999px !important; }
+  .ap-fd-pill-lbl { color: var(--v3-muted) !important; }
+}
