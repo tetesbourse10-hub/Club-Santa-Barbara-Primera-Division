@@ -11616,6 +11616,38 @@ function renderRecopa() {
 // view (Plantel copero + Fase por Fase) — no hand-authored bracket like
 // 2026's, since we don't have the actual cuadro image for these older years,
 // but we do have real round/date/score data straight from the sheet.
+// "Recorrido" del equipo en una copa (mismo bloque que la Recopa 2026):
+// estado, récord y una ficha por partido. onStep(i) = JS a correr al tocar
+// la ficha i (abre ese partido en Fase por Fase).
+function _rcxCaminoHtml(list, name, kicker, onStep) {
+  const played = list.filter(m => m.resultado != null && m.resultado !== '');
+  const rec = { w: 0, d: 0, l: 0, gf: 0, gc: 0 };
+  played.forEach(m => { const gf = Number(m.gf) || 0, gc = Number(m.gc) || 0; rec[gf > gc ? 'w' : gf < gc ? 'l' : 'd']++; rec.gf += gf; rec.gc += gc; });
+  const last = played[played.length - 1];
+  const lastRes = last ? _rcxRes(last, list) : null;
+  const finalGanada = last && /final/i.test(last.posCSB || '') && !/semi|cuarto|octavo/i.test(last.posCSB || '') && lastRes === 'w';
+  const estado = !last ? 'Todavía sin partidos' : finalGanada ? '🏆 ¡Campeón!' : lastRes === 'l'
+    ? `Eliminado en ${last.posCSB || 'la copa'}${Number(last.gf) === Number(last.gc) ? ' (por penales)' : ''}` : `Último partido: ${last.posCSB || ''}`;
+  return `<section class="rcx">
+    <div class="rcx-head">
+      <div><span class="rcx-kicker">${kicker}</span><h2 class="rcx-h">${name}</h2><span class="rcx-estado ${lastRes === 'l' ? 'out' : 'in'}">${estado}</span></div>
+      <div class="rcx-kpis">
+        <div><b>${played.length}</b><span>PJ</span></div><div class="w"><b>${rec.w}</b><span>Ganados</span></div>
+        <div class="d"><b>${rec.d}</b><span>Empates</span></div><div class="l"><b>${rec.l}</b><span>Perdidos</span></div>
+        <div><b>${rec.gf}:${rec.gc}</b><span>Goles</span></div>
+      </div>
+    </div>
+    <div class="rcx-path">${list.map((m, i) => {
+      const r = (m.resultado != null && m.resultado !== '') ? _rcxRes(m, list) : 'p';
+      const pen = r !== 'p' && Number(m.gf) === Number(m.gc);
+      return `${i ? '<i class="rcx-arrow">›</i>' : ''}<button class="rcx-step rcx-${r}" onclick="${onStep(i)}">
+        <span class="rcx-round">${m.posCSB || 'Copa'}</span><span class="rcx-crest">${_crestImgHtml(m.rival)}</span>
+        <span class="rcx-rival">${_rcxTitle(m.rival)}</span><span class="rcx-score">${r === 'p' ? 'Próx.' : m.resultado}</span>
+        <span class="rcx-tag">${r === 'w' ? (pen ? 'Ganó por penales' : 'Ganó') : r === 'l' ? (pen ? 'Perdió por penales' : 'Perdió') : r === 'd' ? 'Empate' : 'Pendiente'}${/local/i.test(m.local || '') ? ' · Local' : /visit/i.test(m.local || '') ? ' · Visitante' : ''}</span>
+      </button>`;
+    }).join('')}</div>
+  </section>`;
+}
 function renderCopaHistorico(matches, name, jugadoresOverride) {
   const CONTAINER = 'torneo-copa-historico-content';
   const roundOrder = { 'octavos':1, 'cuartos':2, 'semi':3, 'final':4 };
@@ -11669,9 +11701,10 @@ function renderCopaHistorico(matches, name, jugadoresOverride) {
     return `<button class="ap-fecha-btn ${played ? 'played' : 'pending'}" data-idx="${i}" onclick="chSelectFase(${i})">${lbl}</button>`;
   }).join('');
 
+  const _isB = currentData === DATA_B;
   document.getElementById(CONTAINER).innerHTML = `
     ${_volverBtnHtml()}
-    <div class="section-title" style="margin-bottom:20px">🏅 ${name}</div>
+    ${/challenger/i.test(name) ? `<div class="section-title" style="margin-bottom:20px">🏅 ${name}</div>` : _rcxCaminoHtml(sorted, name, `${_isB ? 'Primera B' : 'Primera A'} · Copa por eliminación directa`, i => `chSwitchTab('fases');chSelectFase(${i})`)}
     <nav class="ap-tab-nav">
       <button class="ap-tab-btn active" data-tab="plantel" onclick="chSwitchTab('plantel')"><span class="ap-tab-icon">🌟</span> Plantel</button>
       <button class="ap-tab-btn"        data-tab="fases"   onclick="chSwitchTab('fases')"><span class="ap-tab-icon">📅</span> Fase por Fase</button>
