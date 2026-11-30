@@ -11350,12 +11350,7 @@ function renderRecopa() {
     const jugs = _aggregatePlayerStats(copaDetailMatches);
     if (!jugs.length) return `<div style="color:#496758;padding:40px;text-align:center">Cargando plantel copero…</div>`;
     const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
-    const posMap = {};
-    for (const match of (d.apertura || [])) {
-      for (const p of (match.jugadores || [])) {
-        if (p.nombre && p.pos && !posMap[p.nombre]) posMap[p.nombre] = p.pos;
-      }
-    }
+    const posMap = _plPosMap(d.apertura);
     const POS_GROUP = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, MI:2, MC:2, MCO:2, MD:2, DC:3, DEL:3 };
     const posGroup  = p => POS_GROUP[String(p||'').toUpperCase()] ?? 4;
     const byGoles   = [...jugs].sort((a,b) => numVal(b.goles) - numVal(a.goles));
@@ -11393,7 +11388,7 @@ function renderRecopa() {
           data-pj="${pj}" data-tit="${tit}" data-sup="${sup}" data-cit="${cit}"
           data-goles="${g}" data-asist="${a}" data-ga="${g+a}" data-tr="${tr}"
           data-pg="${pg}" data-pa="${pa}" data-pga="${pga}">
-        <td>${_plantelPosBadgeHtml(pos)}${j.nombre}</td>
+        <td>${_plantelPosBadgeHtml(pos)}${j.nombre}${_plPosAltHtml(j.nombre)}</td>
         <td class="${pj>0?'':'num-zero'}">${z(pj)}</td><td class="${tit>0?'':'num-zero'}">${z(tit)}</td>
         <td class="${sup>0?'':'num-zero'}">${z(sup)}</td><td class="${g>0?'num-goles':'num-zero'}">${z(g)}</td>
         <td class="${a>0?'num-asist':'num-zero'}">${z(a)}</td><td class="${(g+a)>0?'num-ga':'num-zero'}">${z(g+a)}</td>
@@ -11925,6 +11920,40 @@ const PLANTEL_HIGHLIGHT_META = {
   ga:  { label: 'G+A',     color: '#a855f7' },
   tit: { label: 'Titular', color: 'var(--dorado)' },
 };
+// Posición de cada jugador en el plantel de un torneo: la que MÁS veces
+// jugó (titular o entrando) en ese torneo, no la del primer partido. También
+// guarda el resto de las posiciones (de más a menos jugadas) en
+// window._plPosAlt para mostrarlas al lado del nombre.
+function _plPosMap(matches) {
+  const cnt = {};
+  for (const match of (matches || [])) {
+    for (const p of (match.jugadores || [])) {
+      if (!p.nombre || !p.pos) continue;
+      const jugo = p.titular || p.entro || (!('titular' in p) && !('entro' in p));
+      if (!jugo) continue;
+      const pos = String(p.pos).toUpperCase().trim();
+      (cnt[p.nombre] = cnt[p.nombre] || {})[pos] = (cnt[p.nombre][pos] || 0) + 1;
+    }
+  }
+  // Citados que nunca jugaron: la posición con la que figuran en la planilla.
+  for (const match of (matches || [])) for (const p of (match.jugadores || [])) {
+    if (p.nombre && p.pos && !cnt[p.nombre]) cnt[p.nombre] = { [String(p.pos).toUpperCase().trim()]: 0 };
+  }
+  const map = {}, alt = {};
+  Object.entries(cnt).forEach(([n, c]) => {
+    const list = Object.entries(c).sort((a, b) => b[1] - a[1]);
+    map[n] = list[0][0];
+    alt[n] = list.slice(1).filter(([, k]) => k > 0).map(([pos, k]) => ({ pos, n: k, total: list[0][1] }));
+  });
+  window._plPosAlt = alt;
+  return map;
+}
+// "También: DFD (3) · MC (1)" debajo del nombre en el plantel.
+function _plPosAltHtml(nombre) {
+  const a = (window._plPosAlt || {})[nombre];
+  if (!a || !a.length) return '';
+  return `<small class="pl-pos-alt">También ${a.map(x => `<i style="--pc:${_plantelPosColor(x.pos)}">${x.pos}</i>${x.n > 1 ? `<em>×${x.n}</em>` : ''}`).join(' ')}</small>`;
+}
 function _plantelMobileCard({ j, g, a, tit, cit, pj, pos }) {
   const pc = _plantelPosColor(pos);
   const sortKey = PLANTEL_HIGHLIGHT_META[_plantelMobileSort] ? _plantelMobileSort : 'pj';
@@ -11935,7 +11964,7 @@ function _plantelMobileCard({ j, g, a, tit, cit, pj, pos }) {
       <div class="mrow-top">
         <div class="mrow-top-main">
           ${pos ? `<span class="mrow-badge" style="color:${pc};background:${pc}1a;border:1px solid ${pc}44;margin-bottom:4px">${pos}</span>` : ''}
-          <div class="mrow-title-row"><div class="mrow-title">${j.nombre}</div></div>
+          <div class="mrow-title-row"><div class="mrow-title">${j.nombre}</div></div>${_plPosAltHtml(j.nombre)}
         </div>
         <div class="mrow-highlight">
           <div class="mrow-highlight-val" style="color:${meta.color}">${highlightVal}</div>
@@ -12872,12 +12901,7 @@ function renderTorneoApertura() {
 
     const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
 
-    const posMap = {};
-    for (const match of (d.apertura || [])) {
-      for (const p of (match.jugadores || [])) {
-        if (p.nombre && p.pos && !posMap[p.nombre]) posMap[p.nombre] = p.pos;
-      }
-    }
+    const posMap = _plPosMap(d.apertura);
 
     // Grupo por posición: ARQ violeta, Defensores celeste, Mediocampistas
     // ámbar, Delanteros verde — mismo criterio de agrupación que ya usa el
@@ -12955,7 +12979,7 @@ function renderTorneoApertura() {
       const body = rows.map(r => {
         const pc = _plantelPosColor(r.pos);
         return `<tr>
-          <td class="plx-name-td"><span class="plx-pos" style="--pc:${pc}">${_escP(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}</span></td>
+          <td class="plx-name-td"><span class="plx-pos" style="--pc:${pc}">${_escP(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
           <td class="c">${z(r.pj)}</td><td class="c">${z(r.tit)}</td><td class="c">${z(r.sup)}</td>
           <td class="c plx-g">${z(r.g)}</td><td class="c plx-a">${z(r.a)}</td><td class="c plx-ga">${z(r.ga)}</td>
           <td class="c">${z(r.cit)}</td><td class="c">${r.pga > 0 ? r.pga.toFixed(2).replace('.', ',') : '<span class="plx-zero">—</span>'}</td>
@@ -13252,12 +13276,7 @@ function renderTorneoApertura2025A() {
       return `<div style="color:#496758;padding:40px;text-align:center">Cargando plantel…</div>`;
     }
     const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
-    const posMap = {};
-    for (const match of (d.apertura || [])) {
-      for (const p of (match.jugadores || [])) {
-        if (p.nombre && p.pos && !posMap[p.nombre]) posMap[p.nombre] = p.pos;
-      }
-    }
+    const posMap = _plPosMap(d.apertura);
     const POS_GROUP = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, MI:2, MC:2, MCO:2, MD:2, DC:3, DEL:3 };
     const posGroup = p => POS_GROUP[String(p||'').toUpperCase()] ?? 4;
 
@@ -13309,7 +13328,7 @@ function renderTorneoApertura2025A() {
           data-pj="${pj}" data-tit="${tit}" data-sup="${sup}" data-cit="${cit}"
           data-goles="${g}" data-asist="${a}" data-ga="${g+a}" data-tr="${tr}"
           data-pg="${pg}" data-pa="${pa}" data-pga="${pga}">
-        <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}</td>
+        <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}${_plPosAltHtml(j.nombre)}</td>
         <td class="${pj>0?'':'num-zero'}">${z(pj)}</td>
         <td class="${tit>0?'':'num-zero'}">${z(tit)}</td>
         <td class="${sup>0?'':'num-zero'}">${z(sup)}</td>
@@ -13537,12 +13556,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
       return `<div style="color:#496758;padding:40px;text-align:center">Cargando plantel…</div>`;
     }
     const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
-    const posMap = {};
-    for (const match of (d.apertura || [])) {
-      for (const p of (match.jugadores || [])) {
-        if (p.nombre && p.pos && !posMap[p.nombre]) posMap[p.nombre] = p.pos;
-      }
-    }
+    const posMap = _plPosMap(d.apertura);
     const POS_GROUP = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, MI:2, MC:2, MCO:2, MD:2, DC:3, DEL:3 };
     const posGroup = p => POS_GROUP[String(p||'').toUpperCase()] ?? 4;
 
@@ -13594,7 +13608,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
           data-pj="${pj}" data-tit="${tit}" data-sup="${sup}" data-cit="${cit}"
           data-goles="${g}" data-asist="${a}" data-ga="${g+a}" data-tr="${tr}"
           data-pg="${pg}" data-pa="${pa}" data-pga="${pga}">
-        <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}</td>
+        <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}${_plPosAltHtml(j.nombre)}</td>
         <td class="${pj>0?'':'num-zero'}">${z(pj)}</td>
         <td class="${tit>0?'':'num-zero'}">${z(tit)}</td>
         <td class="${sup>0?'':'num-zero'}">${z(sup)}</td>
@@ -14528,12 +14542,7 @@ function renderTorneoApt2024DB() {
       }
       if (!jugs.length) return `<div style="color:#496758;padding:40px;text-align:center">Sin datos de plantel disponibles.</div>`;
       const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
-      const posMap = {};
-      for (const match of (d.apertura || [])) {
-        for (const p of (match.jugadores || [])) {
-          if (p.nombre && p.pos && !posMap[p.nombre]) posMap[p.nombre] = p.pos;
-        }
-      }
+      const posMap = _plPosMap(d.apertura);
       const POS_GROUP = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, MI:2, MC:2, MCO:2, MD:2, DC:3, DEL:3 };
       const posGroup = p => POS_GROUP[String(p||'').toUpperCase()] ?? 4;
       const byGoles = [...jugs].sort((a,b) => numVal(b.goles) - numVal(a.goles));
@@ -14569,7 +14578,7 @@ function renderTorneoApt2024DB() {
             data-pj="${pj}" data-tit="${tit}" data-sup="${sup}" data-cit="${cit}"
             data-goles="${g}" data-asist="${a}" data-ga="${g+a}" data-tr="${tr}"
             data-pg="${pg}" data-pa="${pa}" data-pga="${pga}">
-          <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}</td>
+          <td>${_plantelPosBadgeHtml(pos)}${pl(j.nombre)}${_plPosAltHtml(j.nombre)}</td>
           <td class="${pj>0?'':'num-zero'}">${z(pj)}</td>
           <td class="${tit>0?'':'num-zero'}">${z(tit)}</td>
           <td class="${sup>0?'':'num-zero'}">${z(sup)}</td>

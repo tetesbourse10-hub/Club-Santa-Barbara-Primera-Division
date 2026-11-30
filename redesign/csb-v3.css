@@ -3401,3 +3401,10 @@ body { overflow-x: clip; }
   .ap-fd-card .ap-fd-meta-pills { display: none !important; }
   .ap-fd-card { padding-top: 14px !important; }
 }
+
+/* Plantel: otras posiciones que jugó en el torneo */
+.pl-pos-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; font-size: 0.6rem; font-weight: 700; color: var(--v3-dim); text-transform: none; letter-spacing: 0; white-space: normal; }
+.pl-pos-alt i { --pc: #fff; font-style: normal; font-size: 0.56rem; font-weight: 800; padding: 0 5px; border-radius: 4px; color: var(--pc); background: color-mix(in srgb, var(--pc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); }
+.pl-pos-alt em { font-style: normal; color: var(--v3-muted); margin-right: 3px; }
+.plx-name { display: inline-flex; flex-direction: column; }
+td > .pl-pos-alt { margin-left: 2px; }
