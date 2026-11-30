@@ -3319,3 +3319,7 @@ body { overflow-x: clip; }
   .ap-fd-pill { background: rgba(3, 14, 8, 0.4) !important; border: 1px solid var(--v3-line-2) !important; border-radius: 999px !important; }
   .ap-fd-pill-lbl { color: var(--v3-muted) !important; }
 }
+@media (max-width: 768px) {
+  #tab-historial .jx-kpis:has(> div:nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #tab-historial .jx-kpis:has(> div:nth-child(5)) > div:empty { display: none; }
+}
