@@ -3396,3 +3396,8 @@ body { overflow-x: clip; }
   .ap-fd-obs-more { display: inline-block; margin-top: 6px; border: 0; background: none; color: var(--v3-brand); font: 800 0.76rem 'Inter', sans-serif; cursor: pointer; padding: 2px 0; }
   .incx-grid { grid-template-columns: 1fr; }
 }
+@media (max-width: 768px) {
+  /* Fecha/día/hora/lugar ya están arriba, el parcial bajo el marcador y las posiciones bajo cada escudo */
+  .ap-fd-card .ap-fd-meta-pills { display: none !important; }
+  .ap-fd-card { padding-top: 14px !important; }
+}
