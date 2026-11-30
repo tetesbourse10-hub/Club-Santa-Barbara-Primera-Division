@@ -13787,8 +13787,14 @@ function _applySancionUBAClausura2026A(tabla) {
     uba.pg = Math.max(0, Math.floor(((uba.pts || 0) - pe) / 3));
   }
   if (uba.pj && (uba.pg || 0) + pe + (uba.pp || 0) !== uba.pj) uba.pp = Math.max(0, uba.pj - (uba.pg || 0) - pe);
+  // Las copas (Campeón/Supercopa/Recopa/…) van con el PUESTO, no con el
+  // equipo: se guardan por puesto antes de reordenar y se reasignan según el
+  // puesto final (si la planilla las cargó cuando UBA iba 1°, pasaban a
+  // quedar en UBA aunque terminara 2°).
+  const _copaRank = c => { c = String(c || ''); return /campe/i.test(c) ? 0 : /supercopa/i.test(c) ? 1 : /recopa/i.test(c) ? 2 : /honor/i.test(c) ? 3 : /promoci/i.test(c) ? 4 : /descen/i.test(c) ? 6 : 5; };
+  const copasPorPuesto = list.map(t => t.copas).sort((a, b) => _copaRank(a) - _copaRank(b));
   list.sort((a, b) => (b.pts - a.pts) || ((b.df ?? (b.gf - b.gc)) - (a.df ?? (a.gf - a.gc))) || (b.gf - a.gf));
-  list.forEach((t, i) => { t.pos = (i + 1) + '°'; });
+  list.forEach((t, i) => { t.pos = (i + 1) + '°'; if (copasPorPuesto.some(Boolean)) t.copas = copasPorPuesto[i] || ''; });
   return list;
 }
 // Nota a pie de tabla explicando la sanción — misma condición que decide
