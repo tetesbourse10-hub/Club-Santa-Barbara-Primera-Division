@@ -20919,9 +20919,13 @@ function _teamNextMatch(d, navKey) {
 // la celda "Lugar" (la lectura CSV de la planilla trae solo el texto, no el
 // link): se registran acá por nombre de cancha.
 const _VENUE_LINKS = {
-  'ESTADIO MONUMENTAL DE VILLA BONICH': 'https://maps.app.goo.gl/Gs9FWy4bFb4tA1CQ9',
+  'ESTADIO MONUMENTAL DE VILLA BONICH': { link: 'https://maps.app.goo.gl/Gs9FWy4bFb4tA1CQ9', geo: '-34.5769597,-58.5595526' },
 };
-function _venueLink(lugar) { return _VENUE_LINKS[String(lugar || '').toUpperCase().trim().replace(/\s+/g, ' ')] || ''; }
+function _venueInfo(lugar) { return _VENUE_LINKS[String(lugar || '').toUpperCase().trim().replace(/\s+/g, ' ')] || null; }
+function _venueLink(lugar) { const v = _venueInfo(lugar); return v ? v.link : ''; }
+// Query del mapa embebido: coordenadas exactas si la cancha está registrada,
+// si no el texto de "Lugar".
+function _venueMapQ(lugar) { const v = _venueInfo(lugar); return v && v.geo ? v.geo : String(lugar || '').trim(); }
 function _mapsUrlFor(m) {
   if (!m) return null;
   if (!m.lugarLink && _venueLink(m.lugar || m.estadio)) return _venueLink(m.lugar || m.estadio);
@@ -21071,7 +21075,7 @@ function renderChallenger() {
     : `<div class="chx-vs"><b>VS</b><span>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}</span><em>${m.hora ? m.hora : 'Hora a confirmar'}</em>
         ${cd ? `<i>Faltan ${cd.days > 0 ? cd.days + 'd ' + cd.hours + 'h' : cd.hours + 'h ' + cd.minutes + 'm'}</i>` : ''}</div>`;
   const maps = (m.lugarLink || _venueLink(m.lugar)) ? _mapsUrlFor(m) : null;
-  const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(m.lugar)}&z=15&output=embed` : '';
+  const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(m.lugar))}&z=15&output=embed` : '';
   box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
     <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
       <p>El campeón del Apertura contra el campeón del Clausura.</p></div>
@@ -21334,7 +21338,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   // Google Maps puede llevar a cualquier lado).
   const neutralSinLink = /neutral/i.test(m.local || '') && !m.lugarLink;
   const mapQ = esLocal || neutralSinLink ? '' : (m.lugar || m.estadio || '').trim();
-  const mapEmbed = mapQ ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQ)}&z=15&output=embed` : '';
+  const mapEmbed = mapQ ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(mapQ))}&z=15&output=embed` : '';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   const center = m.isLive
     ? `<div class="nmx-vs nmx-live${m.final ? ' fin' : ''}"><b>${m.marcadorTxt || 'VS'}</b><span>${m.final ? 'Final' : (m.clockLabel || 'En vivo')}</span></div>`
