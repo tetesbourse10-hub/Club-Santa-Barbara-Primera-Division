@@ -3244,3 +3244,7 @@ body { overflow-x: clip; }
   .ap-tab-btn { color: var(--v3-muted) !important; }
   .ap-tab-btn.active { color: var(--v3-brand-ink) !important; }
 }
+@media (max-width: 768px) {
+  /* Club > Historia: la portada del torneo actual ya está en Torneo */
+  #tab-resumen .rv4 > .rv4-hero { display: none !important; }
+}

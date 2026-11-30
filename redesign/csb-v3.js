@@ -30,7 +30,7 @@
 
   const TABS = ['resumen', 'posiciones', 'jugadores', 'historial', 'graficos'];
   const TAB_TITLES = ['Resumen', 'En Vivo', 'Jugadores', 'Historial vs Clubes', 'Torneos'];
-  const TAB_TITLES_M = ['Historia del club', 'Torneo', 'Estadísticas', 'vs Clubes', 'Todos los torneos'];
+  const TAB_TITLES_M = ['Historia', 'Torneo', 'Estadísticas', 'vs Clubes', 'Torneos'];
 
   // ── Íconos (trazos simples, mismo grosor en todo el shell) ──
   const I = {
@@ -243,7 +243,7 @@
       kicker = (mob ? (v.idx === 2 ? 'Jugadores · ' : v.idx === 1 ? 'Torneo · ' : 'Club · ') : (v.idx === 2 ? 'Jugadores · ' : v.idx >= 3 ? 'Historia · ' : '')) + sqLabel;
       title = (mob ? TAB_TITLES_M : TAB_TITLES)[v.idx];
       // En el celular, "Torneo" muestra el nombre del torneo que se está viendo.
-      if (mob && v.idx === 1) { const t = safe(() => document.querySelector('#torneo-apertura-content .section-title, .panel.active .section-title')); const n = t && t.textContent.replace(/^[^A-Za-zÁ-ú0-9]+/, '').trim(); if (n) title = n; }
+      if (mob && v.idx === 1) { const t = safe(() => document.querySelector('#torneo-apertura-content .section-title, .panel.active .section-title')); const n = t && t.textContent.replace(/^[^A-Za-zÁ-ú0-9]+/, '').replace(/\s*AIFA\s+[A-D]\b/i, '').trim(); if (n) title = n; }
     }
     $$('#v3-sidebar [data-nav], #v3-bottomnav [data-nav], #v3-more [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active));
     const catKey = ['nido', 'jugadores'].includes(active) ? 'jug' : ['resumen', 'graficos', 'historial'].includes(active) ? 'club' : '';
