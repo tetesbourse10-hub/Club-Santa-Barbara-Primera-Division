@@ -19582,7 +19582,23 @@ function _grafSource(isB) {
       }];
     }
   }
-  return source;
+  // Vallas invictas de los torneos 2026 (en curso o recién terminados): la
+  // fila de la tabla no las trae (vi: null), así que se cuentan de los
+  // partidos jugados — misma regla que el resto del sitio (el rival no hizo gol).
+  const _pv = { 'Apertura AIFA A|2026': () => DATA_A_APERTURA2026.partidos, 'Clausura AIFA A|2026': () => DATA_A.partidos,
+    'Apertura AIFA B|2026': () => DATA_B_APERTURA2026.partidos, 'Clausura AIFA B|2026': () => DATA_B.partidos };
+  return source.map(t => {
+    if (t.vi != null) return t;
+    const f = _pv[`${t.competencia}|${t.anio}`];
+    const vi = f ? _viFromPartidos(f()) : null;
+    return vi == null ? t : { ...t, vi };
+  });
+}
+function _viFromPartidos(list) {
+  if (!Array.isArray(list)) return null;
+  const jugados = list.filter(m => m && m.gf != null && m.gc != null && m.gf !== '' && m.gc !== '');
+  if (!jugados.length) return null;
+  return jugados.filter(m => _csbGoles(m).riv === 0).length;
 }
 window._grafSource = _grafSource;
 
