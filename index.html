@@ -13113,28 +13113,7 @@ function renderTorneoApertura() {
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="card">
-      <div class="hd">
-        <h3>📊 Tabla de posiciones</h3>
-        <a href="${aifaUrl}" target="_blank" rel="noopener" class="pill p-bl" style="text-decoration:none" title="Datos tomados de la web oficial de AIFA">Fuente: AIFA ↗</a>
-      </div>
-      <div style="overflow-x:auto">
-        <table>
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="min-width:90px">Clasificación</th>
-            <th class="c">PTS</th><th class="c">PJ</th><th class="c">PG</th><th class="c">PE</th><th class="c">PP</th>
-            <th class="c">GF</th><th class="c">GC</th><th class="c">DF</th>
-          </tr></thead>
-          <tbody id="aifa-tabla-body">${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="legend">
-        ${copaLegendItems.map(l => `<span><i style="background:${l.color}"></i>${l.label}</span>`).join('')}
-      </div>
-      ${(isA && !fromAntiguos) ? _SANCION_UBA_NOTA_HTML : ''}
-    </div>` : `<div class="card"><h3 class="lab">📊 Tabla de posiciones</h3><div style="color:#7f9e8e;font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones', aifaUrl: aifaUrl, extra: (isA && !fromAntiguos) ? _SANCION_UBA_NOTA_HTML : '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── En Vivo v2, pestaña 4 "Fecha a Fecha" — pastillas copiadas tal cual
   // del mockup (.fp .p): jugadas verde, pendientes ámbar, próxima azul con
@@ -13427,24 +13406,7 @@ function renderTorneoApertura2025A() {
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="ap-standings-card">
-      <div class="ap-card-title">📊 Tabla de Posiciones Final</div>
-      <div style="overflow-x:auto">
-        <table class="ap-table">
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th>
-            <th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="ap-copa-legend">
-        ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-      </div>
-    </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div><div style="color:var(--gris-texto);font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones final', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -13707,24 +13669,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="ap-standings-card">
-      <div class="ap-card-title">📊 Tabla de Posiciones Final</div>
-      <div style="overflow-x:auto">
-        <table class="ap-table">
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th>
-            <th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="ap-copa-legend">
-        ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-      </div>
-    </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div><div style="color:var(--gris-texto);font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones final', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -14664,20 +14609,7 @@ function renderTorneoApt2024DB() {
         </tr>`;
       }).join('');
     }
-    const tablaHtml = tabla.length ? `
-      <div class="ap-standings-card">
-        <div class="ap-card-title">📊 Tabla de Posiciones — Apertura AIFA D 2024</div>
-        <div style="overflow-x:auto"><table class="ap-table">
-          <thead><tr><th>#</th><th>Equipo</th><th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table></div>
-        <div class="ap-copa-legend">
-          ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-        </div>
-      </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div>
-        <div style="color:var(--gris-texto);font-size:0.82rem">${_bApt2024dLoaded ? 'Sin datos disponibles.' : 'Cargando…'}</div></div>`;
+    const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones · Apertura AIFA D 2024', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: (_bApt2024dLoaded ? 'Sin datos disponibles.' : 'Cargando…') });
 
     // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────
     const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -23968,6 +23900,20 @@ function _jxyTableHtml(players, sortCol, asc, query, sortFn) {
     <tbody>${trs || `<tr><td colspan="7" class="jx-empty">Sin resultados</td></tr>`}</tbody></table>`;
 }
 
+// Tabla de posiciones de un torneo (desktop), con el mismo diseño que la
+// tabla anual y las tarjetas del celular: escudos, chips de copas, goles
+// juntos, diferencia en color y la fila de Santa Bárbara resaltada.
+function _tablaPosV3Html(tabla, o) {
+  o = o || {};
+  if (!tabla || !tabla.length) return `<div class="v3-card tpx"><div class="tpx-h"><h3>${o.title || 'Tabla de posiciones'}</h3></div><div class="tpx-empty">${o.empty || 'Cargando…'}</div></div>`;
+  const rows = tabla.map(t => ({ ...t, df: t.df ?? ((Number(t.gf) || 0) - (Number(t.gc) || 0)) }));
+  return `<div class="v3-card tpx">
+    <div class="tpx-h"><h3>${o.title || 'Tabla de posiciones'}</h3>${o.aifaUrl ? `<a href="${o.aifaUrl}" target="_blank" rel="noopener" class="tpx-src" title="Datos tomados de la web oficial de AIFA">Fuente: AIFA ↗</a>` : ''}</div>
+    ${_jxtTablaHtml(rows, {})}
+    ${_jxtLegend(true)}
+    ${o.extra || ''}
+  </div>`;
+}
 // ── TABLA ANUAL v3 ──
 function _jxtTablaHtml(rows, opts) {
   // rows: [{equipo,csb,pos,pts,pj,pg,pe,pp,gf,gc,df, ap?:{pos,pts,copas}, cl?:{pos,pts,copas}, copas?}]
@@ -24018,9 +23964,9 @@ function _jxtCopas(copa, tag) {
     return { cls, lbl, tag, full: (tag === 'Ap' ? 'Apertura: ' : tag === 'Cl' ? 'Clausura: ' : '') + c.trim() };
   });
 }
-function _jxtLegend() {
+function _jxtLegend(single) {
   return `<div class="jxt-legend"><span class="jxt-legend-h">Copas:</span>${[['cp-campeon', 'Campeón'], ['cp-super', 'Supercopa'], ['cp-recopa', 'Recopa'], ['cp-honor', 'Copa de Honor'], ['cp-promo', 'Promoción'], ['cp-desc', 'Descenso']]
-    .map(([c, l]) => `<span class="jxt-lg"><i class="jxt-dot ${c}"></i>${l}</span>`).join('')}<span class="jxt-legend-n">Ap = ganada en el Apertura · Cl = en el Clausura</span></div>`;
+    .map(([c, l]) => `<span class="jxt-lg"><i class="jxt-dot ${c}"></i>${l}</span>`).join('')}${single ? '' : '<span class="jxt-legend-n">Ap = ganada en el Apertura · Cl = en el Clausura</span>'}</div>`;
 }
 // Ficha plegable de la tabla anual en Todos los torneos: cerrada muestra
 // solo el resumen (puesto de Santa Bárbara en el año); se abre al tocarla.

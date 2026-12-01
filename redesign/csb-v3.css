@@ -3553,3 +3553,12 @@ td > .pl-pos-alt { margin-left: 2px; }
 .cdx-res.w { background: #8fe03a; } .cdx-res.d { background: #ffc83d; } .cdx-res.l { background: #ff5f5f; }
 .cdx-res i { display: none; }
 .cdx-crest img, .cdx-crest > * { max-width: 26px; max-height: 26px; }
+
+/* ═══ Tabla Completa (desktop) con el diseño v3 de la tabla anual ═══ */
+.v3-card.tpx { padding: 16px 16px 12px; border-radius: 20px; background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)); border: 1px solid var(--v3-line-2); min-width: 0; }
+.tpx-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 4px 12px; }
+.tpx-h h3 { font-family: var(--v3-display); font-size: 1.05rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; color: #fff; margin: 0; }
+.tpx-src { font-size: 0.7rem; font-weight: 700; color: #9fd0ff; background: rgba(124, 192, 255, 0.12); border: 1px solid rgba(124, 192, 255, 0.3); border-radius: 999px; padding: 4px 10px; text-decoration: none; white-space: nowrap; }
+.tpx-empty { color: var(--v3-muted); font-size: 0.84rem; padding: 18px 4px; }
+.tpx .jxt-wrap { border-radius: 14px; }
+.tpx .jxt-legend { margin-top: 10px; }
