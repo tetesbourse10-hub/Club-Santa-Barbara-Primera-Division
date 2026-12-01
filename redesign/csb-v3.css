@@ -3599,3 +3599,5 @@ td > .pl-pos-alt { margin-left: 2px; }
   .ap-fd-emo, .ap-fd-pill-ico { display: none !important; }
   .ap-fd-obs-title { font-size: 0.66rem !important; font-weight: 800 !important; letter-spacing: 0.12em !important; text-transform: uppercase; color: var(--v3-muted) !important; }
 }
+/* Plantel de copas: en desktop va el plantel v3; el viejo queda solo para el celular */
+@media (min-width: 769px) { .plx-m-only { display: none !important; } }

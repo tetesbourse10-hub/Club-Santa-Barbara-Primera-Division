@@ -10206,6 +10206,93 @@ window.edToggle = function(id) {
   if (chev) chev.textContent = open ? '▾' : '▴';
 };
 
+// ── Plantel v3 compartido (torneos anteriores y copas) ──
+// Mismo diseño que el plantel del torneo en curso: fichas de líderes (con
+// empates) + tabla con buscador, filtro por posición, orden y "solo con
+// minutos". `items`: filas ya armadas por cada vista ({j,g,a,tr,tit,sup,pj,
+// cit,pga,pos}) o jugadores sueltos. Devuelve { leaders, table }.
+window._plxSt = window._plxSt || {};
+function _plantelV3Parts(items, key) {
+  const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const PG = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, LI:1, LD:1, MI:2, MC:2, MCO:2, MD:2, MCI:2, MCD:2, DC:3, DEL:3, ED:3, EI:3, ATI:3, ATD:3 };
+  const grpOf = p => PG[String(p || '').toUpperCase()] ?? 4;
+  const rows = (items || []).map((it, idx) => {
+    const j = it.j || it;
+    const g = it.g ?? numVal(j.goles), a = it.a ?? numVal(j.asist), tit = it.tit ?? numVal(j.titular), sup = it.sup ?? numVal(j.entro);
+    const pj = it.pj ?? (numVal(j.pj) || (tit + sup));
+    const pos = it.pos ?? (j.pos || '');
+    return { nombre: j.nombre, pos, grp: grpOf(pos), pj, tit, sup, g, a, ga: g + a, cit: it.cit ?? numVal(j.citado), rojas: it.tr ?? numVal(j.rojas),
+      pga: (it.pga ?? numVal(j.promGA)) || (pj > 0 ? (g + a) / pj : 0), idx };
+  }).filter(r => r.nombre);
+  const leaderCard = (icon, label, color, k) => {
+    const max = Math.max(0, ...rows.map(r => r[k]));
+    const tied = max > 0 ? rows.filter(r => r[k] === max) : [];
+    const names = tied.slice(0, 3).map(r => `<span class="plx-ln" onclick="goToPlayer('${r.nombre.replace(/'/g, "\\'")}')">${esc(r.nombre)}</span>`).join('');
+    const extra = tied.length > 3 ? `<span class="plx-more" title="${esc(tied.slice(3).map(r => r.nombre).join(', '))}">+${tied.length - 3} más</span>` : '';
+    return `<div class="plx-leader" style="--c:${color}">
+      <div class="plx-leader-top"><span class="plx-leader-lbl">${icon} ${label}</span>${tied.length > 1 ? `<span class="plx-tie">${tied.length} empatados</span>` : ''}</div>
+      <b class="plx-leader-val">${max}</b>
+      <div class="plx-names">${names || '<span class="plx-ln">—</span>'}${extra}</div>
+    </div>`;
+  };
+  const leaders = `<div class="plx-leaders">
+    ${leaderCard('⚽', 'Máximo goleador', '#ef9f27', 'g')}
+    ${leaderCard('👟', 'Máximo asistidor', '#97c459', 'a')}
+    ${leaderCard('✨', 'Más goles + asistencias', '#af9ec6', 'ga')}
+    ${leaderCard('🏃', 'Más partidos', '#8ef0b6', 'pj')}
+  </div>`;
+  window._plxSt[key] = { rows, pos: 'todas', q: '', soloMin: true, sort: { col: null, dir: 'desc' } };
+  const tid = 'plx-tbl-' + key;
+  const COLS = [['pj', 'PJ'], ['tit', 'Titular'], ['sup', 'Suplente'], ['g', 'Goles'], ['a', 'Asist.'], ['ga', 'G+A'], ['cit', 'Citado'], ['pga', 'Prom. G+A']];
+  const posCount = g => rows.filter(r => String(r.grp) === g).length;
+  const table = `<div class="plx-card">
+    <div class="plx-tools">
+      <label class="plx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Buscar jugador…" oninput="_plxSet('${key}','q', this.value)"></label>
+      <label class="plx-select"><span>Posición</span><select onchange="_plxSet('${key}','pos', this.value)">
+        <option value="todas">Todas (${rows.length})</option><option value="0">Arqueros (${posCount('0')})</option><option value="1">Defensores (${posCount('1')})</option><option value="2">Mediocampistas (${posCount('2')})</option><option value="3">Delanteros (${posCount('3')})</option>
+      </select></label>
+      <label class="plx-select"><span>Ordenar por</span><select onchange="_plxSortSel('${key}', this.value)">
+        <option value="">Posición</option>${COLS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
+      </select></label>
+      <button class="plx-chip on" id="${tid}-min" onclick="_plxSet('${key}','soloMin', !window._plxSt['${key}'].soloMin)">✓ Solo con minutos</button>
+      <span class="plx-cnt" id="${tid}-cnt"></span>
+    </div>
+    <div class="plx-scroll"><table class="plx-table" id="${tid}">
+      <thead><tr><th>Jugador</th>${COLS.map(([k, l]) => `<th class="c" data-k="${k}" onclick="_plxSort('${key}','${k}')">${l}<em></em></th>`).join('')}</tr></thead>
+      <tbody></tbody></table></div>
+  </div>`;
+  setTimeout(() => window._plxRender(key), 0);
+  return { leaders, table };
+}
+window._plxRender = function (key) {
+  const st = window._plxSt[key]; if (!st) return;
+  const tid = 'plx-tbl-' + key;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nq = String(st.q || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  let rows = st.rows.filter(r => (st.pos === 'todas' || String(r.grp) === st.pos) && (!nq || r.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(nq)));
+  const sinMin = rows.filter(r => r.pj === 0);
+  if (st.soloMin) rows = rows.filter(r => r.pj > 0);
+  if (st.sort.col) { const k = st.sort.col, dir = st.sort.dir === 'asc' ? 1 : -1; rows = [...rows].sort((x, y) => (x[k] - y[k]) * dir || y.pj - x.pj); }
+  else rows = [...rows].sort((x, y) => x.grp - y.grp || y.pj - x.pj);
+  const z = v => v > 0 ? v : '<span class="plx-zero">0</span>';
+  const body = rows.map(r => `<tr>
+      <td class="plx-name-td"><span class="plx-pos" style="--pc:${_plantelPosColor(r.pos)}">${esc(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
+      <td class="c">${z(r.pj)}</td><td class="c">${z(r.tit)}</td><td class="c">${z(r.sup)}</td>
+      <td class="c plx-g">${z(r.g)}</td><td class="c plx-a">${z(r.a)}</td><td class="c plx-ga">${z(r.ga)}</td>
+      <td class="c">${z(r.cit)}</td><td class="c">${r.pga > 0 ? r.pga.toFixed(2).replace('.', ',') : '<span class="plx-zero">—</span>'}</td>
+    </tr>`).join('');
+  const note = st.soloMin && sinMin.length
+    ? `<tr class="plx-note"><td colspan="9">Sin minutos este torneo (${sinMin.length}): ${sinMin.map(r => esc(r.nombre)).join(' · ')} <button onclick="_plxSet('${key}','soloMin',false)">Mostrar</button></td></tr>` : '';
+  const tb = document.querySelector('#' + tid + ' tbody');
+  if (tb) tb.innerHTML = (body + note) || `<tr><td colspan="9" class="plx-empty">No hay jugadores con esos filtros.</td></tr>`;
+  document.querySelectorAll('#' + tid + ' th[data-k]').forEach(th => { const on = st.sort.col === th.dataset.k; th.classList.toggle('on', on); th.querySelector('em').textContent = on ? (st.sort.dir === 'desc' ? '▼' : '▲') : ''; });
+  const chip = document.getElementById(tid + '-min'); if (chip) chip.classList.toggle('on', st.soloMin);
+  const cnt = document.getElementById(tid + '-cnt'); if (cnt) cnt.textContent = rows.length + ' jugador' + (rows.length === 1 ? '' : 'es');
+};
+window._plxSet = function (key, k, v) { const st = window._plxSt[key]; if (!st) return; st[k] = v; window._plxRender(key); };
+window._plxSort = function (key, k) { const st = window._plxSt[key]; if (!st) return; st.sort = st.sort.col === k ? { col: k, dir: st.sort.dir === 'desc' ? 'asc' : 'desc' } : { col: k, dir: 'desc' }; window._plxRender(key); };
+window._plxSortSel = function (key, v) { const st = window._plxSt[key]; if (!st) return; st.sort = { col: v || null, dir: 'desc' }; window._plxRender(key); };
 // Estadísticas Detalladas (desktop) con el diseño de las fichas del celular:
 // tres columnas (Goleadores / Asistidores / Presencias), puesto en círculo
 // dorado/plata/bronce (empates comparten puesto), avatar, valor grande con
@@ -11426,7 +11513,8 @@ function renderRecopa() {
       tbl.querySelectorAll('.ap-sort-arrow').forEach(el=>{el.textContent=el.dataset.col===col?(asc?'↑':'↓'):'';});
       tbl.querySelectorAll('th[data-col]').forEach(el=>{el.classList.toggle('ap-sort-active',el.dataset.col===col);});
     };
-    return `${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table" id="${tid}">${thead}<tbody>${renderRows(defSorted)}</tbody></table></div>`;
+    const _v3 = _plantelV3Parts(defSorted, tid);
+    return `<div class="mrow-desktop-only">${_v3.leaders}${_v3.table}</div><div class="plx-m-only">${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table" id="${tid}">${thead}<tbody>${renderRows(defSorted)}</tbody></table></div></div>`;
   }
 
   // ── Tab 2: Fase de Eliminación (bracket) ───────────────────────────────
@@ -11734,7 +11822,8 @@ function renderCopaHistorico(matches, name, jugadoresOverride) {
       <th style="text-align:left">Jugador</th><th>🎽 PJ</th><th>👕 TIT</th><th>🔄 SUP</th>
       <th>⚽ GOL</th><th>👟 AST</th><th>🔥 G+A</th><th>🟥 TR</th><th>📋 CIT</th>
     </tr></thead>`;
-    return `${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table">${thead}<tbody>${rows}</tbody></table></div>`;
+    const _v3 = _plantelV3Parts(jugs, 'copa');
+    return `<div class="mrow-desktop-only">${_v3.leaders}${_v3.table}</div><div class="plx-m-only">${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table">${thead}<tbody>${rows}</tbody></table></div></div>`;
   }
 
   const faseBtns = sorted.map((m, i) => {
@@ -13351,7 +13440,8 @@ function renderTorneoApertura2025A() {
       });
     };
 
-    return `${kpisHtml}${tableHtml}${_plantelMobileCardsHtml(defaultSorted)}`;
+    const _v3 = _plantelV3Parts(defaultSorted, tableId);
+    return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
@@ -13614,7 +13704,8 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
       });
     };
 
-    return `${kpisHtml}${tableHtml}${_plantelMobileCardsHtml(defaultSorted)}`;
+    const _v3 = _plantelV3Parts(defaultSorted, tableId);
+    return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
@@ -14556,8 +14647,8 @@ function renderTorneoApt2024DB() {
           el.classList.toggle('ap-sort-active', el.dataset.col === col);
         });
       };
-      return `${kpisHtml}<div class="ap-plantel-table-wrap mrow-desktop-only">
-        <table class="ap-plantel-table" id="${tableId}">${thead}<tbody>${renderRows(defaultSorted)}</tbody></table></div>${_plantelMobileCardsHtml(defaultSorted)}`;
+      const _v3 = _plantelV3Parts(defaultSorted, tableId);
+      return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
     }
 
     // ── Tab 2: Tabla ────────────────────────────────────────────────────
