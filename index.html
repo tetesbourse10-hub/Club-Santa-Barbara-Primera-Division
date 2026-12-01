@@ -24026,7 +24026,7 @@ function _jxtTablaHtml(rows, opts) {
       <td class="m-x">${t.pj}</td>
       <td class="w m-x">${t.pg}</td><td class="d m-x">${t.pe}</td><td class="l m-x">${t.pp}</td>
       <td class="m-x">${t.gf}:${t.gc}</td>
-      <td class="${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df > 0 ? '+' : ''}${df}</td>
+      <td class="jxt-df ${df > 0 ? 'dpos' : df < 0 ? 'dneg' : ''}">${df > 0 ? '+' : ''}${df}</td>
       <td class="jxt-copas m-x">${copas.length ? copas.map(c => `<span class="jxt-cp ${c.cls}" title="${_jxEsc(c.full)}">${c.tag ? `<i>${c.tag}</i>` : ''}${_jxEsc(c.lbl)}</span>`).join('') : '<span class="jxt-dash">—</span>'}</td>
     </tr>`;
   }).join('');
