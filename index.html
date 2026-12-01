@@ -10195,47 +10195,7 @@ window._edmSet = function (btn, k) {
   if (grid) grid.dataset.on = k;
 };
 function buildEstadisticasDetalladasTab(matches, idPrefix) {
-  const players = _aggregatePlayerRivalStats(matches);
-
-  function rankTable(title, icon, key, unitLabel) {
-    const rows = [...players].filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]);
-    if (!rows.length) {
-      return `<div class="ed-card mrow-desktop-only"><div class="ed-card-title">${icon} ${title}</div><div class="ed-empty">Sin datos registrados.</div></div>
-        <div class="ed-mobile-section" data-k="${key}"><div class="ed-card-title">${icon} ${title}</div><div class="mrow-empty">📭 Sin datos registrados.</div></div>`;
-    }
-    const PODIO = ['🥇', '🥈', '🥉'];
-    const body = rows.map((p, i) => {
-      const rid = `ed-${idPrefix}-${key}-${i}`;
-      const rivales = Object.entries(p.porRival)
-        .filter(([, v]) => v[key] > 0)
-        .sort((a, b) => b[1][key] - a[1][key])
-        .map(([riv, v]) => `<div class="ed-drill-row"><span><span class="ed-drill-crest">${_crestImgHtml(riv)}</span>${riv}</span><span>${v[key]} ${unitLabel}</span></div>`)
-        .join('');
-      const topClass = i < 3 ? ` ed-top${i + 1}` : '';
-      const rankDisplay = i < 3 ? PODIO[i] : (i + 1);
-      return `
-        <div class="ed-row${topClass}" onclick="edToggle('${rid}')">
-          <span class="ed-rank${i < 3 ? ' ed-medal' : ''}">${rankDisplay}</span>
-          <span class="ed-name">${pl(p.nombre)}</span>
-          <span class="ed-val">${p[key]}</span>
-          <span class="ed-chevron" id="${rid}-chev">▾</span>
-        </div>
-        <div class="ed-drill" id="${rid}" style="display:none">${rivales || '<div class="ed-drill-row">Sin desglose disponible.</div>'}</div>`;
-    }).join('');
-    // ids de mobile prefijados con "ed-m-" (en vez de "ed-") para no
-    // colisionar con los ids de las filas expandibles de desktop — ambas
-    // viven en el DOM al mismo tiempo, solo una se muestra según el ancho.
-    const mobileCards = rows.map((p, i) => _edMobileCard(p, i, key, unitLabel, `ed-m-${idPrefix}-${key}-${i}`)).join('');
-    return `<div class="ed-card mrow-desktop-only"><div class="ed-card-title">${icon} ${title}</div><div class="ed-rows">${body}</div></div>
-      <div class="ed-mobile-section" data-k="${key}"><div class="ed-card-title">${icon} ${title}</div><div class="mrow-cards">${mobileCards}</div></div>`;
-  }
-
-  return `<div class="edm-tabs"><button class="on" onclick="_edmSet(this,'goles')">Goleadores</button><button onclick="_edmSet(this,'asist')">Asistidores</button><button onclick="_edmSet(this,'pj')">Presencias</button></div>
-  <div class="ed-grid" data-on="goles">
-    ${rankTable('Goleadores', '⚽', 'goles', 'goles')}
-    ${rankTable('Asistidores', '🎯', 'asist', 'asist.')}
-    ${rankTable('Presencias', '🎮', 'pj', 'PJ')}
-  </div>`;
+  return `<div class="mrow-desktop-only">${buildEstadisticasDetalladasDesktopV3(matches, idPrefix)}</div>${buildEstadisticasDetalladasMobile(matches, idPrefix)}`;
 }
 window.edToggle = function(id) {
   const el = document.getElementById(id);
@@ -10246,6 +10206,35 @@ window.edToggle = function(id) {
   if (chev) chev.textContent = open ? '▾' : '▴';
 };
 
+// Estadísticas Detalladas (desktop) con el diseño de las fichas del celular:
+// tres columnas (Goleadores / Asistidores / Presencias), puesto en círculo
+// dorado/plata/bronce (empates comparten puesto), avatar, valor grande con
+// su color y, al tocar, el desglose por rival. Una sola versión para el
+// torneo en curso, los torneos anteriores y las copas.
+function buildEstadisticasDetalladasDesktopV3(matches, idPrefix) {
+  const players = _aggregatePlayerRivalStats(matches);
+  const col = (title, key, unit, cap) => {
+    const rows = [...players].filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]);
+    if (!rows.length) return `<section class="edv-col edv-${key}"><h3>${title}</h3><div class="edv-empty">Sin datos registrados.</div></section>`;
+    let rank = 0, prev = null;
+    const ranked = rows.map((p, i) => { if (p[key] !== prev) { rank = i + 1; prev = p[key]; } return { p, rank }; });
+    const li = r => {
+      const rid = `edv-${idPrefix}-${key}-${normName(r.p.nombre).replace(/[^a-z0-9]/g, '')}`;
+      const riv = Object.entries(r.p.porRival || {}).filter(([, v]) => v[key] > 0).sort((a, b) => b[1][key] - a[1][key])
+        .map(([n, v]) => `<div class="edx-dr"><span class="edx-crest">${_crestImgHtml(n)}</span><span class="edx-rn">${n}</span><b>${v[key]}</b><small>${unit}</small></div>`).join('');
+      return `<div class="edv-row${r.rank <= 3 ? ' r' + r.rank : ''}" onclick="edToggle('${rid}')">
+          <span class="edv-rk">${r.rank}</span>${_playerAvatarHtml(r.p.nombre)}<span class="edv-nm">${pl(r.p.nombre)}</span>
+          <span class="edv-v"><b>${r.p[key]}</b><small>${unit}</small></span><span class="edv-chev" id="${rid}-chev">▾</span></div>
+        <div class="edx-drill edv-drill" id="${rid}" style="display:none">${riv || '<div class="edx-dr">Sin desglose disponible.</div>'}</div>`;
+    };
+    const vis = cap ? ranked.slice(0, cap) : ranked, hid = cap ? ranked.slice(cap) : [];
+    const mid = `edv-${idPrefix}-${key}`;
+    const more = hid.length ? `<div id="${mid}-hidden" style="display:none">${hid.map(li).join('')}</div><button class="edv-more" id="${mid}-more" onclick="_ed2ShowAll('${mid}')">Ver todos (${ranked.length})</button>` : '';
+    return `<section class="edv-col edv-${key}"><h3>${title}<small>${rows.length}</small></h3><div class="edv-list">${vis.map(li).join('')}${more}</div></section>`;
+  };
+  return `<div class="edv-hint">Tocá un jugador para ver contra qué rivales hizo sus goles, asistencias o partidos.</div>
+  <div class="edv-grid">${col('Goleadores', 'goles', 'goles')}${col('Asistidores', 'asist', 'asist.')}${col('Presencias', 'pj', 'PJ', 12)}</div>`;
+}
 // buildEstadisticasDetalladasTabV2 — copia tal cual la pestaña "Estadísticas
 // Detalladas" de envivo_mockup_v2.html (3 columnas .row.cols3, medallas
 // compartidas en empates, Presencias topeada a 10 + "Ver todos"), para uso
@@ -10316,9 +10305,9 @@ function buildEstadisticasDetalladasMobile(matches, idPrefix) {
   }
   return `<div class="edm-tabs"><button class="on" onclick="_edmSet(this,'goles')">Goleadores</button><button onclick="_edmSet(this,'asist')">Asistidores</button><button onclick="_edmSet(this,'pj')">Presencias</button></div>
   <div class="ed-grid" data-on="goles">
-    ${section('Goleadores', '⚽', 'goles', 'goles')}
-    ${section('Asistidores', '🎯', 'asist', 'asist.')}
-    ${section('Presencias', '🎮', 'pj', 'PJ')}
+    ${section('Goleadores', '', 'goles', 'goles')}
+    ${section('Asistidores', '', 'asist', 'asist.')}
+    ${section('Presencias', '', 'pj', 'PJ')}
   </div>`;
 }
 
@@ -10813,11 +10802,12 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
     // Copas: `fecha` es el nombre de la ronda ("Octavos de Final"), no un
     // número de fecha de liga — mostrarlo con ícono de trofeo y sin el
     // prefijo "Fecha" en vez de "📅 Fecha Octavos de Final".
-    fecha !== '—' ? (isRoundName(fecha) ? `<span class="ap-fd-hero-d-ctxpill">🏆 ${fecha}</span>` : `<span class="ap-fd-hero-d-ctxpill">📅 Fecha ${fecha}</span>`) : '',
-    dia !== '—' ? `<span class="ap-fd-hero-d-ctxpill">🗓️ ${dia}</span>` : '',
-    horaVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">⏰ ${horaVal}</span>` : '',
-    lugarVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">📍 ${lugarVal}</span>` : '',
-    categoriaRival ? `<span class="ap-fd-hero-d-ctxpill">🏷️ ${categoriaRival}</span>` : '',
+    // Diseño v3 (igual que el celular): una línea de datos, sin emojis.
+    fecha !== '—' ? (isRoundName(fecha) ? `<span class="ap-fd-hero-d-ctxpill">${fecha}</span>` : `<span class="ap-fd-hero-d-ctxpill">Fecha ${fecha}</span>`) : '',
+    dia !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${dia}</span>` : '',
+    horaVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${horaVal}</span>` : '',
+    lugarVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${lugarVal}</span>` : '',
+    categoriaRival ? `<span class="ap-fd-hero-d-ctxpill">${categoriaRival}</span>` : '',
   ].filter(Boolean).join('');
   const heroDesktop = `
     <div class="ap-fd-hero-d">
@@ -10830,11 +10820,11 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
           ${leftPosVal !== '—' && !isRoundName(leftPosVal) ? `<div class="ap-fd-mobile-pos">POS: ${leftPosVal}°</div>` : ''}
         </div>
         <div class="ap-fd-hero-d-center">
-          <div class="ap-fd-hero-d-score" style="${played ? `color:${resColor}` : ''}">${played
+          <div class="ap-fd-hero-d-score${played ? ' is-played' : ''}" style="${played ? `color:${resColor};--rc:${resColor}` : ''}">${played
             ? `${resultado}${penales ? `<span class="ap-fd-hero-d-pen">(pen. ${penales})</span>` : ''}`
             : (estadoVivoActivo
-                ? `<span class="ap-fd-hero-d-pending" style="color:${vivoMarcadorMatch ? vivoColor : '#ef4444'}">${vivoMarcadorTxt || '🔴 En vivo'}</span>`
-                : `<span class="ap-fd-hero-d-pending">⏳ Pendiente</span>`)}</div>
+                ? `<span class="ap-fd-hero-d-pending" style="color:${vivoMarcadorMatch ? vivoColor : '#ef4444'}">${vivoMarcadorTxt || '● En vivo'}</span>`
+                : `<span class="ap-fd-hero-d-pending">Pendiente</span>`)}</div>
           ${played && parcialesVal !== '—' ? `<div class="ap-fd-hero-d-parcial">Parcial: ${parcialesVal}</div>` : ''}
         </div>
         <div class="ap-fd-hero-d-team">
@@ -13167,7 +13157,7 @@ function renderTorneoApertura() {
     </div>
 
     <div class="ap-tab-panel" id="ap-tab-detalladas">
-      <div class="mrow-desktop-only">${buildEstadisticasDetalladasTabV2(ligaDetailMatches, 'ap')}</div>
+      <div class="mrow-desktop-only">${buildEstadisticasDetalladasDesktopV3(ligaDetailMatches, 'ap')}</div>
       ${buildEstadisticasDetalladasMobile(ligaDetailMatches, 'ap')}
     </div>`;
 

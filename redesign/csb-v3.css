@@ -3562,3 +3562,40 @@ td > .pl-pos-alt { margin-left: 2px; }
 .tpx-empty { color: var(--v3-muted); font-size: 0.84rem; padding: 18px 4px; }
 .tpx .jxt-wrap { border-radius: 14px; }
 .tpx .jxt-legend { margin-top: 10px; }
+
+/* ═══ Estadísticas Detalladas (desktop) con el diseño de las fichas del celular ═══ */
+.edv-hint { font-size: 0.78rem; color: var(--v3-muted); margin: 2px 2px 12px; }
+.edv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.edv-col { --ec: #ef9f27; background: linear-gradient(180deg, var(--v3-surface-2), var(--v3-surface)); border: 1px solid var(--v3-line-2); border-radius: 18px; padding: 14px 10px 8px; min-width: 0; }
+.edv-col.edv-asist { --ec: #85b7eb; } .edv-col.edv-pj { --ec: #8ef0b6; }
+.edv-col h3 { display: flex; align-items: center; gap: 8px; margin: 0 6px 8px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ec); }
+.edv-col h3::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ec); }
+.edv-col h3 small { margin-left: auto; font-size: 0.62rem; letter-spacing: 0; color: var(--v3-dim); font-weight: 700; }
+.edv-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--v3-line); cursor: pointer; border-radius: 10px; }
+.edv-list > .edv-row:first-child { border-top: 0; }
+.edv-row:hover { background: rgba(52, 209, 123, 0.05); }
+.edv-rk { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 800 0.74rem 'Inter', sans-serif; color: var(--v3-muted); background: rgba(186, 240, 210, 0.07); }
+.edv-row.r1 .edv-rk { background: #f3c24f; color: #071209; } .edv-row.r2 .edv-rk { background: #c9d3cf; color: #071209; } .edv-row.r3 .edv-rk { background: #d08b52; color: #071209; }
+.edv-row .rival-avatar { flex: 0 0 auto; width: 30px !important; height: 30px !important; min-width: 30px; margin: 0 !important; }
+.edv-nm { flex: 1; min-width: 0; font-size: 0.86rem; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edv-nm a, .edv-nm span { color: inherit; }
+.edv-v { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.edv-v b { font-family: var(--v3-display); font-weight: 800; font-size: 1.3rem; color: var(--ec); }
+.edv-v small { font-size: 0.52rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-dim); margin-top: 3px; }
+.edv-chev { color: var(--v3-dim); font-size: 0.8rem; width: 12px; text-align: center; }
+.edv-drill { margin: 2px 6px 8px 40px; }
+.edv-more { width: 100%; margin-top: 4px; padding: 9px; border: 0; border-top: 1px solid var(--v3-line); background: none; color: var(--v3-brand); font: 700 0.78rem 'Inter', sans-serif; cursor: pointer; }
+.edv-empty { color: var(--v3-muted); font-size: 0.8rem; padding: 10px 6px; }
+@media (max-width: 1100px) { .edv-grid { gap: 10px; } .edv-row .rival-avatar { display: none !important; } }
+
+/* ═══ Fecha a Fecha (desktop) como en el celular: datos en una línea y resultado en chip de color ═══ */
+@media (min-width: 769px) {
+  .ap-fd-hero-d-ctx { gap: 0 !important; }
+  .ap-fd-hero-d-ctxpill { background: none !important; border: 0 !important; padding: 0 !important; font-size: 0.78rem !important; font-weight: 700 !important; color: var(--v3-muted) !important; }
+  .ap-fd-hero-d-ctxpill + .ap-fd-hero-d-ctxpill::before { content: '·'; margin: 0 9px; color: var(--v3-dim); }
+  .ap-fd-hero-d-ctxpill:first-child { color: #fff !important; }
+  .ap-fd-hero-d-score.is-played { color: #071209 !important; background: var(--rc) !important; box-shadow: 0 10px 30px color-mix(in srgb, var(--rc) 25%, transparent); }
+  .ap-fd-hero-d-score.is-played .ap-fd-hero-d-pen { color: #071209; opacity: .75; }
+  .ap-fd-emo, .ap-fd-pill-ico { display: none !important; }
+  .ap-fd-obs-title { font-size: 0.66rem !important; font-weight: 800 !important; letter-spacing: 0.12em !important; text-transform: uppercase; color: var(--v3-muted) !important; }
+}
