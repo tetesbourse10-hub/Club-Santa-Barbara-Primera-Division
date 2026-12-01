@@ -12512,8 +12512,9 @@ function buildCentroDatosHtmlV2(matches, opts) {
   const golesPorPartido = (n, pj) => pj > 0 ? `${(n / pj).toFixed(2).replace('.', ',')} por partido` : '—';
   const pctDePartidos = (n, pj) => pj > 0 ? `${Math.round((n / pj) * 100)}% de los partidos` : '—';
 
+  const _exSet = new Set((opts.excludeStatsFechas || []).map(String));
   function statsFor(mode) {
-    const s = _cdSummaryStats(byMode[mode]);
+    const s = _cdSummaryStats(_exSet.size ? byMode[mode].filter(m => !_exSet.has(String(m.fecha))) : byMode[mode]);
     const ef = s.pj > 0 ? Math.round((s.pts / (s.pj * 3)) * 100) : 0;
     return { ...s, ef };
   }
@@ -12595,9 +12596,12 @@ function buildCentroDatosHtmlV2(matches, opts) {
       const isNext = nextFecha && String(m.fecha) === nextFecha;
       const res = jugado ? (csb > riv ? 'w' : csb === riv ? 'd' : 'l') : (isNext ? 'next' : 'pend');
       const ck = _cdCondKey(m.local);
-      const cond = ck === 'local' ? '<span class="cdx-cond l">🏠 Local</span>' : ck === 'visitante' ? '<span class="cdx-cond v">✈️ Visitante</span>' : '<span class="cdx-cond">Neutral</span>';
+      const cond = ck === 'local' ? '<span class="cdx-cond l">Local</span>' : ck === 'visitante' ? '<span class="cdx-cond v">Visitante</span>' : (m.local ? '<span class="cdx-cond">Neutral</span>' : '<span class="cdx-dim">—</span>');
+      const isCopaRow = opts.isCopa || !/^\d+$/.test(String(m.fecha ?? '').trim());
+      const canClick = !isNext && opts.clickable !== false && !isCopaRow;
+      const fLbl = String(_cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels)).replace(/^fecha\s*/i, 'F');
       let resHtml;
-      if (jugado) resHtml = `<span class="cdx-res ${res}"><i>${res === 'w' ? 'G' : res === 'd' ? 'E' : 'P'}</i>${_esc(m.resultado || (csb + '-' + riv))}</span>`;
+      if (jugado) resHtml = `<span class="cdx-res ${res}">${_esc(m.resultado || (csb + '-' + riv))}</span>`;
       else if (m.resultado && !/^[-—]*$/.test(String(m.resultado).trim())) resHtml = `<span class="cdx-res pend">${_esc(m.resultado)}</span>`;
       else if (isNext) resHtml = `<span class="cdx-res next">⏱ ${nextDt ? _cdCountdownLabel(nextDt) : 'Próximo'}</span>`;
       else resHtml = `<span class="cdx-res pend">Pendiente</span>`;
@@ -12606,8 +12610,8 @@ function buildCentroDatosHtmlV2(matches, opts) {
       const cron = obs
         ? `<span class="cdx-cron" title="${_esc(obs)}">${_esc(obs.length > 42 ? obs.slice(0, 42) + '…' : obs)}</span>${obs.length > 42 ? ` <span class="cdx-more" onclick="event.stopPropagation();_cdv2ShowObs(this,'${obs.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ').replace(/"/g, '&quot;')}')">más</span>` : ''}`
         : '<span class="cdx-dim">—</span>';
-      return `<tr class="cdx-row cdx-${res}${isNext ? '' : ' cd-row-clickable'}" ${isNext ? '' : `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"`}>
-        <td class="cdx-f">F${_esc(m.fecha)}</td>
+      return `<tr class="cdx-row cdx-${res}${canClick ? ' cd-row-clickable' : ''}" ${canClick ? `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"` : ''}>
+        <td class="cdx-f">${fLbl}</td>
         <td>${cond}</td>
         <td><span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span></td>
         <td>${resHtml}</td>
@@ -12634,10 +12638,10 @@ function buildCentroDatosHtmlV2(matches, opts) {
       <div class="cdx-sum-top">
         <div class="cdx-seg" id="${instanceId}-seg">
           <button class="on" onclick="_cdv2Set('${instanceId}','t',this)">Total</button>
-          <button onclick="_cdv2Set('${instanceId}','l',this)">🏠 Local</button>
-          <button onclick="_cdv2Set('${instanceId}','v',this)">✈️ Visitante</button>
+          <button onclick="_cdv2Set('${instanceId}','l',this)">Local</button>
+          <button onclick="_cdv2Set('${instanceId}','v',this)">Visitante</button>
         </div>
-        <span class="cdx-pos">${medal} <b>${posActual || '—'}</b> en la tabla</span>
+        ${posActual ? `<span class="cdx-pos"><b>${posActual}</b> en la tabla</span>` : ''}
       </div>
       <div class="cdx-kpis">
         <div class="cdx-kpi"><span>Puntos</span><b class="gold" id="${instanceId}-pts">${T.pts}</b><small><i id="${instanceId}-pj">${T.pj}</i> PJ</small></div>
@@ -12650,12 +12654,12 @@ function buildCentroDatosHtmlV2(matches, opts) {
       </div>
     </div>
     <div class="cdx-table-card">
-      <div class="cdx-table-h"><span>Partido a partido</span><small>Tocá un partido para ver la ficha en Fecha a Fecha</small></div>
+      <div class="cdx-table-h"><span>Partido a partido</span>${opts.clickable === false ? '' : '<small>Tocá un partido para ver la ficha en Fecha a Fecha</small>'}</div>
       <div class="cdx-table-scroll"><table class="cdx-table" id="${instanceId}-tbl">${headRow}<tbody>${T.rows}</tbody></table></div>
     </div>
-  </div>
+  </div>${opts._desktopOnly ? '' : `
   ${_cdMobileSelectorHtml(asc, localList, visitList, opts.excludeStatsFechas, opts.tablaPos, opts.apertura)}
-  ${_cdMobileCardsHtml(asc, opts)}`;
+  ${_cdMobileCardsHtml(asc, opts)}`}`;
 }
 window._cdv2Data = window._cdv2Data || {};
 window._cdv2ShowObs = function(el, text) {
@@ -12760,21 +12764,10 @@ function buildCentroDatosHtml(matches, opts) {
       <td class="cd-td-obs">${rachaChip}${obsHtml}</td>
     </tr>`;
   }).join('');
+  // Desktop: el mismo Centro de Datos v3 que el torneo en curso (mismos
+  // números, selector Total/Local/Visitante y tabla partido a partido).
   return `<div id="${instanceId}">
-  ${summaryHtml}
-  <div class="cd-wrap">
-    <table class="cd-table">
-      <thead><tr>
-        <th>Fecha N° / Tipo</th>
-        <th>Rival &amp; Condición</th>
-        <th>Resultado</th>
-        <th>Parciales</th>
-        <th>Posición / Instancia</th>
-        <th>Observaciones &amp; Crónica</th>
-      </tr></thead>
-      <tbody>${trs}</tbody>
-    </table>
-  </div>
+  ${buildCentroDatosHtmlV2(matches, { ...opts, _desktopOnly: true, instanceKey: (opts.instanceKey || opts.tabFn || 'default') + '-' + (opts.fechaFn || 'h') })}
   ${_cdMobileSelectorHtml(rows, localList, visitList, opts.excludeStatsFechas, opts.tablaPos, opts.apertura)}
   ${_cdMobileCardsHtml(rows, opts)}
   </div>`;
