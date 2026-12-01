@@ -3601,3 +3601,19 @@ td > .pl-pos-alt { margin-left: 2px; }
 }
 /* Plantel de copas: en desktop va el plantel v3; el viejo queda solo para el celular */
 @media (min-width: 769px) { .plx-m-only { display: none !important; } }
+
+/* Diferencia de gol en las tablas v3 (clase propia: la vieja .pos chocaba con estilos del En Vivo) */
+.jxt-table td.jxt-df { display: table-cell !important; background: none !important; margin: 0 !important; font-size: inherit !important; border-radius: 0 !important; }
+.jxt-table td.dpos { color: #8fe03a !important; font-weight: 800; } .jxt-table td.dneg { color: #ff7b7b !important; font-weight: 800; }
+
+/* Tabla Completa: fija al ancho de la ficha, sin desplazamiento horizontal */
+.tpx .jxt-wrap { overflow-x: hidden !important; }
+.tpx .jxt-table { min-width: 0 !important; width: 100%; table-layout: fixed; }
+.tpx .jxt-table th, .tpx .jxt-table td { padding: 9px 5px !important; border-bottom: 1px solid var(--v3-line) !important; }
+.tpx .jxt-table th.c-pos { width: 34px; } .tpx .jxt-table th.c-pts { width: 44px; } .tpx .jxt-table th.c-n { width: 34px; }
+.tpx .jxt-table th.c-g { width: 54px; } .tpx .jxt-table th.c-cp { width: 118px; }
+.tpx .jxt-table th:nth-last-child(2) { width: 42px; }
+.tpx .jxt-copas { white-space: normal; line-height: 1.1; }
+.tpx .jxt-cp { margin: 1px 0; max-width: 100%; }
+.tpx .jxt-team b { white-space: nowrap; }
+@media (max-width: 1180px) { .tpx .jxt-table th.c-cp { width: 100px; } .tpx .jxt-cp { font-size: 0.58rem; } }
