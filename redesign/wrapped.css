@@ -185,3 +185,6 @@ body.wr-open { overflow: hidden; }
 #wr .wr-step .wr-crest { padding: 5px !important; }
 #wr .wr-rv .wr-crest { flex: 0 0 58px; }
 #wr .wr-crest img { width: 100% !important; height: 100% !important; object-fit: contain; display: block; }
+#wr .wr-chipsl { display: flex; flex-wrap: wrap; gap: 6px; }
+#wr .wr-chipsl button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; border-radius: 12px; border: 0; background: rgba(0, 0, 0, 0.25); color: #fff; font: 800 0.86rem 'Inter', sans-serif; cursor: pointer; text-align: left; }
+#wr .wr-chipsl button small { font-size: 0.64rem; font-weight: 600; opacity: 0.8; }

@@ -493,6 +493,17 @@
     };
     [lb('Los goleadores del año', 'g', 'goles', 'orange', '⚽'), lb('Los que más asistieron', 'a', 'asist.', 'purple', '🎯'),
      lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱'), lb('Los que llevaron la cinta', 'cap', 'partidos', 'gold', '©️')].forEach(x => x && s.push(x));
+    {
+      const debs = X.players.map(p => ({ p, d: debutOf(p) })).filter(x => x.d && x.d.x && (sc === 'all' || x.d.tipo === 'club' ? (sc === 'all' || x.p.sqs[sc]) : sc === 'A'));
+      const club = debs.filter(x => x.d.tipo === 'club'), enA = debs.filter(x => x.d.tipo === 'A');
+      const chip = x => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(x.p.name))}')">${esc(x.p.name)}<small>${esc(x.d.x.m.torneo)} ${x.d.x.m.sq}</small></button>`;
+      if (club.length || enA.length) s.push(S('lime', `
+        ${kicker('Bienvenidos a la Primera')}
+        <div class="wr-emoji">🌟</div>
+        ${club.length ? `<div class="wr-sub"><b>${club.length}</b> debutaron en el club este año</div><div class="wr-chipsl">${club.map(chip).join('')}</div>` : ''}
+        ${enA.length ? `<div class="wr-sub"><b>${enA.length}</b> se estrenaron en la Primera A</div><div class="wr-chipsl">${enA.map(chip).join('')}</div>` : ''}
+        <div class="wr-foot">El futuro del club ya está en la cancha.</div>`, { cls: 'wr-scroll' }));
+    }
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
     // en la B (y si no se encuentra), la goleada más grande.
@@ -618,6 +629,21 @@
       <div class="wr-k">Wrapped ${YEAR}</div>
       <div class="wr-title">${esc(p.name)}</div>
       <p class="wr-p">Tu año en Santa Bárbara.<br>Tocá para avanzar.</p>`, { cls: 'wr-intro' }));
+    const deb = debutOf(p);
+    if (deb && deb.x) {
+      const m = deb.x.m;
+      s.push(S('epic', `
+        ${kicker('Un año para no olvidar')}
+        <div class="wr-emoji xl">🌟</div>
+        <div class="wr-title">${deb.tipo === 'club' ? 'Debutaste en<br><span>Santa Bárbara</span>' : 'Debutaste en<br><span>la Primera A</span>'}</div>
+        <div class="wr-match epic">
+          <div class="wr-team">${shield()}<span>Santa Bárbara</span></div>
+          <div class="wr-score">${m.csb}-${m.riv}</div>
+          <div class="wr-team">${crestBox(m.rival)}<span>${esc(teamShort(m.rival))}</span></div>
+        </div>
+        <div class="wr-sub"><b>${esc(m.badge)} · ${m.kind === 'copa' ? esc(m.round) : 'Fecha ' + esc(m.fecha)}</b>${deb.x.g ? ` · ¡y con gol!` : ''}</div>
+        <div class="wr-foot">${deb.tipo === 'club' ? 'El primero de muchos. Bienvenido a la familia. 💚' : 'Llegaste a la Primera A y ya sos parte de la historia del equipo.'}${deb.tipo === 'A' && p.torneos.clA ? ' Y encima, el año del título.' : ''}</div>`, { cls: 'wr-epic' }));
+    }
     s.push(S('green', `
       ${kicker(`${esc(first)}, este año jugaste`)}
       ${big(p.pj)}
@@ -866,6 +892,18 @@
   }
 
   const SC_SLUG = { A: 'primera-a', B: 'primera-b' };
+  const HIST = {};
+  // Debut del año: 'club' (primer partido en Santa Bárbara) o 'A' (primer
+  // partido en la Primera A). Devuelve también el partido del debut.
+  function debutOf(p) {
+    const h = HIST[p.key];
+    if (!h) return null;
+    const prev = h.filter(m => +m.anio < YEAR);
+    const sorted = [...p.ms].sort((a, b) => a.m.ord - b.m.ord);
+    if (!prev.length) return { tipo: 'club', x: sorted[0] };
+    if (p.sqs.A && !prev.some(m => /primera\s*a/i.test(String(m.categoria || '')))) return { tipo: 'A', x: sorted.find(y => y.m.sq === 'A') };
+    return null;
+  }
   function open(playerSlug, sc) {
     if (playerSlug === 'primera-a') { playerSlug = null; sc = 'A'; } else if (playerSlug === 'primera-b') { playerSlug = null; sc = 'B'; }
     sc = sc || 'all';
@@ -888,6 +926,17 @@
     if (playerSlug && typeof window._nidoEnsureLoaded === 'function' && !open._nido) {
       open._nido = true;
       Promise.race([Promise.resolve(window._nidoEnsureLoaded()).catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(() => open(playerSlug));
+      return;
+    }
+    // Historial completo de cada jugador (todas las temporadas) para saber
+    // quién debutó este año — en el club o en la Primera A.
+    if (!open._hist && typeof window._csbPlayerMatches === 'function') {
+      open._hist = true;
+      const names = scope('all').players.map(x => x.name);
+      Promise.race([
+        Promise.all(names.map(n => Promise.resolve(window._csbPlayerMatches(n)).then(ms => { HIST[norm(n)] = ms || []; }).catch(() => {}))),
+        new Promise(r => setTimeout(r, 4000)),
+      ]).then(() => open(playerSlug, sc));
       return;
     }
     const X = scope('all');
