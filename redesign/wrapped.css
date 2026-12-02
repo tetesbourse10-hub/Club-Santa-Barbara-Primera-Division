@@ -118,3 +118,5 @@ body.wr-open { overflow: hidden; }
 .wr-banner-txt span { font-size: 0.78rem; opacity: 0.9; }
 .wr-banner-go { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; background: #fff; color: #2a1a6b; font-weight: 800; font-size: 0.82rem; }
 .wr-banner.m { margin: 10px 0 2px; }
+#wr.at-final .wr-nav { display: none; }
+#wr.at-final .wr-stage { pointer-events: auto; }

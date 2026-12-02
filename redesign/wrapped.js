@@ -210,12 +210,14 @@
     const lb = (title, k, unit, bg, emoji) => {
       const t3 = top(D.players, k, 3);
       if (!t3.length) return null;
+      // Empates comparten puesto (1, 1, 3…)
+      const rk = t3.map((p, i) => t3.findIndex(q => q[k] === p[k]) + 1);
       return S(bg, `
         ${kicker(title)}
         <div class="wr-emoji">${emoji}</div>
         <div class="wr-podium">${t3.map((p, i) => `
-          <div class="wr-pod r${i + 1}" onclick="window.csbWrapped.open('${esc(slug(p.name))}')">
-            <span class="wr-pod-n">${i + 1}</span>
+          <div class="wr-pod r${rk[i]}" onclick="window.csbWrapped.open('${esc(slug(p.name))}')">
+            <span class="wr-pod-n">${rk[i]}</span>
             <span class="wr-pod-name">${esc(p.name)}<small>Primera ${p.mainSq}</small></span>
             <span class="wr-pod-v"><b>${p[k]}</b>${unit}</span>
           </div>`).join('')}</div>
@@ -434,6 +436,9 @@
     const stage = el.querySelector('.wr-stage');
     el.querySelector('.wr-frame').style.background = sl.bg;
     stage.innerHTML = `<div class="wr-slide ${sl.cls || ''}">${sl.html}</div>`;
+    // En la pantalla final (buscador / botones) no van las zonas táctiles de
+    // avanzar/retroceder: tapaban el input. Se vuelve con swipe o flechas.
+    el.classList.toggle('at-final', !!(sl.cls && sl.cls.includes('wr-final')));
     stage.querySelectorAll('[data-count]').forEach(countUp);
     renderBars();
     tick();
