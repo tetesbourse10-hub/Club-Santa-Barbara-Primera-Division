@@ -188,3 +188,26 @@ body.wr-open { overflow: hidden; }
 #wr .wr-chipsl { display: flex; flex-wrap: wrap; gap: 6px; }
 #wr .wr-chipsl button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; border-radius: 12px; border: 0; background: rgba(0, 0, 0, 0.25); color: #fff; font: 800 0.86rem 'Inter', sans-serif; cursor: pointer; text-align: left; }
 #wr .wr-chipsl button small { font-size: 0.64rem; font-weight: 600; opacity: 0.8; }
+/* Torneo por torneo */
+#wr .wr-tt { display: flex; flex-direction: column; gap: 8px; }
+#wr .wr-tt > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 12px 14px; border-radius: 16px; background: rgba(0, 0, 0, 0.24); }
+#wr .wr-tt > div.best { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+#wr .wr-tt b { flex: 1 0 100%; font-family: 'Barlow Condensed', sans-serif; font-size: 1.35rem; text-transform: uppercase; line-height: 1; }
+#wr .wr-tt span { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.9; }
+#wr .wr-tt span i { font-style: normal; font-family: 'Barlow Condensed', sans-serif; font-size: 1.6rem; margin-right: 4px; letter-spacing: 0; }
+#wr .wr-tt em { margin-left: auto; font-style: normal; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; background: #fff; color: #0a2a6b; padding: 4px 8px; border-radius: 999px; }
+/* 2026 vs 2025 */
+#wr .wr-cmp { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 18px; background: rgba(0, 0, 0, 0.24); }
+#wr .wr-cmp > div { display: grid; grid-template-columns: 1fr 52px 28px 52px; align-items: center; gap: 6px; }
+#wr .wr-cmp > div.h b { font-size: 0.72rem; font-family: 'Inter', sans-serif; opacity: 0.8; }
+#wr .wr-cmp span { font-size: 0.86rem; font-weight: 700; }
+#wr .wr-cmp b { font-family: 'Barlow Condensed', sans-serif; font-size: 2.1rem; line-height: 1; text-align: center; }
+#wr .wr-cmp i { font-style: normal; text-align: center; font-size: 0.9rem; opacity: 0.7; }
+#wr .wr-cmp i.up { color: #b8ff8a; opacity: 1; } #wr .wr-cmp i.down { color: #ff9a9a; opacity: 1; }
+/* El 11 del año */
+#wr .wr-pitch { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 16px 8px; border-radius: 20px; background: repeating-linear-gradient(180deg, rgba(255,255,255,0.05) 0 34px, rgba(255,255,255,0.0) 34px 68px), rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
+#wr .wr-line { display: flex; justify-content: space-around; gap: 4px; }
+#wr .wr-line button { flex: 1; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: #fff; cursor: pointer; padding: 0; }
+#wr .wr-line i { font-style: normal; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #0b2b1c; font: 800 0.66rem 'Inter', sans-serif; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+#wr .wr-line b { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#wr .wr-line small { font-size: 0.62rem; opacity: 0.75; }

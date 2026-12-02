@@ -504,6 +504,25 @@
         ${enA.length ? `<div class="wr-sub"><b>${enA.length}</b> se estrenaron en la Primera A</div><div class="wr-chipsl">${enA.map(chip).join('')}</div>` : ''}
         <div class="wr-foot">El futuro del club ya está en la cancha.</div>`, { cls: 'wr-scroll' }));
     }
+    // El 11 del año: los que más jugaron por línea (1-4-3-3)
+    {
+      const q = sc === 'B' ? 'B' : 'A';
+      const XQ = scope(q);
+      const pool = XQ.players.filter(p => p.pj > 0);
+      const used = new Set();
+      const pick = (test, n) => pool.filter(p => !used.has(p.key) && test(p.mainPos)).sort((a, b) => b.pj - a.pj || b.ga - a.ga).slice(0, n).map(p => { used.add(p.key); return p; });
+      const arq = pick(x => x === 'ARQ', 1);
+      const def = pick(x => /^(DF|LD|LI|DEF)/.test(x), 4);
+      const med = pick(x => /^M/.test(x), 3);
+      const del = pick(x => /^(DC|DEL|ED|EI|ATI|ATD)$/.test(x), 3);
+      const fill = (arr, n) => arr.concat(pick(x => x !== 'ARQ', n - arr.length));
+      const lines = [fill(del, 3), fill(med, 3), fill(def, 4), arq];
+      const last = n => esc(n.split(' ').slice(-1)[0]);
+      if (arq.length) s.push(S('green', `
+        ${kicker(`El 11 del año · Primera ${q}`)}
+        <div class="wr-pitch">${lines.map(l => `<div class="wr-line">${l.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><i>${esc(p.mainPos)}</i><b>${last(p.name)}</b><small>${p.pj} PJ</small></button>`).join('')}</div>`).join('')}</div>
+        <div class="wr-foot">Los que más partidos jugaron en cada línea. Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
+    }
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
     // en la B (y si no se encuentra), la goleada más grande.
@@ -657,6 +676,8 @@
       p.ms.forEach(x => con[x.m.res]++);
       X.matches.filter(m => torneosJugados.includes(m.src) && !jugados.has(m)).forEach(m => { sin[m.res]++; sin.n++; });
       const efCon = pct(con.w * 3 + con.d, p.pj * 3), efSin = sin.n ? pct(sin.w * 3 + sin.d, sin.n * 3) : null;
+      let racha = 0, cur = 0;
+      [...p.ms].sort((a, b) => a.m.ord - b.m.ord).forEach(x => { if (x.m.res !== 'l') { cur++; racha = Math.max(racha, cur); } else cur = 0; });
       const diff = efSin == null ? null : efCon - efSin;
       s.push(S('lime', `
         ${kicker('Con vos en cancha')}
@@ -667,7 +688,7 @@
           : sin.n < 3 ? `Te perdiste solo ${sin.n} partido${sin.n === 1 ? '' : 's'} en todo el año.`
           : diff >= 10 ? `Sin vos, el equipo sacó el ${efSin}%. Con vos, ${diff} puntos más de efectividad: se nota cuando estás.`
           : diff <= -10 ? `Sin vos el equipo sacó el ${efSin}%. El año que viene, a darlo vuelta.`
-          : `Sin vos, el ${efSin}%: el equipo mantuvo el nivel en todo momento.`}</div>`));
+          : `Sin vos, el ${efSin}%: el equipo mantuvo el nivel en todo momento.`}${racha >= 4 ? `<br>Tu racha: <b>${racha} partidos seguidos sin perder</b> con vos en cancha.` : ''}</div>`));
     }
     if (p.cap > 0) {
       const cr = p.capRec || { w: 0, d: 0, l: 0 };
@@ -768,6 +789,40 @@
       <div class="wr-trophy">🏆${misTitulos.length > 1 ? '🏆' : ''}</div>
       <div class="wr-title sm">Campeón${misTitulos.length > 1 ? ` x${misTitulos.length}` : ''}</div>
       <div class="wr-sub">${misTitulos.map(x => `${esc(x.badge)} (${x.t.pj} PJ${x.t.g ? `, ${x.t.g} gol${x.t.g === 1 ? '' : 'es'}` : ''})`).join('<br>')}</div>`));
+    // Torneo por torneo
+    {
+      const NOMBRE = { apA: 'Apertura A', clA: 'Clausura A', apB: 'Apertura B', clB: 'Clausura B', rcA: 'Recopa A', rcB: 'Recopa B', chA: 'Challenger' };
+      const ts = Object.entries(p.torneos).sort((a, b) => (ORD[a[0]] - ORD[b[0]]));
+      if (ts.length >= 2) {
+        const score = t => t.g * 2 + t.a + t.vi * 1.5 + t.pj * 0.2;
+        const best = [...ts].sort((a, b) => score(b[1]) - score(a[1]))[0][0];
+        s.push(S('blue', `
+          ${kicker('Tu año, torneo por torneo')}
+          <div class="wr-tt">${ts.map(([k, t]) => `
+            <div class="${k === best ? 'best' : ''}"><b>${esc(NOMBRE[k] || k)}</b>
+              <span><i>${t.pj}</i>PJ</span>${p.isArq ? `<span><i>${t.vi}</i>vallas</span>` : `<span><i>${t.g}</i>goles</span><span><i>${t.a}</i>asist.</span>`}
+              ${k === best ? '<em>Tu mejor torneo</em>' : ''}</div>`).join('')}</div>`));
+      }
+    }
+    // Tu 2026 vs tu 2025
+    {
+      const h = HIST[p.key];
+      const prev = h ? h.filter(m => +m.anio === YEAR - 1) : [];
+      if (prev.length >= 3) {
+        const pg = prev.reduce((t, m) => t + (Number(m.goles) || 0), 0), pa = prev.reduce((t, m) => t + (Number(m.asist) || 0), 0);
+        const pvi = p.isArq ? prev.filter(m => m.gf != null && m.gc != null && _csbGoles(m).riv === 0).length : null;
+        const row = (lbl, a, b) => { const d = b - a; return `<div><span>${lbl}</span><b>${a}</b><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '='}</i><b>${b}</b></div>`; };
+        const mejoras = [p.pj > prev.length, p.g > pg, p.a > pa].filter(Boolean).length;
+        s.push(S('purple', `
+          ${kicker(`Tu ${YEAR} vs tu ${YEAR - 1}`)}
+          <div class="wr-cmp"><div class="h"><span></span><b>${YEAR - 1}</b><i></i><b>${YEAR}</b></div>
+            ${row('Partidos', prev.length, p.pj)}
+            ${p.isArq ? row('Vallas invictas', pvi, p.vi) : row('Goles', pg, p.g)}
+            ${row('Asistencias', pa, p.a)}
+          </div>
+          <div class="wr-foot">${mejoras >= 2 ? 'Un año de crecimiento: superaste a tu versión del año pasado.' : mejoras === 1 ? 'En algo mejoraste: el año que viene, a ir por más.' : 'El año pasado pusiste la vara alta. A recuperarla en ' + (YEAR + 1) + '.'}</div>`));
+      }
+    }
     const chPend = D.copas.find(c => c.key === 'chA' && !c.ms.length && c.pending);
     if (chPend && p.torneos.clA) s.push(S('epic', `
       ${kicker('Y todavía te queda una')}
