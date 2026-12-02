@@ -578,7 +578,7 @@
     // (arqueros: PJ + 2×vallas). La formación sale de cuántos quedaron en
     // cada línea; solo se exige un mínimo de 3 defensores para que sea jugable.
     {
-      const q = sc === 'B' ? 'B' : 'A';
+      const q = sc;
       const XQ = scope(q);
       const pool = XQ.players.filter(p => p.pj > 0);
       const pts = p => p.isArq ? p.pj + 2 * p.vi : p.pj + 2 * p.g + 1.5 * p.a;
@@ -603,7 +603,7 @@
       const last = n => esc(n.split(' ').slice(-1)[0]);
       const stat = p => p.isArq ? `${p.pj} PJ · ${p.vi} VI` : `${p.pj} PJ${p.g ? ` · ${p.g} G` : ''}${p.a ? ` · ${p.a} A` : ''}`;
       if (arq.length) s.push(S('green', `
-        ${kicker(`El 11 del año · Primera ${q}`)}
+        ${kicker(`El 11 del año · ${q === 'all' ? 'Todo el club' : 'Primera ' + q}`)}
         <div class="wr-sub"><b>${esquema}</b></div>
         <div class="wr-pitch">${lines.map(l => `<div class="wr-line">${l.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><i>${esc(p.mainPos)}</i><b>${last(p.name)}</b><small>${stat(p)}</small></button>`).join('')}</div>`).join('')}</div>
         <div class="wr-foot">Los 11 más destacados del año según partidos, goles y asistencias (arquero: partidos y vallas invictas). Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
