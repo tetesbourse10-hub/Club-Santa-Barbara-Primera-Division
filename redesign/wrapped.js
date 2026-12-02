@@ -532,7 +532,7 @@
         ${big(AN.w)}
         <div class="wr-sub">victorias en el año</div>
         <div class="wr-hbars">${bar('Por 1 gol', AN.w1)}${bar('Por 2 goles', AN.w2)}${bar('Por 3 o más', AN.w3, 'hot')}</div>
-        <div class="wr-foot">${AN.w1 / AN.w >= 0.5 ? `${AN.w1} de ${AN.w} fueron por la mínima: partidos peleados hasta el final.` : AN.w3 / AN.w >= 0.35 ? `${AN.w3} goleadas de 3 o más: cuando se abría el partido, no había freno.` : 'Un poco de todo: triunfos ajustados y tardes de goleada.'}${AN.l ? ` Y de las ${AN.l} derrotas, ${AN.l1} fueron por un solo gol.` : ''}</div>`));
+        <div class="wr-foot">${AN.w1 / AN.w >= 0.5 ? `${AN.w1} de ${AN.w} fueron por la mínima: partidos peleados hasta el final.` : AN.w3 / AN.w >= 0.35 ? `${AN.w3} goleadas de 3 o más: cuando se abría el partido, no había freno.` : 'Un poco de todo: triunfos ajustados y tardes de goleada.'}${AN.l ? ` Y de ${AN.l === 1 ? 'la única derrota' : `las ${AN.l} derrotas`}, ${AN.l === 1 ? (AN.l1 ? 'fue por un solo gol' : 'fue por más de un gol') : `${AN.l1} ${AN.l1 === 1 ? 'fue' : 'fueron'} por un solo gol`}.` : ''}</div>`));
     }
     if (AN.first.csb.n + AN.first.riv.n >= 4) {
       const fc = AN.first.csb, fr = AN.first.riv;
