@@ -141,3 +141,8 @@ body.wr-open { overflow: hidden; }
 #wr .wr-cup b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.5rem; text-transform: uppercase; line-height: 1.05; }
 #wr .wr-cup span { font-size: 0.88rem; font-weight: 700; }
 #wr .wr-cup small { font-size: 0.76rem; opacity: 0.85; }
+/* Final que falta (épica) */
+#wr .wr-epic .wr-title span { color: #ffc44a; text-shadow: 0 0 30px rgba(255, 170, 60, 0.6); }
+#wr .wr-match.epic { background: rgba(255, 170, 60, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 196, 74, 0.5), 0 0 60px rgba(255, 140, 40, 0.25); }
+#wr .wr-match.epic .wr-score { color: #ffc44a; }
+#wr .wr-epic .wr-sub b { color: #ffd98a; }
