@@ -195,7 +195,7 @@
   };
 
   function top(list, k, n, filter) {
-    const arr = list.filter(p => (p[k] || 0) > 0 && (!filter || filter(p))).sort((a, b) => b[k] - a[k] || b.pj - a.pj);
+    const arr = list.filter(p => (p[k] || 0) > 0 && (!filter || filter(p))).sort((a, b) => b[k] - a[k] || (k === 'muro' ? (b.isArq - a.isArq) : 0) || b.pj - a.pj);
     return arr.slice(0, n);
   }
   // Puesto en el plantel/club (empates comparten puesto)
@@ -767,5 +767,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope };
+  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality };
 })();
