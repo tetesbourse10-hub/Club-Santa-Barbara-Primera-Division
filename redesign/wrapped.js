@@ -51,6 +51,10 @@
   function dataReady() {
     return LIGA.every(s => { const d = s.get(); return d && Array.isArray(d.apertura) && d.apertura.length && Array.isArray(d.partidos) && d.partidos.length; });
   }
+  // Las copas se bajan de la planilla unos segundos después que la liga: se
+  // espera a tenerlas (con tope de tiempo) y el cálculo se rehace si cambian.
+  const copasReady = () => COPAS.every(c => c.list().length > 0);
+  const dataSig = () => LIGA.map(s => { const d = s.get(); return d ? (d.apertura || []).length + ':' + (d.apertura || []).filter(m => m.resultado).length : 0; }).join(',') + '|' + COPAS.map(c => c.list().length + ':' + c.list().filter(m => m && m.resultado).length).join(',');
   function mkMatch(m, src, badge, kind) {
     const g = _csbGoles(m);
     if (g.csb == null || g.riv == null || isNaN(g.csb) || isNaN(g.riv)) return null;
@@ -100,9 +104,11 @@
     });
   }
 
-  let _cache = null;
+  let _cache = null, _sig = '';
   function build() {
-    if (_cache) return _cache;
+    const sig = dataSig();
+    if (_cache && sig === _sig) return _cache;
+    _sig = sig;
     const all = [];
     const torneos = [];
     LIGA.forEach(src => {
@@ -592,11 +598,15 @@
     const el = root();
     document.body.classList.add('wr-open');
     el.classList.add('on');
-    if (!dataReady()) {
+    if (!dataReady() || (!copasReady() && !open._copasWaited)) {
       el.querySelector('.wr-frame').style.background = BG.dark;
       el.querySelector('.wr-stage').innerHTML = `<div class="wr-slide wr-intro">${shield()}<div class="wr-k">Preparando tu Wrapped…</div></div>`;
       let n = 0;
-      const wait = setInterval(() => { if (dataReady() || ++n > 40) { clearInterval(wait); if (dataReady()) open(playerSlug, sc); } }, 500);
+      const wait = setInterval(() => {
+        n++;
+        if (dataReady() && (copasReady() || n > 16)) { clearInterval(wait); open._copasWaited = true; open(playerSlug, sc); }
+        else if (n > 40) clearInterval(wait);
+      }, 500);
       return;
     }
     // El Nido (historia completa en el club) se carga aparte: se espera un
