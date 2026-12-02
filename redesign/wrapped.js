@@ -573,24 +573,48 @@
         ${enA.length ? `<div class="wr-sub"><b>${enA.length}</b> se estrenaron en la Primera A</div><div class="wr-chipsl">${enA.map(chip).join('')}</div>` : ''}
         <div class="wr-foot">El futuro del club ya está en la cancha.</div>`, { cls: 'wr-scroll' }));
     }
-    // El 11 del año: los que más jugaron por línea (1-4-3-3)
+    // El 11 del año: un jugador por puesto, ordenado como en la cancha
+    // (izquierda → derecha). Puntaje = PJ + 2×goles + 1,5×asistencias
+    // (arqueros: PJ + 2×vallas). Esquema 4-4-2 si el equipo juega con
+    // volantes por afuera (MI/MD), 4-3-3 si juega con extremos (EI/ED).
     {
       const q = sc === 'B' ? 'B' : 'A';
       const XQ = scope(q);
       const pool = XQ.players.filter(p => p.pj > 0);
+      const pts = p => p.isArq ? p.pj + 2 * p.vi : p.pj + 2 * p.g + 1.5 * p.a;
+      const uso = re => pool.reduce((t, p) => t + Object.entries(p.pos).filter(([k]) => re.test(k)).reduce((u, [, v]) => u + v, 0), 0);
+      const f442 = uso(/^(MI|MD)$/) >= uso(/^(EI|ED)$/);
       const used = new Set();
-      const pick = (test, n) => pool.filter(p => !used.has(p.key) && test(p.mainPos)).sort((a, b) => b.pj - a.pj || b.ga - a.ga).slice(0, n).map(p => { used.add(p.key); return p; });
-      const arq = pick(x => x === 'ARQ', 1);
-      const def = pick(x => /^(DF|LD|LI|DEF)/.test(x), 4);
-      const med = pick(x => /^M/.test(x), 3);
-      const del = pick(x => /^(DC|DEL|ED|EI|ATI|ATD)$/.test(x), 3);
-      const fill = (arr, n) => arr.concat(pick(x => x !== 'ARQ', n - arr.length));
-      const lines = [fill(del, 3), fill(med, 3), fill(def, 4), arq];
+      // Cada puesto: primero los de ese puesto exacto; si no hay, los parecidos.
+      const slot = (...grupos) => {
+        for (const re of grupos) {
+          const c = pool.filter(p => !used.has(p.key) && re.test(p.mainPos)).sort((x, y) => pts(y) - pts(x) || y.pj - x.pj)[0];
+          if (c) { used.add(c.key); return c; }
+        }
+        const c = pool.filter(p => !used.has(p.key) && !p.isArq).sort((x, y) => pts(y) - pts(x))[0];
+        if (c) used.add(c.key); return c;
+      };
+      const arq = [slot(/^ARQ$/)].filter(Boolean);
+      const DF = /^(DF|LD|LI|DEF)/;
+      // Orden de elección: centrales y centro primero, después las bandas.
+      const dc1 = slot(/^DFC$/, DF), dc2 = slot(/^DFC$/, DF), di = slot(/^(DFI|LI)$/, DF), dd = slot(/^(DFD|LD)$/, DF);
+      let med, del;
+      if (f442) {
+        const m1 = slot(/^(MC|MCO|MCD)$/, /^M/), m2 = slot(/^(MC|MCO|MCD)$/, /^M/), mi = slot(/^(MI|EI)$/, /^M/), md = slot(/^(MD|ED)$/, /^M/);
+        const a1 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/), a2 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/);
+        med = [mi, m1, m2, md]; del = [a1, a2];
+      } else {
+        const m1 = slot(/^(MC|MCD)$/, /^M/), m2 = slot(/^(MC|MCO|MCD)$/, /^M/), m3 = slot(/^(MCO|MC)$/, /^M/);
+        const c9 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/), ei = slot(/^(EI|ATI)$/, /^(MI)$/, /^(DC|DEL|ED)$/), ed = slot(/^(ED|ATD)$/, /^(MD)$/, /^(DC|DEL|EI)$/);
+        med = [m1, m3, m2]; del = [ei, c9, ed];
+      }
+      const lines = [del, med, [di, dc1, dc2, dd], arq].map(l => l.filter(Boolean));
       const last = n => esc(n.split(' ').slice(-1)[0]);
+      const stat = p => p.isArq ? `${p.pj} PJ · ${p.vi} VI` : `${p.pj} PJ${p.g ? ` · ${p.g} G` : ''}${p.a ? ` · ${p.a} A` : ''}`;
       if (arq.length) s.push(S('green', `
         ${kicker(`El 11 del año · Primera ${q}`)}
-        <div class="wr-pitch">${lines.map(l => `<div class="wr-line">${l.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><i>${esc(p.mainPos)}</i><b>${last(p.name)}</b><small>${p.pj} PJ</small></button>`).join('')}</div>`).join('')}</div>
-        <div class="wr-foot">Los que más partidos jugaron en cada línea. Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
+        <div class="wr-pitch">${lines.map(l => `<div class="wr-line">${l.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><i>${esc(p.mainPos)}</i><b>${last(p.name)}</b><small>${stat(p)}</small></button>`).join('')}</div>`).join('')}</div>
+        <div class="wr-foot">El mejor de cada puesto según partidos, goles y asistencias (arqueros: partidos y vallas invictas). Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
     }
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
