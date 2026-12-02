@@ -573,48 +573,40 @@
         ${enA.length ? `<div class="wr-sub"><b>${enA.length}</b> se estrenaron en la Primera A</div><div class="wr-chipsl">${enA.map(chip).join('')}</div>` : ''}
         <div class="wr-foot">El futuro del club ya está en la cancha.</div>`, { cls: 'wr-scroll' }));
     }
-    // El 11 del año: un jugador por puesto, ordenado como en la cancha
-    // (izquierda → derecha). Puntaje = PJ + 2×goles + 1,5×asistencias
-    // (arqueros: PJ + 2×vallas). Esquema 4-4-2 si el equipo juega con
-    // volantes por afuera (MI/MD), 4-3-3 si juega con extremos (EI/ED).
+    // El 11 del año: los 10 jugadores de campo más destacados + el mejor
+    // arquero, sin importar el puesto. Puntaje = PJ + 2×goles + 1,5×asist.
+    // (arqueros: PJ + 2×vallas). La formación sale de cuántos quedaron en
+    // cada línea; solo se exige un mínimo de 3 defensores para que sea jugable.
     {
       const q = sc === 'B' ? 'B' : 'A';
       const XQ = scope(q);
       const pool = XQ.players.filter(p => p.pj > 0);
       const pts = p => p.isArq ? p.pj + 2 * p.vi : p.pj + 2 * p.g + 1.5 * p.a;
-      const uso = re => pool.reduce((t, p) => t + Object.entries(p.pos).filter(([k]) => re.test(k)).reduce((u, [, v]) => u + v, 0), 0);
-      const f442 = uso(/^(MI|MD)$/) >= uso(/^(EI|ED)$/);
-      const used = new Set();
-      // Cada puesto: primero los de ese puesto exacto; si no hay, los parecidos.
-      const slot = (...grupos) => {
-        for (const re of grupos) {
-          const c = pool.filter(p => !used.has(p.key) && re.test(p.mainPos)).sort((x, y) => pts(y) - pts(x) || y.pj - x.pj)[0];
-          if (c) { used.add(c.key); return c; }
-        }
-        const c = pool.filter(p => !used.has(p.key) && !p.isArq).sort((x, y) => pts(y) - pts(x))[0];
-        if (c) used.add(c.key); return c;
-      };
-      const arq = [slot(/^ARQ$/)].filter(Boolean);
-      const DF = /^(DF|LD|LI|DEF)/;
-      // Orden de elección: centrales y centro primero, después las bandas.
-      const dc1 = slot(/^DFC$/, DF), dc2 = slot(/^DFC$/, DF), di = slot(/^(DFI|LI)$/, DF), dd = slot(/^(DFD|LD)$/, DF);
-      let med, del;
-      if (f442) {
-        const m1 = slot(/^(MC|MCO|MCD)$/, /^M/), m2 = slot(/^(MC|MCO|MCD)$/, /^M/), mi = slot(/^(MI|EI)$/, /^M/), md = slot(/^(MD|ED)$/, /^M/);
-        const a1 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/), a2 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/);
-        med = [mi, m1, m2, md]; del = [a1, a2];
-      } else {
-        const m1 = slot(/^(MC|MCD)$/, /^M/), m2 = slot(/^(MC|MCO|MCD)$/, /^M/), m3 = slot(/^(MCO|MC)$/, /^M/);
-        const c9 = slot(/^(DC|DEL)$/, /^(ED|EI|ATI|ATD)$/), ei = slot(/^(EI|ATI)$/, /^(MI)$/, /^(DC|DEL|ED)$/), ed = slot(/^(ED|ATD)$/, /^(MD)$/, /^(DC|DEL|EI)$/);
-        med = [m1, m3, m2]; del = [ei, c9, ed];
+      const ord = (x, y) => pts(y) - pts(x) || y.pj - x.pj;
+      const isDef = p => /^(DF|LD|LI|DEF)/.test(p.mainPos);
+      const isAtk = p => /^(DC|DEL|ED|EI|ATI|ATD)$/.test(p.mainPos);
+      const arq = pool.filter(p => p.isArq).sort(ord).slice(0, 1);
+      const campo = pool.filter(p => !p.isArq).sort(ord);
+      let top = campo.slice(0, 10);
+      const faltan = 3 - top.filter(isDef).length;
+      if (faltan > 0) {
+        const extra = campo.filter(p => isDef(p) && !top.includes(p)).slice(0, faltan);
+        const sacar = top.filter(p => !isDef(p)).slice(-extra.length);
+        top = top.filter(p => !sacar.includes(p)).concat(extra);
       }
-      const lines = [del, med, [di, dc1, dc2, dd], arq].map(l => l.filter(Boolean));
+      // Orden en cada línea, de izquierda a derecha
+      const lado = { DFI: 0, LI: 0, DFC: 1, DEF: 1, DFD: 2, LD: 2, MI: 0, MCD: 1, MC: 2, MCO: 3, MD: 4, EI: 0, ATI: 1, DC: 2, DEL: 2, ATD: 3, ED: 4 };
+      const lr = l => l.sort((x, y) => (lado[x.mainPos] ?? 2) - (lado[y.mainPos] ?? 2));
+      const def = lr(top.filter(isDef)), del = lr(top.filter(isAtk)), med = lr(top.filter(p => !isDef(p) && !isAtk(p)));
+      const esquema = [def.length, med.length, del.length].filter(Boolean).join('-');
+      const lines = [del, med, def, arq].filter(l => l.length);
       const last = n => esc(n.split(' ').slice(-1)[0]);
       const stat = p => p.isArq ? `${p.pj} PJ · ${p.vi} VI` : `${p.pj} PJ${p.g ? ` · ${p.g} G` : ''}${p.a ? ` · ${p.a} A` : ''}`;
       if (arq.length) s.push(S('green', `
         ${kicker(`El 11 del año · Primera ${q}`)}
+        <div class="wr-sub"><b>${esquema}</b></div>
         <div class="wr-pitch">${lines.map(l => `<div class="wr-line">${l.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><i>${esc(p.mainPos)}</i><b>${last(p.name)}</b><small>${stat(p)}</small></button>`).join('')}</div>`).join('')}</div>
-        <div class="wr-foot">El mejor de cada puesto según partidos, goles y asistencias (arqueros: partidos y vallas invictas). Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
+        <div class="wr-foot">Los 11 más destacados del año según partidos, goles y asistencias (arquero: partidos y vallas invictas). Tocá uno para ver su Wrapped.</div>`, { cls: 'wr-scroll' }));
     }
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
