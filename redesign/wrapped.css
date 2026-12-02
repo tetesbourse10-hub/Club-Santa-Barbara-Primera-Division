@@ -233,3 +233,9 @@ body.wr-open { overflow: hidden; }
 #wr .wr-awards i { font-style: normal; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 #wr .wr-awards b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.5rem; line-height: 1.05; text-transform: uppercase; }
 #wr .wr-awards small { font-size: 0.76rem; opacity: 0.9; }
+/* Buscador en la portada del Wrapped */
+#wr .wr-search.mini { width: 100%; max-width: 360px; margin-top: 12px; padding: 10px; gap: 6px; }
+#wr .wr-search.mini input { padding: 11px 13px; font-size: 0.95rem; }
+#wr .wr-search.mini .wr-results { max-height: 180px; }
+#wr .wr-search.mini .wr-results:empty { display: none; }
+#wr .wr-results { pointer-events: auto; }

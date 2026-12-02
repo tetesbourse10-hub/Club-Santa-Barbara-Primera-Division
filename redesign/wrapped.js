@@ -441,7 +441,11 @@
       ${shield()}
       <div class="wr-title">${esc(SC_NAME[sc])}<br><span>Wrapped ${YEAR}</span></div>
       <p class="wr-p">${sc === 'all' ? 'El año del club' : `El año de la ${esc(SC_NAME[sc])}`} en la cancha, contado en números.<br>Tocá para avanzar.</p>
-      ${scopeTabs(sc)}`, { cls: 'wr-intro' }));
+      ${scopeTabs(sc)}
+      <div class="wr-search mini">
+        <input type="search" placeholder="🔎 Buscá tu Wrapped…" oninput="window.csbWrapped._search(this.value)" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()">
+        <div class="wr-results" id="wr-results" data-lazy="1"></div>
+      </div>`, { cls: 'wr-intro', noAuto: true }));
     s.push(S('green', `
       ${kicker(`En ${YEAR} ${sc === 'all' ? 'jugamos' : `la ${esc(SC_NAME[sc])} jugó`}`)}
       ${big(T.pj)}
@@ -1090,10 +1094,11 @@
     stage.addEventListener('pointerdown', e => { if (e.target.closest('input,button')) return; holdT = setTimeout(() => pause(true), 220); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stage.addEventListener(ev, () => { clearTimeout(holdT); if (st.paused) setTimeout(() => pause(false), 30); }));
     let sx = null;
-    stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchstart', e => { sx = e.target.closest('input,.wr-results') ? null : e.touches[0].clientX; }, { passive: true });
     stage.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) { e.preventDefault(); go(st.i + (dx < 0 ? 1 : -1)); } });
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('wr-open')) return;
+      if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
       if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') go(st.i + 1); else if (e.key === 'ArrowLeft') go(st.i - 1);
     });
     return el;
@@ -1275,7 +1280,9 @@
     if (!box) return;
     const D = scope(st.sc && st.sc !== 'all' ? st.sc : 'all');
     const nq = norm(q);
-    const res = D.players.filter(p => !nq || norm(p.name).includes(nq)).sort((a, b) => b.pj - a.pj).slice(0, nq ? 8 : 6);
+    // En la portada la lista aparece recién cuando se empieza a escribir.
+    if (box.dataset.lazy && !nq) { box.innerHTML = ''; return; }
+    const res = D.players.filter(p => !nq || norm(p.name).includes(nq)).sort((a, b) => b.pj - a.pj).slice(0, box.dataset.lazy ? 5 : nq ? 8 : 6);
     box.innerHTML = res.map(p => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(p.name))}')"><span>${esc(p.name)}</span><small>${p.both ? 'Primera A y B' : 'Primera ' + p.mainSq} · ${p.pj} PJ</small></button>`).join('') || '<div class="wr-none">No encontramos ese nombre en 2026</div>';
   }
 
