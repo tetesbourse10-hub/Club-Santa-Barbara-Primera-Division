@@ -132,10 +132,11 @@
     const arr = list.filter(p => (p[k] || 0) > 0 && (!filter || filter(p))).sort((a, b) => b[k] - a[k] || b.pj - a.pj);
     return arr.slice(0, n);
   }
+  // Puesto en todo el club (A y B juntas): empates comparten puesto
   function rankIn(list, p, k) {
-    const better = list.filter(x => x.mainSq === p.mainSq && (x[k] || 0) > (p[k] || 0)).length;
-    return better + 1;
+    return list.filter(x => (x[k] || 0) > (p[k] || 0)).length + 1;
   }
+  const rankTxt = (D, p, k, label) => { const r = rankIn(D.players, p, k); return r <= 5 ? `${r}° ${label} del club en ${YEAR}` : ''; };
 
   // ── Personalidad ─────────────────────────────────────────────────────────
   function personality(p, teamPj) {
@@ -300,14 +301,14 @@
         ${kicker('Con los guantes puestos')}
         ${big(p.vi)}
         <div class="wr-sub">vallas invictas en ${p.arq} partidos al arco</div>
-        <div class="wr-foot">Puesto ${rankIn(D.players, p, 'vi')}° en vallas invictas de Primera ${p.mainSq}</div>`));
+        ${rankTxt(D, p, 'vi', 'en vallas invictas') ? `<div class="wr-foot">${rankTxt(D, p, 'vi', 'en vallas invictas')}</div>` : ''}`));
     }
     if (!p.isArq || p.ga > 0) {
       s.push(S('orange', `
         ${kicker('Tu aporte en ataque')}
         <div class="wr-duo"><div><b data-count="${p.g}">${p.g}</b><span>gol${p.g === 1 ? '' : 'es'}</span></div><div><b data-count="${p.a}">${p.a}</b><span>asistencia${p.a === 1 ? '' : 's'}</span></div></div>
         <div class="wr-sub">${p.ga} participaciones de gol${p.pj ? ` · ${(p.ga / p.pj).toFixed(2).replace('.', ',')} por partido` : ''}</div>
-        ${p.g > 0 ? `<div class="wr-foot">${rankIn(D.players, p, 'g')}° goleador de Primera ${p.mainSq}${p.a > 0 ? ` · ${rankIn(D.players, p, 'a')}° en asistencias` : ''}</div>` : p.a > 0 ? `<div class="wr-foot">${rankIn(D.players, p, 'a')}° en asistencias de Primera ${p.mainSq}</div>` : ''}`));
+        ${(() => { const t = [p.g > 0 ? rankTxt(D, p, 'g', 'goleador') : '', p.a > 0 ? rankTxt(D, p, 'a', 'en asistencias') : ''].filter(Boolean); return t.length ? `<div class="wr-foot">${t.join(' · ')}</div>` : ''; })()}`));
     }
     if (p.mainPos) {
       let pc = '#34d17b'; try { pc = _plantelPosColor(p.mainPos) || pc; } catch (e) {}
@@ -484,6 +485,13 @@
       el.querySelector('.wr-stage').innerHTML = `<div class="wr-slide wr-intro">${shield()}<div class="wr-k">Preparando tu Wrapped…</div></div>`;
       let n = 0;
       const wait = setInterval(() => { if (dataReady() || ++n > 40) { clearInterval(wait); if (dataReady()) open(playerSlug); } }, 500);
+      return;
+    }
+    // El Nido (historia completa en el club) se carga aparte: se espera un
+    // poco para poder mostrarlo en el cierre del Wrapped de un jugador.
+    if (playerSlug && typeof window._nidoEnsureLoaded === 'function' && !open._nido) {
+      open._nido = true;
+      Promise.race([Promise.resolve(window._nidoEnsureLoaded()).catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(() => open(playerSlug));
       return;
     }
     const D = build();
