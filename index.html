@@ -46,8 +46,18 @@
       // alcanzaba para cubrir la pantalla que la gente ve primero) — todas
       // comparten la clase .header-notif-btn, así que se sincronizan todas
       // juntas acá en vez de una por id.
+      // iPhone: Apple a veces invalida la suscripción por su cuenta (bug
+      // conocido de WebKit) — OneSignal la marca "Unsubscribed" pero el
+      // permiso del sistema sigue en "permitido", así que el botón mostraba
+      // 🔔 (activado) y tocarlo no hacía nada. Ahora el estado real es el de
+      // la suscripción (optedIn), y si hay permiso pero la suscripción se
+      // cayó, se vuelve a suscribir sola cada vez que se abre la app.
+      const sub = OneSignal.User && OneSignal.User.PushSubscription;
+      try {
+        if (OneSignal.Notifications.permission && sub && !sub.optedIn) await sub.optIn();
+      } catch (e) {}
       const syncNotifBtn = () => {
-        const on = OneSignal.Notifications.permission;
+        const on = !!(OneSignal.Notifications.permission && (!sub || sub.optedIn));
         document.querySelectorAll('.header-notif-btn').forEach(btn => {
           btn.textContent = on ? '🔔' : '🔕';
           btn.title = on ? 'Notificaciones activadas' : 'Activar notificaciones';
@@ -56,6 +66,7 @@
       };
       syncNotifBtn();
       OneSignal.Notifications.addEventListener('permissionChange', syncNotifBtn);
+      try { sub && sub.addEventListener('change', syncNotifBtn); } catch (e) {}
       // BUG REAL encontrado (reportado: tocar una notificación de Citación/11
       // probable en el teléfono deja la PWA en la home en vez de llevar al
       // partido): cuando la pestaña/PWA ya estaba abierta en segundo plano
@@ -80,11 +91,19 @@
     window._togglePush = function () {
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function (OneSignal) {
+        const sub = OneSignal.User && OneSignal.User.PushSubscription;
         if (OneSignal.Notifications.permission) {
+          // Permiso dado pero suscripción caída (iPhone): se reactiva acá.
+          if (sub && !sub.optedIn) {
+            try { await sub.optIn(); } catch (e) {}
+            alert(sub.optedIn ? 'Listo, se reactivaron las notificaciones.' : 'No se pudieron reactivar. Probá borrar la app de la pantalla de inicio y volver a agregarla.');
+            return;
+          }
           alert('Ya tenés las notificaciones activadas para este sitio.');
           return;
         }
         await OneSignal.Notifications.requestPermission();
+        try { if (sub && !sub.optedIn) await sub.optIn(); } catch (e) {}
       });
     };
   </script>
