@@ -87,6 +87,11 @@
         if (pos) p.pos[pos] = (p.pos[pos] || 0) + 1;
         if (pos === 'ARQ') { p.arq++; if (m.riv === 0) p.vi++; }
         if (m.riv === 0) p.cs = (p.cs || 0) + 1;
+        if (/\(c\)/i.test(j.nombre) || j.capitan || j.esCapitan) {
+          p.cap = (p.cap || 0) + 1;
+          p.capRec = p.capRec || { w: 0, d: 0, l: 0 }; p.capRec[m.res]++;
+          p.capSq = p.capSq || {}; p.capSq[m.sq] = (p.capSq[m.sq] || 0) + 1;
+        }
         p.sqs[m.sq] = (p.sqs[m.sq] || 0) + 1;
         const t = p.torneos[m.src] || (p.torneos[m.src] = { pj: 0, g: 0, a: 0, vi: 0 });
         t.pj++; t.g += g; t.a += a; if (pos === 'ARQ' && m.riv === 0) t.vi++;
@@ -102,6 +107,7 @@
       p.both = !!(p.sqs.A && p.sqs.B);
       p.isArq = p.mainPos === 'ARQ';
       p.cs = p.cs || 0;
+      p.cap = p.cap || 0;
       // "Muros": arqueros por sus vallas; defensores por los partidos que
       // jugaron con el arco en cero (así el podio siempre tiene 3 nombres).
       p.muro = p.isArq ? p.vi : /^(DF|LD|LI|DEF)/.test(p.mainPos) ? p.cs : 0;
@@ -181,6 +187,10 @@
     const favorito = [...rivales].sort((a, b) => (b.w * 3 + b.d) - (a.w * 3 + a.d) || (b.gf - b.gc) - (a.gf - a.gc) || b.gf - a.gf)[0] || null;
     const bestia = [...rivales].filter(r => r.l > 0).sort((a, b) => b.l - a.l || (b.gc - b.gf) - (a.gc - a.gf))[0] || null;
     const players = aggPlayers(matches);
+    ['A', 'B'].forEach(q => {
+      const mx = Math.max(0, ...players.map(p => (p.capSq && p.capSq[q]) || 0));
+      players.forEach(p => { if (mx >= 5 && p.capSq && p.capSq[q] === mx) p.capitanDe = q; });
+    });
     const out = { sc, matches, liga, team: (k) => team(k === 'liga' ? liga : k === 'copa' ? matches.filter(m => m.kind === 'copa') : matches), condStats, wins, streak, favorito, bestia, players,
       byKey: Object.fromEntries(players.map(p => [p.key, p])), torneos: D.torneos.filter(t => sc === 'all' || t.sq === sc), copas: D.copas.filter(c => sc === 'all' || c.sq === sc) };
     D.byScope[sc] = out;
@@ -210,6 +220,7 @@
     const gpp = p.pj ? p.g / p.pj : 0, gapp = p.pj ? p.ga / p.pj : 0;
     const nPos = 1 + p.otherPos.length;
     const lateral = /^(DFD|DFI|LD|LI)$/.test(p.mainPos), def = /^(DF|LD|LI|DEF)/.test(p.mainPos);
+    if (p.capitanDe) return { t: 'El Capitán', d: `Llevaste la cinta ${p.cap} veces, más que nadie en la Primera ${p.capitanDe}. Cuando había que poner la cara, la pusiste vos.`, e: '©️' };
     if (p.isArq && p.vi >= 8) return { t: 'El Muro', d: `${p.vi} vallas invictas en ${p.arq} partidos. Hacerte un gol fue una de las cosas más difíciles del año.`, e: '🧱' };
     if (p.isArq && p.vi >= 3) return { t: 'El Guardián', d: `${p.vi} veces cerraste el arco en cero. Cuando el equipo te necesitó, apareciste.`, e: '🧤' };
     if (p.isArq) return { t: 'El Último Bastión', d: `${p.arq} partidos bajo los tres palos, bancando cada pelota. El puesto más ingrato y lo bancaste.`, e: '🧤' };
@@ -478,10 +489,10 @@
             <span class="wr-pod-name">${esc(p.name)}<small>${k === 'muro' ? p.muroRol + ' · ' : ''}${p.both ? 'Primera A y B' : 'Primera ' + p.mainSq}</small></span>
             <span class="wr-pod-v"><b>${p[k]}</b>${unit}</span>
           </div>`).join('')}</div>
-        <div class="wr-foot">${k === 'muro' ? 'Atrás no pasaba nada. Gracias a ellos, el arco quedó en cero una y otra vez. ' : 'Liga y copas · '}Tocá un nombre para ver su Wrapped</div>`);
+        <div class="wr-foot">${k === 'cap' ? 'Los que pusieron la cara por el equipo partido a partido. ' : k === 'muro' ? 'Atrás no pasaba nada. Gracias a ellos, el arco quedó en cero una y otra vez. ' : 'Liga y copas · '}Tocá un nombre para ver su Wrapped</div>`);
     };
     [lb('Los goleadores del año', 'g', 'goles', 'orange', '⚽'), lb('Los que más asistieron', 'a', 'asist.', 'purple', '🎯'),
-     lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱')].forEach(x => x && s.push(x));
+     lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱'), lb('Los que llevaron la cinta', 'cap', 'partidos', 'gold', '©️')].forEach(x => x && s.push(x));
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
     // en la B (y si no se encuentra), la goleada más grande.
@@ -613,6 +624,17 @@
       <div class="wr-sub">partidos${copasPj ? ` (${copasPj} de copa)` : ''} · ${pct(p.pj, teamPj)}% de los partidos del equipo</div>
       <div class="wr-row3"><span><b>${p.tit}</b>de titular</span><span><b>${p.sup}</b>desde el banco</span><span><b>${torneosJugados.length}</b>torneo${torneosJugados.length === 1 ? '' : 's'}</span></div>
       <div class="wr-foot">${esc(frasePJ(p, teamPj ? p.pj / teamPj : 0))}${p.both ? ' Y encima jugaste en la A y en la B.' : ''}</div>`));
+    if (p.cap > 0) {
+      const cr = p.capRec || { w: 0, d: 0, l: 0 };
+      const capRank = rankIn(X.players, p, 'cap');
+      s.push(S('gold', `
+        ${kicker('¿Qué tan capitán fuiste?')}
+        <div class="wr-emoji">©️</div>
+        ${big(p.cap)}
+        <div class="wr-sub">partido${p.cap === 1 ? '' : 's'} con la cinta · ${pct(p.cap, p.pj)}% de los que jugaste</div>
+        <div class="wr-row3"><span><b class="g">${cr.w}</b>ganados</span><span><b class="e">${cr.d}</b>empatados</span><span><b class="p">${cr.l}</b>perdidos</span></div>
+        <div class="wr-foot">${p.capitanDe ? `El que más veces llevó la cinta en la Primera ${p.capitanDe}. La voz del equipo dentro de la cancha.` : capRank <= 3 ? `${capRank}° en partidos como capitán del club este año.` : p.cap === 1 ? 'Una vez con la cinta ya es para siempre.' : 'Cuando faltó el capitán, el equipo te eligió a vos.'}${cr.w ? ` Con vos de capitán: ${pct(cr.w * 3 + cr.d, p.cap * 3)}% de efectividad.` : ''}</div>`));
+    }
     if (p.isArq) {
       const r = rankTxt(X.players, p, 'vi', 'en vallas invictas');
       s.push(S('blue', `
@@ -716,7 +738,7 @@
       ${kicker('Tu personalidad en la cancha')}
       <div class="wr-emoji xl">${pers.e}</div>
       <div class="wr-title">${esc(pers.t)}</div>
-      <p class="wr-p">${esc(pers.d)}</p>`));
+      <p class="wr-p">${esc(pers.d)}${p.cap >= 2 && !p.capitanDe ? ` Y encima, ${p.cap} partidos con la cinta.` : ''}</p>`));
     let nido = null; try { nido = typeof _nidoFindPlayer === 'function' ? _nidoFindPlayer(p.name) : null; } catch (e) {}
     s.push(S('dark', `
       ${shield()}
@@ -727,7 +749,7 @@
         <div><b>${p.a}</b><span>asist.</span></div>
         <div><b>${esc(p.mainPos || '—')}</b><span>posición</span></div>
       </div>
-      <div class="wr-sub"><b>${esc(pers.e)} ${esc(pers.t)}</b>${misTitulos.length ? ` · 🏆 Campeón${misTitulos.length > 1 ? ' x' + misTitulos.length : ''}` : ''}</div>
+      <div class="wr-sub"><b>${esc(pers.e)} ${esc(pers.t)}</b>${p.cap && !p.capitanDe ? ` · ©️ ${p.cap} de capitán` : ''}${misTitulos.length ? ` · 🏆 Campeón${misTitulos.length > 1 ? ' x' + misTitulos.length : ''}` : ''}</div>
       ${nido && nido.pj ? `<div class="wr-foot">En toda tu historia en el club: ${nido.pj} partidos${nido.goles ? `, ${nido.goles} goles` : ''}${nido.vallas && p.isArq ? `, ${nido.vallas} vallas` : ''}</div>` : ''}
       <div class="wr-actions">
         <button onclick="event.stopPropagation();window.csbWrapped.share()">Compartir</button>
