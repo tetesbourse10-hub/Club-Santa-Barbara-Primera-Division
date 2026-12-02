@@ -378,8 +378,8 @@
     // Partido del año: en la A y en todo el club, el del título (el partido
     // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
     // en la B (y si no se encuentra), la goleada más grande.
-    const champMatch = sc !== 'B' ? (D.all.find(m => m.src === 'clA' && /campe[oó]n/i.test(String(m.obs || '')))
-      || D.all.find(m => m.src === 'clA' && /^geba$/i.test(String(m.rival).trim()) && String(m.fecha) === '14')) : null;
+    const champMatch = sc !== 'B' ? (D.all.find(m => m.src === 'clA' && /^geba$/i.test(String(m.rival).trim()) && String(m.fecha) === '14')
+      || D.all.find(m => m.src === 'clA' && /^\s*campeones/i.test(String(m.obs || '')))) : null;
     const w = champMatch || X.wins[0];
     if (w) s.push(S(champMatch ? 'gold' : 'pink', `
       ${kicker('El partido del año')}
