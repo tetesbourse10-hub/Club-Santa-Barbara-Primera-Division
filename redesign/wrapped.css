@@ -180,5 +180,8 @@ body.wr-open { overflow: hidden; }
 #wr .wr-traits span { padding: 6px 11px; border-radius: 999px; background: rgba(184, 255, 138, 0.16); box-shadow: inset 0 0 0 1px rgba(184, 255, 138, 0.45); color: #d9ffc2; font-size: 0.76rem; font-weight: 800; }
 /* Escudos en círculo: el escudo entra entero (un cuadrado cabe en ~70% del
    diámetro) y nada se sale del círculo, aunque la imagen sea cuadrada. */
-#wr .wr-crest { overflow: hidden; padding: 15% !important; }
+#wr .wr-crest { overflow: hidden; padding: 9px !important; }
+#wr .wr-crest.xl { padding: 18px !important; }
+#wr .wr-step .wr-crest { padding: 5px !important; }
+#wr .wr-rv .wr-crest { flex: 0 0 58px; }
 #wr .wr-crest img { width: 100% !important; height: 100% !important; object-fit: contain; display: block; }
