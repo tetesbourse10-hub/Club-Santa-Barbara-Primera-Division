@@ -211,3 +211,25 @@ body.wr-open { overflow: hidden; }
 #wr .wr-line i { font-style: normal; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #0b2b1c; font: 800 0.66rem 'Inter', sans-serif; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
 #wr .wr-line b { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 #wr .wr-line small { font-size: 0.62rem; opacity: 0.75; }
+/* Imagen para compartir */
+#wr .wr-wm { display: none; position: absolute; z-index: 7; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; opacity: 0.75; }
+#wr.capturing .wr-wm { display: block; }
+#wr.capturing .wr-slide, #wr.capturing .wr-slide > *, #wr.capturing u { animation: none !important; }
+#wr.capturing .wr-actions, #wr.capturing .wr-search, #wr.capturing .wr-scopes { display: none !important; }
+/* Partido a partido */
+#wr .wr-dots-h { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; margin-top: 4px; }
+#wr .wr-dots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#wr .wr-dots i { aspect-ratio: 1; border-radius: 7px; background: rgba(255, 255, 255, 0.15); }
+#wr .wr-dots i.w, #wr .wr-legend i.w { background: #8fe03a; } #wr .wr-dots i.d, #wr .wr-legend i.d { background: #ffd36b; } #wr .wr-dots i.l, #wr .wr-legend i.l { background: #ff6b6b; }
+#wr .wr-dots i.cup, #wr .wr-legend i.cup { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85); }
+#wr .wr-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.72rem; font-weight: 700; opacity: 0.9; }
+#wr .wr-legend span { display: inline-flex; align-items: center; gap: 5px; }
+#wr .wr-legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+/* Premios */
+#wr .wr-awards { display: flex; flex-direction: column; gap: 8px; }
+#wr .wr-awards button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-radius: 16px; background: rgba(0, 0, 0, 0.24); color: #fff; text-align: left; cursor: pointer; font-family: 'Inter', sans-serif; }
+#wr .wr-awards .e { font-size: 1.9rem; }
+#wr .wr-awards span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+#wr .wr-awards i { font-style: normal; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+#wr .wr-awards b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.5rem; line-height: 1.05; text-transform: uppercase; }
+#wr .wr-awards small { font-size: 0.76rem; opacity: 0.9; }

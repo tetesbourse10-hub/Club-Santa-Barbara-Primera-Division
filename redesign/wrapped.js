@@ -476,6 +476,40 @@
     // al final, como cierre del año.
     X.copas.filter(c => c.ms.length).forEach(c => { const x = copaSlide(c); if (x) s.push(x); });
     const pendientes = X.copas.filter(c => !c.ms.length && c.pending);
+    // I. El año partido a partido (cuadraditos de resultados)
+    {
+      const groups = (sc === 'all' ? ['A', 'B'] : [sc]).map(q => ({ q, ms: X.matches.filter(m => m.sq === q).sort((a, b) => a.ord - b.ord) })).filter(g => g.ms.length);
+      const lbl = m => m.kind === 'copa' ? 'C' : (m.torneo === 'Apertura' ? 'A' : 'C');
+      s.push(S('dark', `
+        ${kicker('El año, partido a partido')}
+        ${groups.map(g => `<div class="wr-dots-h">Primera ${g.q} · ${g.ms.length} partidos</div>
+          <div class="wr-dots">${g.ms.map(m => `<i class="${m.res === 'd' && m.penWin != null ? (m.penWin ? 'w' : 'l') : m.res}${m.kind === 'copa' ? ' cup' : ''}" title="${esc(m.badge)} · ${esc(m.rival)} ${m.csb}-${m.riv}"></i>`).join('')}</div>`).join('')}
+        <div class="wr-legend"><span><i class="w"></i>Ganado</span><span><i class="d"></i>Empate</span><span><i class="l"></i>Perdido</span><span><i class="w cup"></i>Copa</span></div>
+        <div class="wr-foot">Apertura, copas y Clausura, en orden.</div>`, { cls: 'wr-scroll' }));
+    }
+    // J. Mejor y peor momento: tramo de 5 fechas de liga con más y menos puntos
+    {
+      const tramos = [];
+      (sc === 'all' ? ['A', 'B'] : [sc]).forEach(q => {
+        ['Apertura', 'Clausura'].forEach(t => {
+          const ms = X.liga.filter(m => m.sq === q && m.torneo === t).sort((a, b) => (parseInt(a.fecha) || 0) - (parseInt(b.fecha) || 0));
+          for (let i = 0; i + 5 <= ms.length; i++) {
+            const w = ms.slice(i, i + 5), pts = w.reduce((x, m) => x + (m.res === 'w' ? 3 : m.res === 'd' ? 1 : 0), 0);
+            tramos.push({ q, t, pts, from: w[0].fecha, to: w[4].fecha, gf: w.reduce((x, m) => x + m.csb, 0), gc: w.reduce((x, m) => x + m.riv, 0) });
+          }
+        });
+      });
+      if (tramos.length) {
+        const best = [...tramos].sort((a, b) => b.pts - a.pts || (b.gf - b.gc) - (a.gf - a.gc))[0];
+        const worst = [...tramos].sort((a, b) => a.pts - b.pts || (a.gf - a.gc) - (b.gf - b.gc))[0];
+        const card = (x, good) => `<div class="wr-rv${good ? '' : ' bad'}"><div><i>${good ? 'El mejor momento' : 'El momento más duro'}${sc === 'all' ? ` · Primera ${x.q}` : ''}</i><b>${x.pts} de 15 puntos</b><small>Fechas ${esc(x.from)} a ${esc(x.to)} del ${esc(x.t)} · ${x.gf}-${x.gc} en goles</small></div></div>`;
+        s.push(S('purple', `
+          ${kicker('Los momentos del año')}
+          ${card(best, true)}
+          ${worst.pts < best.pts ? card(worst, false) : ''}
+          <div class="wr-foot">${best.pts >= 13 ? 'Una racha de esas que se recuerdan.' : 'De las buenas y de las malas, se aprende.'}</div>`));
+      }
+    }
     const lb = (title, k, unit, bg, emoji) => {
       const t3 = top(X.players, k, 3);
       if (!t3.length) return null;
@@ -493,6 +527,41 @@
     };
     [lb('Los goleadores del año', 'g', 'goles', 'orange', '⚽'), lb('Los que más asistieron', 'a', 'asist.', 'purple', '🎯'),
      lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱'), lb('Los que llevaron la cinta', 'cap', 'partidos', 'gold', '©️')].forEach(x => x && s.push(x));
+    // L. Premios del año
+    {
+      const tpj = p => X.matches.filter(m => p.torneos[m.src]).length;
+      const reg = X.players.filter(p => p.pj >= 10).map(p => ({ p, v: p.pj / tpj(p) })).sort((a, b) => b.v - a.v || b.p.pj - a.p.pj)[0];
+      const banco = X.players.map(p => ({ p, v: p.ms.filter(x => !x.tit).reduce((t, x) => t + x.g, 0) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.p.tit - b.p.tit)[0];
+      const crec = X.players.map(p => { const h = HIST[p.key]; const prev = h ? h.filter(m => +m.anio === YEAR - 1) : []; if (prev.length < 3) return null; const pga = prev.reduce((t, m) => t + (Number(m.goles) || 0) + (Number(m.asist) || 0), 0); return { p, v: p.ga - pga, prev: pga }; }).filter(x => x && x.v > 0).sort((a, b) => b.v - a.v)[0];
+      const rev = X.players.map(p => ({ p, d: debutOf(p) })).filter(x => x.d && x.d.tipo === 'club').map(x => ({ p: x.p, v: x.p.g * 2 + x.p.a + x.p.pj * 0.3 + (x.p.isArq ? x.p.vi : 0) })).sort((a, b) => b.v - a.v)[0];
+      const awards = [
+        reg && { e: '📅', t: 'El más regular', n: reg.p, d: `Jugó ${reg.p.pj} de ${tpj(reg.p)} partidos posibles (${Math.round(reg.v * 100)}%)` },
+        banco && { e: '🔄', t: 'El revulsivo del año', n: banco.p, d: `${banco.v} gol${banco.v === 1 ? '' : 'es'} entrando desde el banco` },
+        crec && { e: '📈', t: 'El que más creció', n: crec.p, d: `De ${crec.prev} a ${crec.p.ga} goles + asistencias respecto a ${YEAR - 1}` },
+        rev && { e: '🌟', t: 'La revelación', n: rev.p, d: `Debutó este año: ${rev.p.pj} PJ${rev.p.g ? `, ${rev.p.g} gol${rev.p.g === 1 ? '' : 'es'}` : ''}${rev.p.isArq && rev.p.vi ? `, ${rev.p.vi} vallas` : ''}` },
+      ].filter(Boolean);
+      if (awards.length) s.push(S('gold', `
+        ${kicker('Los premios del año')}
+        <div class="wr-awards">${awards.map(a => `<button onclick="event.stopPropagation();window.csbWrapped.open('${esc(slug(a.n.name))}')"><span class="e">${a.e}</span><span><i>${esc(a.t)}</i><b>${esc(a.n.name)}</b><small>${esc(a.d)}</small></span></button>`).join('')}</div>`, { cls: 'wr-scroll' }));
+    }
+    // M. La dupla del club: los dos que más partidos jugaron juntos
+    {
+      const pairs = {};
+      X.matches.forEach(m => {
+        const ks = [...new Set((m.jugadores || []).filter(j => j && j.nombre && (j.titular || j.entro)).map(j => norm(cleanName(j.nombre))))].sort();
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const k = ks[i] + '|' + ks[j]; pairs[k] = (pairs[k] || 0) + 1; }
+      });
+      const bp = Object.entries(pairs).sort((a, b) => b[1] - a[1])[0];
+      if (bp) {
+        const [k1, k2] = bp[0].split('|'), p1 = X.byKey[k1], p2 = X.byKey[k2];
+        if (p1 && p2) s.push(S('lime', `
+          ${kicker('La dupla del año')}
+          <div class="wr-duo-names"><span>${esc(p1.name.split(' ')[0])}</span><i>+</i><span>${esc(p2.name.split(' ')[0])}</span></div>
+          <div class="wr-title sm">${esc(p1.name)}<br>y ${esc(p2.name)}</div>
+          <div class="wr-sub">${bp[1]} partidos juntos en cancha</div>
+          <div class="wr-foot">Los dos que más veces compartieron cancha en ${sc === 'all' ? 'todo el club' : 'la ' + esc(SC_NAME[sc])}.</div>`));
+      }
+    }
     {
       const debs = X.players.map(p => ({ p, d: debutOf(p) })).filter(x => x.d && x.d.x && (sc === 'all' || x.d.tipo === 'club' ? (sc === 'all' || x.p.sqs[sc]) : sc === 'A'));
       const club = debs.filter(x => x.d.tipo === 'club'), enA = debs.filter(x => x.d.tipo === 'A');
@@ -598,6 +667,7 @@
         <div class="wr-facts">
           ${AN.topScore ? `<div><b>${esc(AN.topScore[0])}</b><span>el resultado que más se repitió (${AN.topScore[1]} veces)</span></div>` : ''}
           <div><b>${scorers}</b><span>jugadores distintos hicieron al menos un gol</span></div>
+          ${(() => { const mm = X.matches.map(m => ({ m, n: (m.jugadores || []).filter(j => j && (Number(j.goles) || 0) > 0 && (j.titular || j.entro)).length })).sort((a, b) => b.n - a.n || b.m.csb - a.m.csb)[0]; return mm && mm.n >= 3 ? `<div><b>${mm.n}</b><span>goleadores distintos en un mismo partido: ${mm.m.csb}-${mm.m.riv} a ${esc(teamShort(mm.m.rival))} (${esc(mm.m.badge)}${mm.m.kind === 'copa' ? '' : ', F' + esc(mm.m.fecha)})</span></div>` : ''; })()}
           ${evo.map(e => `<div><b>${e.ap}% → ${e.cl}%</b><span>efectividad Apertura → Clausura${sc === 'all' ? ` · Primera ${e.q}` : ''}${e.cl > e.ap + 5 ? ' 📈' : e.cl < e.ap - 5 ? ' 📉' : ''}</span></div>`).join('')}
         </div>`));
     }
@@ -724,6 +794,47 @@
         <div class="wr-sub">${p.ga} participaciones de gol${p.pj ? ` · ${(p.ga / p.pj).toFixed(2).replace('.', ',')} por partido` : ''}</div>
         ${t.length || fraseGol(p) ? `<div class="wr-foot">${[...t, esc(fraseGol(p))].filter(Boolean).join('<br>')}</div>` : ''}`));
     }
+    // C. Goles que valieron puntos (sin tu gol, el resultado era otro)
+    if (p.g > 0) {
+      let pts = 0, dec = 0;
+      p.ms.forEach(x => {
+        if (!x.g) return;
+        const sin = x.m.csb - x.g, r = x.m.riv;
+        if (x.m.res === 'w' && sin <= r) { dec++; pts += sin === r ? 2 : 3; }
+        else if (x.m.res === 'd') { dec++; pts += 1; }
+      });
+      if (dec) s.push(S('red', `
+        ${kicker('Goles que valieron puntos')}
+        ${big(pts)}
+        <div class="wr-sub">puntos que sumó el equipo gracias a tus goles</div>
+        <div class="wr-foot">En ${dec} partido${dec === 1 ? '' : 's'}, sin tu gol el resultado hubiera sido otro. ${pts >= 8 ? 'Goles que valen campeonatos.' : pts >= 4 ? 'De esos goles que cambian una tabla.' : 'Cada punto cuenta, y ese lo pusiste vos.'}</div>`));
+    }
+    // B. Tu primer gol del año
+    {
+      const fg = [...p.ms].sort((a, b) => a.m.ord - b.m.ord).find(x => x.g > 0);
+      if (fg) s.push(S('pink', `
+        ${kicker('Tu primer gol del año')}
+        <div class="wr-emoji xl">⚽</div>
+        <div class="wr-match">
+          <div class="wr-team">${shield()}<span>Santa Bárbara</span></div>
+          <div class="wr-score">${fg.m.csb}-${fg.m.riv}</div>
+          <div class="wr-team">${crestBox(fg.m.rival)}<span>${esc(teamShort(fg.m.rival))}</span></div>
+        </div>
+        <div class="wr-sub">${esc(fg.m.badge)} · ${fg.m.kind === 'copa' ? esc(fg.m.round) : 'Fecha ' + esc(fg.m.fecha)}${fg.g > 1 ? ` · ¡y fueron ${fg.g}!` : ''}</div>
+        <div class="wr-foot">${fg.m.res === 'w' ? 'Y encima se ganó. Arranque soñado.' : fg.m.res === 'd' ? 'Valió un punto.' : 'No alcanzó ese día, pero el grito quedó.'}</div>`));
+    }
+    // A. ¿Local o visitante?
+    {
+      const cs = c => { const xs = p.ms.filter(x => x.m.cond === c); const pt = xs.reduce((t, x) => t + (x.m.res === 'w' ? 3 : x.m.res === 'd' ? 1 : 0), 0); return { n: xs.length, g: xs.reduce((t, x) => t + x.g, 0), a: xs.reduce((t, x) => t + x.a, 0), ef: pct(pt, xs.length * 3) }; };
+      const L = cs('L'), V = cs('V');
+      if (L.n >= 2 && V.n >= 2) s.push(S('purple', `
+        ${kicker('¿Local o visitante?')}
+        <div class="wr-vs">
+          <div><b>${L.ef}%</b><span>efectividad del equipo<br>con vos de local</span><small>${L.n} PJ${p.isArq ? '' : ` · ${L.g} gol${L.g === 1 ? '' : 'es'} · ${L.a} asist.`}</small></div>
+          <div><b>${V.ef}%</b><span>efectividad del equipo<br>con vos de visitante</span><small>${V.n} PJ${p.isArq ? '' : ` · ${V.g} gol${V.g === 1 ? '' : 'es'} · ${V.a} asist.`}</small></div>
+        </div>
+        <div class="wr-foot">${!p.isArq && L.g + L.a !== V.g + V.a ? (L.g + L.a > V.g + V.a ? 'En casa te agrandás.' : 'Afuera te sentís como en casa.') : L.ef >= V.ef + 10 ? 'En casa el equipo con vos es otra cosa.' : V.ef >= L.ef + 10 ? 'De visitante, el equipo con vos se hace fuerte.' : 'Local o visitante, siempre el mismo.'}</div>`));
+    }
     if (p.mainPos) {
       let pc = '#34d17b'; try { pc = _plantelPosColor(p.mainPos) || pc; } catch (e) {}
       s.push(S('purple', `
@@ -743,6 +854,16 @@
       <div class="wr-title sm">${esc(teamShort(rf.rival))}</div>
       <div class="wr-sub">${rf.ga > 0 ? `${rf.g ? `${rf.g} gol${rf.g === 1 ? '' : 'es'}` : ''}${rf.g && rf.a ? ' y ' : ''}${rf.a ? `${rf.a} asistencia${rf.a === 1 ? '' : 's'}` : ''} contra ellos` : `${rf.w} victoria${rf.w === 1 ? '' : 's'} en ${rf.pj} partido${rf.pj === 1 ? '' : 's'}`}</div>
       <div class="wr-foot">${rf.ga >= 3 ? 'Ver esa camiseta enfrente te ponía en modo bestia.' : rf.ga > 0 ? 'Contra ellos siempre aparecías.' : 'Cada vez que los enfrentaste, se fueron con las manos vacías.'}</div>`));
+    {
+      const rd = Object.values(p.ms.reduce((o, x) => { const r = o[x.m.rival] || (o[x.m.rival] = { rival: x.m.rival, pj: 0, w: 0, d: 0, l: 0, gf: 0, gc: 0 }); r.pj++; r[x.m.res]++; r.gf += x.m.csb; r.gc += x.m.riv; return o; }, {}))
+        .filter(r => r.l > 0 && (!rf || r.rival !== rf.rival)).sort((a, b) => (a.w * 3 + a.d) / a.pj - (b.w * 3 + b.d) / b.pj || b.l - a.l || (b.gc - b.gf) - (a.gc - a.gf))[0];
+      if (rd) s.push(S('red', `
+        ${kicker('Tu rival más difícil')}
+        ${crestBox(rd.rival).replace('wr-crest', 'wr-crest xl')}
+        <div class="wr-title sm">${esc(teamShort(rd.rival))}</div>
+        <div class="wr-sub">Con vos en cancha: ${rd.w}G ${rd.d}E ${rd.l}P · ${rd.gf}-${rd.gc} en goles</div>
+        <div class="wr-foot">${rd.l >= 2 ? 'Una cuenta pendiente para el año que viene.' : 'El partido que más te costó. Revancha pendiente.'}</div>`));
+    }
     const best = [...p.ms].sort((a, b) => {
       const sc = x => (p.isArq ? (x.m.riv === 0 ? 3 : 0) : 0) + x.g * 2 + x.a + (x.m.res === 'w' ? 0.5 : 0) + (x.m.csb - x.m.riv) * 0.05;
       return sc(b) - sc(a);
@@ -769,6 +890,28 @@
       <div class="wr-title sm">${esc(duo.name)}</div>
       <div class="wr-sub">Compartieron cancha en ${duoK[1]} partidos</div>
       <div class="wr-foot">${duoK[1] >= p.pj * 0.9 ? 'Prácticamente inseparables: donde jugaba uno, jugaba el otro.' : 'Se entendían de memoria.'}</div>`));
+    // D. Socio de gol: el compañero que más veces dio una asistencia en un
+    // partido en el que vos hiciste gol (o al revés). La planilla no dice
+    // quién asistió a quién, así que es "en el mismo partido".
+    if (p.ga > 0) {
+      const soc = {};
+      p.ms.forEach(x => {
+        (x.m.jugadores || []).forEach(j => {
+          if (!j || !j.nombre || !(j.titular || j.entro)) return;
+          const k = norm(cleanName(j.nombre)); if (k === p.key) return;
+          const jg = Number(j.goles) || 0, ja = Number(j.asist) || 0;
+          const v = Math.min(x.g, ja) + Math.min(x.a, jg);
+          if (v > 0) { const o = soc[k] || (soc[k] = { name: cleanName(j.nombre), n: 0, yoG: 0, yoA: 0 }); o.n += v; o.yoG += Math.min(x.g, ja); o.yoA += Math.min(x.a, jg); }
+        });
+      });
+      const sc1 = Object.values(soc).sort((a, b) => b.n - a.n)[0];
+      if (sc1 && sc1.n >= 2) s.push(S('orange', `
+        ${kicker('Tu socio de gol')}
+        <div class="wr-duo-names"><span>${esc(first)}</span><i>⚽</i><span>${esc(sc1.name.split(' ')[0])}</span></div>
+        <div class="wr-title sm">${esc(sc1.name)}</div>
+        <div class="wr-sub">${sc1.yoG ? `${sc1.yoG} vez${sc1.yoG === 1 ? '' : 'es'} vos hiciste el gol y él dio la asistencia` : ''}${sc1.yoG && sc1.yoA ? ', y ' : ''}${sc1.yoA ? `${sc1.yoA} vez${sc1.yoA === 1 ? '' : 'es'} al revés` : ''}</div>
+        <div class="wr-foot">Contando goles y asistencias de los dos en el mismo partido. Se buscaban solos.</div>`));
+    }
     // Copas que jugó
     const misCopas = D.copas.filter(c => p.torneos[c.key]);
     if (misCopas.length) s.push(S('orange', `
@@ -823,6 +966,43 @@
           <div class="wr-foot">${mejoras >= 2 ? 'Un año de crecimiento: superaste a tu versión del año pasado.' : mejoras === 1 ? 'En algo mejoraste: el año que viene, a ir por más.' : 'El año pasado pusiste la vara alta. A recuperarla en ' + (YEAR + 1) + '.'}</div>`));
       }
     }
+    // F. Tu lugar en la historia del club (El Nido) y a cuánto estás del próximo
+    {
+      let list = []; try { list = (typeof window._nidoGetMerged === 'function' ? window._nidoGetMerged() : []) || []; } catch (e) {}
+      const me = list.find(x => norm(cleanName(x.nombre)) === p.key);
+      if (me && list.length > 10) {
+        const rk = (k) => { const v = Number(me[k]) || 0; const better = list.filter(x => (Number(x[k]) || 0) > v); const next = better.sort((a, b) => (Number(a[k]) || 0) - (Number(b[k]) || 0))[0]; return { pos: better.length + 1, v, next, falta: next ? (Number(next[k]) || 0) - v : 0 }; };
+        const cats = [['pj', 'en partidos', 'partidos'], p.isArq ? ['vallas', 'en vallas invictas', 'vallas'] : ['goles', 'en goles', 'goles'], ['asist', 'en asistencias', 'asist.']]
+          .map(([k, lbl, u]) => ({ k, lbl, u, ...rk(k) })).filter(c => c.v > 0);
+        const mejor = [...cats].sort((a, b) => a.pos - b.pos)[0];
+        if (mejor) s.push(S('dark', `
+          ${kicker('Tu lugar en la historia del club')}
+          <div class="wr-emoji">🏛️</div>
+          <div class="wr-facts">${cats.map(c => `<div><b>${c.pos}°</b><span>${esc(c.lbl)} en la historia (${c.v} ${esc(c.u)})${c.next && c.falta <= 15 ? ` · a ${c.falta} de ${esc(cleanName(c.next.nombre).split(' ').slice(-1)[0])}` : ''}</span></div>`).join('')}</div>
+          <div class="wr-foot">${mejor.pos <= 10 ? `Top 10 histórico ${esc(mejor.lbl)}. Ya sos parte de El Nido.` : mejor.next && mejor.falta <= 5 ? `Estás a ${mejor.falta} de subir un puesto ${esc(mejor.lbl)}. ${YEAR + 1} te espera.` : 'Cada partido suma a la historia del club.'}</div>`));
+      }
+    }
+    // G. Hitos: cifras redondas alcanzadas este año en el club
+    {
+      const h = HIST[p.key];
+      if (h && h.length) {
+        const prev = h.filter(m => +m.anio < YEAR), now = h.filter(m => +m.anio <= YEAR);
+        const sum = (arr, k) => arr.reduce((t, m) => t + (Number(m[k]) || 0), 0);
+        const vis = arr => arr.filter(m => m.gf != null && m.gc != null && _csbGoles(m).riv === 0).length;
+        const H = [];
+        const cruz = (antes, ahora, marcas, txt) => { const m = marcas.filter(x => antes < x && ahora >= x).pop(); if (m) H.push({ m, txt }); };
+        cruz(prev.length, now.length, [1, 25, 50, 75, 100, 150, 200, 250, 300], 'partidos en el club');
+        cruz(sum(prev, 'goles'), sum(now, 'goles'), [1, 5, 10, 25, 50, 75, 100], 'goles en el club');
+        cruz(sum(prev, 'asist'), sum(now, 'asist'), [5, 10, 25, 50], 'asistencias en el club');
+        if (p.isArq) cruz(vis(prev), vis(now), [10, 25, 50, 75, 100], 'vallas invictas en el club');
+        const H2 = H.filter(x => !(x.m === 1 && /partidos/.test(x.txt)));
+        if (H2.length) s.push(S('gold', `
+          ${kicker('Hitos del año')}
+          <div class="wr-emoji">🎖️</div>
+          <div class="wr-facts">${H2.map(x => `<div><b>${x.m}</b><span>${x.m === 1 && /goles/.test(x.txt) ? 'tu primer gol en el club' : esc(x.txt)}</span></div>`).join('')}</div>
+          <div class="wr-foot">Números que quedan para siempre.</div>`));
+      }
+    }
     const chPend = D.copas.find(c => c.key === 'chA' && !c.ms.length && c.pending);
     if (chPend && p.torneos.clA) s.push(S('epic', `
       ${kicker('Y todavía te queda una')}
@@ -852,7 +1032,7 @@
       <div class="wr-sub"><b>${esc(pers.e)} ${esc(pers.t)}</b>${p.cap && !p.capitanDe ? ` · ©️ ${p.cap} de capitán` : ''}${misTitulos.length ? ` · 🏆 Campeón${misTitulos.length > 1 ? ' x' + misTitulos.length : ''}` : ''}</div>
       ${nido && nido.pj ? `<div class="wr-foot">En toda tu historia en el club: ${nido.pj} partidos${nido.goles ? `, ${nido.goles} goles` : ''}${nido.vallas && p.isArq ? `, ${nido.vallas} vallas` : ''}</div>` : ''}
       <div class="wr-actions">
-        <button onclick="event.stopPropagation();window.csbWrapped.share()">Compartir</button>
+        <button onclick="event.stopPropagation();window.csbWrapped.share()">Compartir imagen</button>
         <button class="alt" onclick="event.stopPropagation();window.csbWrapped.open(null,'${p.both ? 'all' : p.mainSq}')">Wrapped de la ${p.both ? 'temporada' : p.mainSq}</button>
       </div>`, { cls: 'wr-final', noAuto: true }));
     return s;
@@ -873,6 +1053,7 @@
       <div class="wr-stage"></div>
       <div class="wr-nav prev" data-act="prev"></div><div class="wr-nav next" data-act="next"></div>
       <div class="wr-toast"></div>
+      <div class="wr-wm">club-santa-barbara.netlify.app · #wrapped</div>
     </div>`;
     document.body.appendChild(el);
     el.addEventListener('click', e => {
@@ -1018,13 +1199,53 @@
     t.textContent = msg; t.classList.add('on');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
   }
+  // Compartir: genera una imagen (PNG) de la pantalla actual para subir a
+  // historias. Si el celular puede compartir archivos, abre el menú de
+  // compartir; si no, la descarga. Si algo falla, comparte el link.
+  function shareUrl() { return location.origin + '/' + (st.who ? '#wrapped/' + slug(st.who) : st.sc && st.sc !== 'all' ? '#wrapped/' + SC_SLUG[st.sc] : '#wrapped'); }
+  function shareText() { return st.who ? `Mi Wrapped ${YEAR} en Santa Bárbara ⚽💚` : `${st.sc && st.sc !== 'all' ? (st.sc === 'A' ? 'Primera A' : 'Primera B') + ' · ' : ''}Santa Bárbara Wrapped ${YEAR} ⚽💚`; }
+  function loadH2C() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    return new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+      sc.onload = () => res(window.html2canvas); sc.onerror = rej;
+      document.head.appendChild(sc);
+    });
+  }
   async function share() {
-    const url = location.origin + '/' + (st.who ? '#wrapped/' + slug(st.who) : st.sc && st.sc !== 'all' ? '#wrapped/' + SC_SLUG[st.sc] : '#wrapped');
-    const text = st.who ? `Mi Wrapped ${YEAR} en Santa Bárbara ⚽💚` : `${st.sc && st.sc !== 'all' ? (st.sc === 'A' ? 'Primera A' : 'Primera B') + ' · ' : ''}Santa Bárbara Wrapped ${YEAR} ⚽💚`;
+    const el = root(), frame = el.querySelector('.wr-frame');
+    pause(true);
+    toast('Generando imagen…');
     try {
-      if (navigator.share) { await navigator.share({ title: `Santa Bárbara Wrapped ${YEAR}`, text, url }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copiado'); } catch (e) { toast(url); }
+      const h2c = await loadH2C();
+      el.classList.add('capturing');
+      await new Promise(r => setTimeout(r, 60));
+      const canvas = await h2c(frame, {
+        backgroundColor: '#04100a', scale: Math.min(3, Math.max(2, window.devicePixelRatio || 2)), useCORS: true, logging: false,
+        ignoreElements: n => n.classList && (n.classList.contains('wr-ic') || n.classList.contains('wr-nav') || n.classList.contains('wr-toast') || n.classList.contains('wr-bars')),
+      });
+      el.classList.remove('capturing');
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const name = `wrapped-${YEAR}-${st.who ? slug(st.who) : (st.sc || 'all').toLowerCase()}-${st.i + 1}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: `Santa Bárbara Wrapped ${YEAR}`, text: `${shareText()} ${shareUrl()}` }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast('Imagen descargada');
+      }
+    } catch (e) {
+      el.classList.remove('capturing');
+      try {
+        if (navigator.share) { await navigator.share({ title: `Santa Bárbara Wrapped ${YEAR}`, text: shareText(), url: shareUrl() }); }
+        else { await navigator.clipboard.writeText(`${shareText()} ${shareUrl()}`); toast('Link copiado'); }
+      } catch (e2) { if (!e2 || e2.name !== 'AbortError') toast(shareUrl()); }
+    } finally {
+      pause(false);
+    }
   }
   function _search(q) {
     const box = document.getElementById('wr-results');
@@ -1077,5 +1298,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality, _an: analytics, _style: styleOf };
+  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality, _an: analytics, _style: styleOf, _slides: { club: sc => clubSlides(sc), player: n => { const x = scope('all').players.find(p => p.name === n); return x ? playerSlides(x) : null; } }, _hist: HIST };
 })();
