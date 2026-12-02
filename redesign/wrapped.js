@@ -909,7 +909,7 @@
         ${kicker('Tu socio de gol')}
         <div class="wr-duo-names"><span>${esc(first)}</span><i>⚽</i><span>${esc(sc1.name.split(' ')[0])}</span></div>
         <div class="wr-title sm">${esc(sc1.name)}</div>
-        <div class="wr-sub">${sc1.yoG ? `${sc1.yoG} vez${sc1.yoG === 1 ? '' : 'es'} vos hiciste el gol y él dio la asistencia` : ''}${sc1.yoG && sc1.yoA ? ', y ' : ''}${sc1.yoA ? `${sc1.yoA} vez${sc1.yoA === 1 ? '' : 'es'} al revés` : ''}</div>
+        <div class="wr-sub">${sc1.yoG ? `${sc1.yoG} ${sc1.yoG === 1 ? 'vez' : 'veces'} vos hiciste el gol y él dio la asistencia` : ''}${sc1.yoG && sc1.yoA ? ', y ' : ''}${sc1.yoA ? `${sc1.yoA} ${sc1.yoA === 1 ? 'vez' : 'veces'} al revés` : ''}</div>
         <div class="wr-foot">Contando goles y asistencias de los dos en el mismo partido. Se buscaban solos.</div>`));
     }
     // Copas que jugó
@@ -982,24 +982,31 @@
           <div class="wr-foot">${mejor.pos <= 10 ? `Top 10 histórico ${esc(mejor.lbl)}. Ya sos parte de El Nido.` : mejor.next && mejor.falta <= 5 ? `Estás a ${mejor.falta} de subir un puesto ${esc(mejor.lbl)}. ${YEAR + 1} te espera.` : 'Cada partido suma a la historia del club.'}</div>`));
       }
     }
-    // G. Hitos: cifras redondas alcanzadas este año en el club
+    // G. Hitos: cifras redondas alcanzadas este año en el club. Los totales
+    // salen de El Nido (incluye copas de todos los años); lo de antes de este
+    // año = total − lo de este año. Si no está en El Nido, se usa el historial.
     {
-      const h = HIST[p.key];
-      if (h && h.length) {
-        const prev = h.filter(m => +m.anio < YEAR), now = h.filter(m => +m.anio <= YEAR);
-        const sum = (arr, k) => arr.reduce((t, m) => t + (Number(m[k]) || 0), 0);
-        const vis = arr => arr.filter(m => m.gf != null && m.gc != null && _csbGoles(m).riv === 0).length;
+      let me = null; try { me = ((typeof window._nidoGetMerged === 'function' ? window._nidoGetMerged() : []) || []).find(x => norm(cleanName(x.nombre)) === p.key); } catch (e) {}
+      const h = HIST[p.key] || [];
+      const sum = (arr, k) => arr.reduce((t, m) => t + (Number(m[k]) || 0), 0);
+      const vis = arr => arr.filter(m => m.gf != null && m.gc != null && _csbGoles(m).riv === 0).length;
+      let tot = null;
+      if (me) tot = { pj: Number(me.pj) || 0, g: Number(me.goles) || 0, a: Number(me.asist) || 0, vi: Number(me.vallas) || 0 };
+      else if (h.length) { const now = h.filter(m => +m.anio <= YEAR); tot = { pj: now.length, g: sum(now, 'goles'), a: sum(now, 'asist'), vi: vis(now) }; }
+      if (tot) {
         const H = [];
-        const cruz = (antes, ahora, marcas, txt) => { const m = marcas.filter(x => antes < x && ahora >= x).pop(); if (m) H.push({ m, txt }); };
-        cruz(prev.length, now.length, [1, 25, 50, 75, 100, 150, 200, 250, 300], 'partidos en el club');
-        cruz(sum(prev, 'goles'), sum(now, 'goles'), [1, 5, 10, 25, 50, 75, 100], 'goles en el club');
-        cruz(sum(prev, 'asist'), sum(now, 'asist'), [5, 10, 25, 50], 'asistencias en el club');
-        if (p.isArq) cruz(vis(prev), vis(now), [10, 25, 50, 75, 100], 'vallas invictas en el club');
-        const H2 = H.filter(x => !(x.m === 1 && /partidos/.test(x.txt)));
-        if (H2.length) s.push(S('gold', `
+        const cruz = (ahora, delAnio, marcas, txt, unidad) => {
+          const antes = ahora - delAnio; const m = marcas.filter(x => antes < x && ahora >= x).pop();
+          if (m) H.push({ m, txt, extra: ahora > m ? `ya vas ${ahora} ${unidad}` : '' });
+        };
+        cruz(tot.pj, p.pj, [25, 50, 75, 100, 125, 150, 175, 200, 250, 300], 'partidos en el club', 'partidos');
+        cruz(tot.g, p.g, [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100], 'goles en el club', 'goles');
+        cruz(tot.a, p.a, [5, 10, 15, 20, 25, 30, 40, 50, 75, 100], 'asistencias en el club', 'asistencias');
+        if (p.isArq) cruz(tot.vi, p.vi, [10, 25, 50, 75, 100], 'vallas invictas en el club', 'vallas');
+        if (H.length) s.push(S('gold', `
           ${kicker('Hitos del año')}
           <div class="wr-emoji">🎖️</div>
-          <div class="wr-facts">${H2.map(x => `<div><b>${x.m}</b><span>${x.m === 1 && /goles/.test(x.txt) ? 'tu primer gol en el club' : esc(x.txt)}</span></div>`).join('')}</div>
+          <div class="wr-facts">${H.map(x => `<div><b>${x.m}</b><span>${x.m === 1 && /goles/.test(x.txt) ? 'tu primer gol en el club' : esc(x.txt)}${x.extra ? ` · ${esc(x.extra)}` : ''}</span></div>`).join('')}</div>
           <div class="wr-foot">Números que quedan para siempre.</div>`));
       }
     }
