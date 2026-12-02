@@ -371,7 +371,7 @@
             <span class="wr-pod-name">${esc(p.name)}<small>${k === 'muro' ? p.muroRol + ' · ' : ''}${p.both ? 'Primera A y B' : 'Primera ' + p.mainSq}</small></span>
             <span class="wr-pod-v"><b>${p[k]}</b>${unit}</span>
           </div>`).join('')}</div>
-        <div class="wr-foot">${k === 'muro' ? 'Arqueros: vallas invictas. Defensores: partidos que jugaron con el arco en cero. ' : 'Liga y copas · '}Tocá un nombre para ver su Wrapped</div>`);
+        <div class="wr-foot">${k === 'muro' ? 'Atrás no pasaba nada. Gracias a ellos, el arco quedó en cero una y otra vez. ' : 'Liga y copas · '}Tocá un nombre para ver su Wrapped</div>`);
     };
     [lb('Los goleadores del año', 'g', 'goles', 'orange', '⚽'), lb('Los que más asistieron', 'a', 'asist.', 'purple', '🎯'),
      lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱')].forEach(x => x && s.push(x));
