@@ -624,6 +624,25 @@
       <div class="wr-sub">partidos${copasPj ? ` (${copasPj} de copa)` : ''} · ${pct(p.pj, teamPj)}% de los partidos del equipo</div>
       <div class="wr-row3"><span><b>${p.tit}</b>de titular</span><span><b>${p.sup}</b>desde el banco</span><span><b>${torneosJugados.length}</b>torneo${torneosJugados.length === 1 ? '' : 's'}</span></div>
       <div class="wr-foot">${esc(frasePJ(p, teamPj ? p.pj / teamPj : 0))}${p.both ? ' Y encima jugaste en la A y en la B.' : ''}</div>`));
+    // Cómo le fue al equipo con él en cancha (y sin él, en los mismos torneos)
+    {
+      const con = { w: 0, d: 0, l: 0 }, sin = { w: 0, d: 0, l: 0, n: 0 };
+      const jugados = new Set(p.ms.map(x => x.m));
+      p.ms.forEach(x => con[x.m.res]++);
+      X.matches.filter(m => torneosJugados.includes(m.src) && !jugados.has(m)).forEach(m => { sin[m.res]++; sin.n++; });
+      const efCon = pct(con.w * 3 + con.d, p.pj * 3), efSin = sin.n ? pct(sin.w * 3 + sin.d, sin.n * 3) : null;
+      const diff = efSin == null ? null : efCon - efSin;
+      s.push(S('lime', `
+        ${kicker('Con vos en cancha')}
+        ${big(efCon + '%')}
+        <div class="wr-sub">de efectividad del equipo en los partidos que jugaste</div>
+        <div class="wr-row3"><span><b class="g">${con.w}</b>ganados</span><span><b class="e">${con.d}</b>empatados</span><span><b class="p">${con.l}</b>perdidos</span></div>
+        <div class="wr-foot">${efSin == null ? 'Jugaste todos los partidos: el equipo fue con vos de principio a fin.'
+          : sin.n < 3 ? `Te perdiste solo ${sin.n} partido${sin.n === 1 ? '' : 's'} en todo el año.`
+          : diff >= 10 ? `Sin vos, el equipo sacó el ${efSin}%. Con vos, ${diff} puntos más de efectividad: se nota cuando estás.`
+          : diff <= -10 ? `Sin vos el equipo sacó el ${efSin}%. El año que viene, a darlo vuelta.`
+          : `Sin vos, el ${efSin}%: el equipo mantuvo el nivel en todo momento.`}</div>`));
+    }
     if (p.cap > 0) {
       const cr = p.capRec || { w: 0, d: 0, l: 0 };
       const capRank = rankIn(X.players, p, 'cap');
@@ -724,7 +743,7 @@
       <div class="wr-title sm">Campeón${misTitulos.length > 1 ? ` x${misTitulos.length}` : ''}</div>
       <div class="wr-sub">${misTitulos.map(x => `${esc(x.badge)} (${x.t.pj} PJ${x.t.g ? `, ${x.t.g} gol${x.t.g === 1 ? '' : 'es'}` : ''})`).join('<br>')}</div>`));
     const chPend = D.copas.find(c => c.key === 'chA' && !c.ms.length && c.pending);
-    if (chPend && p.sqs.A) s.push(S('epic', `
+    if (chPend && p.torneos.clA) s.push(S('epic', `
       ${kicker('Y todavía te queda una')}
       <div class="wr-title">La final<br><span>de la Challenger</span></div>
       <div class="wr-match epic">
@@ -815,10 +834,11 @@
     if (sl.cls && sl.cls.includes('wr-final') && st.who === null) _search('');
   }
   function countUp(node) {
-    const target = parseInt(node.dataset.count, 10);
+    const raw = String(node.dataset.count);
+    const target = parseInt(raw, 10), suf = raw.replace(/^\d+/, '');
     if (!(target > 1) || target > 9999) return;
     const t0 = performance.now(), dur = 900;
-    const step = now => { const k = Math.min(1, (now - t0) / dur); node.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, (now - t0) / dur); node.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   function tick() {
