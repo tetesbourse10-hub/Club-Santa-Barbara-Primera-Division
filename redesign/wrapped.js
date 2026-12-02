@@ -249,6 +249,84 @@
     if (p.a >= 1) return 'Un pase de gol también se festeja como propio.';
     return '';
   };
+  // ── Análisis (márgenes, primer gol, remontadas, estilo) ──────────────────
+  // Los parciales de la planilla son marcadores en distintos momentos del
+  // partido ("0-1, 2-1"), y según el torneo vienen Local-Visitante o
+  // Santa Bárbara primero: se orientan contra el resultado final. Si el
+  // partido es ambiguo (ej. un 1-1 que se puede leer de las dos formas),
+  // no se usa para el primer gol / remontada.
+  function flow(m) {
+    const pairs = (String(m.parciales || '').match(/\d+\s*-\s*\d+/g) || []).map(x => x.split('-').map(n => parseInt(n, 10)));
+    const fits = o => pairs.map(([a, b]) => o ? [b, a] : [a, b]).every(([x, y], i, arr) => x <= m.csb && y <= m.riv && (i === 0 || (x >= arr[i - 1][0] && y >= arr[i - 1][1])));
+    const ok = [0, 1].filter(fits);
+    let seq = null;
+    if (ok.length === 1) seq = pairs.map(([a, b]) => ok[0] ? [b, a] : [a, b]);
+    else if (ok.length === 2 && pairs.every(([a, b]) => a === b)) seq = pairs; // simétrico: da igual
+    if (seq && (seq.length === 0 || seq[seq.length - 1][0] !== m.csb || seq[seq.length - 1][1] !== m.riv)) seq = [...(seq || []), [m.csb, m.riv]];
+    if (!seq && !pairs.length) seq = [[m.csb, m.riv]];
+    if (!seq) return null;
+    const first = seq.find(([x, y]) => x + y > 0);
+    let firstGoal = null;
+    if (first) { if (first[1] === 0) firstGoal = 'csb'; else if (first[0] === 0) firstGoal = 'riv'; }
+    if (m.csb + m.riv === 0) firstGoal = 'none';
+    const wasBehind = seq.some(([x, y]) => x < y), wasAhead = seq.some(([x, y]) => x > y);
+    return { firstGoal, wasBehind, wasAhead };
+  }
+  function analytics(matches) {
+    const wins = matches.filter(m => m.res === 'w'), losses = matches.filter(m => m.res === 'l');
+    const mg = (arr, a, b) => arr.filter(m => { const d = Math.abs(m.csb - m.riv); return d >= a && (b == null || d <= b); }).length;
+    const scores = {};
+    matches.forEach(m => { const k = `${m.csb}-${m.riv}`; scores[k] = (scores[k] || 0) + 1; });
+    const topScore = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+    const rec = () => ({ w: 0, d: 0, l: 0, n: 0 });
+    const first = { csb: rec(), riv: rec() };
+    let remontadas = 0, rescatados = 0, perdidos = 0, known = 0;
+    const remList = [];
+    matches.forEach(m => {
+      const f = flow(m); if (!f) return;
+      known++;
+      if (f.firstGoal === 'csb' || f.firstGoal === 'riv') { const r = first[f.firstGoal]; r[m.res]++; r.n++; }
+      if (f.wasBehind && m.res === 'w') { remontadas++; remList.push(m); }
+      if (f.wasBehind && m.res === 'd') rescatados++;
+      if (f.wasAhead && m.res !== 'w') perdidos++;
+    });
+    const n = matches.length || 1;
+    const vi = matches.filter(m => m.riv === 0).length;
+    return {
+      pj: matches.length, w: wins.length, l: losses.length,
+      w1: mg(wins, 1, 1), w2: mg(wins, 2, 2), w3: mg(wins, 3), l1: mg(losses, 1, 1), l2: mg(losses, 2, 2), l3: mg(losses, 3),
+      topScore, first, remontadas, rescatados, perdidos, remList, known,
+      gfpm: matches.reduce((s, m) => s + m.csb, 0) / n, gcpm: matches.reduce((s, m) => s + m.riv, 0) / n,
+      viPct: vi / n, oneGoalPct: wins.length ? mg(wins, 1, 1) / wins.length : 0, winPct: wins.length / n,
+    };
+  }
+  function styleOf(an, L, V) {
+    const f1 = x => x.toFixed(1).replace('.', ',');
+    let st;
+    if (an.gfpm >= 2 && an.gcpm <= 1) st = { t: 'Aplanadora', d: 'Mucho gol y arco seguro: el equipo dominó de punta a punta.', e: '🚜' };
+    else if (an.gfpm >= 2) st = { t: 'Ofensivo y vertical', d: `Se jugó al ataque: ${f1(an.gfpm)} goles por partido y partidos abiertos.`, e: '⚡' };
+    else if (an.gcpm <= 0.9) st = { t: 'Sólido y ordenado', d: 'Primero el arco en cero: el equipo se hizo fuerte desde atrás.', e: '🧱' };
+    else if (an.oneGoalPct >= 0.5 && an.w >= 4) st = { t: 'Ganar sufriendo', d: 'Partidos cerrados que se ganaron por la mínima. Corazón y aguante.', e: '😤' };
+    else if (an.winPct < 0.3) st = { t: 'Peleador', d: 'Un año duro, pero el equipo nunca dejó de competir.', e: '🥊' };
+    else st = { t: 'Equilibrado', d: 'Ni todo ataque ni todo defensa: un equipo que sabe jugar a lo que pide el partido.', e: '⚖️' };
+    const tr = [];
+    if (an.remontadas >= 3) tr.push('Remontador');
+    if (an.w3 >= 3) tr.push('Con pegada');
+    if (an.viPct >= 0.35) tr.push('Arco en cero');
+    if (an.oneGoalPct >= 0.4 && an.w >= 4) tr.push('Sabe ganar por la mínima');
+    if (L && V && L.pj && V.pj && L.ef - V.ef >= 15) tr.push('Fuerte de local');
+    if (L && V && L.pj && V.pj && V.ef - L.ef >= 15) tr.push('Viajero');
+    if (an.first.csb.n >= 4 && (an.first.csb.w + an.first.csb.d) / an.first.csb.n >= 0.9) tr.push('No suelta las ventajas');
+    st.traits = tr.slice(0, 3);
+    st.bars = [
+      { l: 'Goles a favor por partido', v: f1(an.gfpm), p: Math.min(1, an.gfpm / 3) },
+      { l: 'Goles en contra por partido', v: f1(an.gcpm), p: Math.min(1, an.gcpm / 3), bad: true },
+      { l: 'Partidos con el arco en cero', v: Math.round(an.viPct * 100) + '%', p: an.viPct },
+      { l: 'Victorias por un gol', v: Math.round(an.oneGoalPct * 100) + '%', p: an.oneGoalPct },
+    ];
+    return st;
+  }
+
   // ── Slides ───────────────────────────────────────────────────────────────
   const BG = {
     green: 'linear-gradient(160deg,#0f5132 0%,#0b2b1c 55%,#04100a 100%)',
@@ -415,6 +493,57 @@
         <div><b>${V.ef}%</b><span>de efectividad<br>de visitante</span><small>${V.w} triunfos en ${V.pj}</small></div>
       </div>
       <div class="wr-foot">${L.ef >= V.ef ? 'En casa somos otra cosa.' : 'Afuera nos hacemos fuertes.'}</div>`));
+    // ── Análisis ──
+    const AN = analytics(X.matches);
+    if (AN.w) {
+      const mx = Math.max(AN.w1, AN.w2, AN.w3, 1);
+      const bar = (lbl, v, cls) => `<div class="wr-hbar ${cls || ''}"><span>${lbl}</span><i style="--p:${(v / mx * 100).toFixed(0)}%"><u></u></i><b>${v}</b></div>`;
+      s.push(S('orange', `
+        ${kicker('¿Por cuánto ganamos?')}
+        ${big(AN.w)}
+        <div class="wr-sub">victorias en el año</div>
+        <div class="wr-hbars">${bar('Por 1 gol', AN.w1)}${bar('Por 2 goles', AN.w2)}${bar('Por 3 o más', AN.w3, 'hot')}</div>
+        <div class="wr-foot">${AN.w1 / AN.w >= 0.5 ? `${AN.w1} de ${AN.w} fueron por la mínima: partidos peleados hasta el final.` : AN.w3 / AN.w >= 0.35 ? `${AN.w3} goleadas de 3 o más: cuando se abría el partido, no había freno.` : 'Un poco de todo: triunfos ajustados y tardes de goleada.'}${AN.l ? ` Y de las ${AN.l} derrotas, ${AN.l1} fueron por un solo gol.` : ''}</div>`));
+    }
+    if (AN.first.csb.n + AN.first.riv.n >= 4) {
+      const fc = AN.first.csb, fr = AN.first.riv;
+      const rr = r => `<span class="g">${r.w}G</span> <span class="e">${r.d}E</span> <span class="p">${r.l}P</span>`;
+      s.push(S('purple', `
+        ${kicker('El primer golpe')}
+        <div class="wr-vs">
+          <div><b>${fc.n ? pct(fc.w * 3 + fc.d, fc.n * 3) : 0}%</b><span>de efectividad cuando<br>hicimos el primer gol</span><small>${fc.n} partidos · ${rr(fc)}</small></div>
+          <div><b>${fr.n ? pct(fr.w * 3 + fr.d, fr.n * 3) : 0}%</b><span>cuando lo hizo<br>el rival</span><small>${fr.n} partidos · ${rr(fr)}</small></div>
+        </div>
+        <div class="wr-foot">${AN.remontadas ? `<b>${AN.remontadas} remontada${AN.remontadas === 1 ? '' : 's'}</b>: estuvimos abajo y lo ganamos igual${AN.rescatados ? `. Y otros ${AN.rescatados} empates rescatados de atrás` : ''}.` : AN.rescatados ? `${AN.rescatados} empates rescatados después de ir perdiendo.` : 'Cuando nos ganaban, costó darlo vuelta.'}</div>`));
+    }
+    {
+      const scorers = X.players.filter(p => p.g > 0).length;
+      const evo = (sc === 'all' ? ['A', 'B'] : [sc]).map(q => {
+        const ap = X.liga.filter(m => m.sq === q && m.torneo === 'Apertura'), cl = X.liga.filter(m => m.sq === q && m.torneo === 'Clausura');
+        const ef = ms => pct(ms.reduce((t, m) => t + (m.res === 'w' ? 3 : m.res === 'd' ? 1 : 0), 0), ms.length * 3);
+        return { q, ap: ef(ap), cl: ef(cl) };
+      }).filter(e => e.ap || e.cl);
+      s.push(S('blue', `
+        ${kicker('Datos de color')}
+        <div class="wr-facts">
+          ${AN.topScore ? `<div><b>${esc(AN.topScore[0])}</b><span>el resultado que más se repitió (${AN.topScore[1]} veces)</span></div>` : ''}
+          <div><b>${scorers}</b><span>jugadores distintos hicieron al menos un gol</span></div>
+          ${evo.map(e => `<div><b>${e.ap}% → ${e.cl}%</b><span>efectividad Apertura → Clausura${sc === 'all' ? ` · Primera ${e.q}` : ''}${e.cl > e.ap + 5 ? ' 📈' : e.cl < e.ap - 5 ? ' 📉' : ''}</span></div>`).join('')}
+        </div>`));
+    }
+    // Estilo del equipo (A y B por separado)
+    const styleCard = q => {
+      const XQ = scope(q), an = analytics(XQ.matches), st = styleOf(an, XQ.condStats('L'), XQ.condStats('V'));
+      return `<div class="wr-style">
+        <div class="wr-style-h"><span class="wr-style-e">${st.e}</span><div><i>Primera ${q}</i><b>${esc(st.t)}</b></div></div>
+        <p>${esc(st.d)}</p>
+        ${sc !== 'all' ? `<div class="wr-mbars">${st.bars.map(b => `<div class="${b.bad ? 'bad' : ''}"><span>${b.l}</span><i style="--p:${(b.p * 100).toFixed(0)}%"><u></u></i><b>${b.v}</b></div>`).join('')}</div>` : ''}
+        ${st.traits.length ? `<div class="wr-traits">${st.traits.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+      </div>`;
+    };
+    s.push(S('dark', `
+      ${kicker(sc === 'all' ? 'El estilo de cada equipo' : 'El estilo del equipo')}
+      ${(sc === 'all' ? ['A', 'B'] : [sc]).map(styleCard).join('')}`, { cls: 'wr-scroll' }));
     pendientes.forEach(c => s.push(copaSlide(c)));
     const g1 = top(X.players, 'g', 1)[0];
     s.push(S('dark', `
@@ -773,5 +902,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality };
+  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality, _an: analytics, _style: styleOf };
 })();
