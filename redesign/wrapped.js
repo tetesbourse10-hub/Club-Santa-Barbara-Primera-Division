@@ -375,16 +375,22 @@
     };
     [lb('Los goleadores del año', 'g', 'goles', 'orange', '⚽'), lb('Los que más asistieron', 'a', 'asist.', 'purple', '🎯'),
      lb('Los que nunca faltaron', 'pj', 'PJ', 'lime', '🏃'), lb('Los muros del año', 'muro', 'vallas', 'blue', '🧱')].forEach(x => x && s.push(x));
-    const w = X.wins[0];
-    if (w) s.push(S('pink', `
+    // Partido del año: en la A y en todo el club, el del título (el partido
+    // del Clausura A marcado "campeones" en la planilla — 4-0 a GEBA, F14);
+    // en la B (y si no se encuentra), la goleada más grande.
+    const champMatch = sc !== 'B' ? (D.all.find(m => m.src === 'clA' && /campe[oó]n/i.test(String(m.obs || '')))
+      || D.all.find(m => m.src === 'clA' && /^geba$/i.test(String(m.rival).trim()) && String(m.fecha) === '14')) : null;
+    const w = champMatch || X.wins[0];
+    if (w) s.push(S(champMatch ? 'gold' : 'pink', `
       ${kicker('El partido del año')}
+      ${champMatch ? '<div class="wr-trophy sm">🏆</div><div class="wr-title sm">El día que salimos campeones</div>' : ''}
       <div class="wr-match">
         <div class="wr-team">${shield()}<span>Santa Bárbara</span></div>
         <div class="wr-score">${w.csb}-${w.riv}</div>
         <div class="wr-team">${crestBox(w.rival)}<span>${esc(teamShort(w.rival))}</span></div>
       </div>
       <div class="wr-sub">${esc(w.badge)} · ${w.kind === 'copa' ? esc(w.round) : 'Fecha ' + esc(w.fecha)}</div>
-      <div class="wr-foot">La goleada más grande del año. Ese día salió todo.</div>`));
+      <div class="wr-foot">${champMatch ? 'Goleada y a festejar: campeones del Clausura AIFA A. El partido que nadie se va a olvidar.' : 'La goleada más grande del año. Ese día salió todo.'}</div>`));
     const fav = X.favorito, bes = X.bestia;
     if (fav || bes) s.push(S('dark', `
       ${kicker('Rivales')}
