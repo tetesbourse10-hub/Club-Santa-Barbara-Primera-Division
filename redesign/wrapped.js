@@ -745,7 +745,7 @@
       <div class="wr-k">${esc(p.name)} · Wrapped ${YEAR}</div>
       <div class="wr-card">
         <div><b>${p.pj}</b><span>partidos</span></div>
-        ${p.isArq ? `<div><b>${p.vi}</b><span>vallas</span></div>` : `<div><b>${p.g}</b><span>goles</span></div>`}
+        ${p.isArq ? `<div><b>${p.vi}</b><span>valla${p.vi === 1 ? '' : 's'}</span></div>` : `<div><b>${p.g}</b><span>gol${p.g === 1 ? '' : 'es'}</span></div>`}
         <div><b>${p.a}</b><span>asist.</span></div>
         <div><b>${esc(p.mainPos || '—')}</b><span>posición</span></div>
       </div>
