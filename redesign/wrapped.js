@@ -255,11 +255,40 @@
   // Santa Bárbara primero: se orientan contra el resultado final. Si el
   // partido es ambiguo (ej. un 1-1 que se puede leer de las dos formas),
   // no se usa para el primer gol / remontada.
+  const _pairs = m => (String(m.parciales || '').match(/\d+\s*-\s*\d+/g) || []).map(x => x.split('-').map(n => parseInt(n, 10)));
+  const _fits = (m, pairs, o) => pairs.map(([a, b]) => o ? [b, a] : [a, b]).every(([x, y], i, arr) => x <= m.csb && y <= m.riv && (i === 0 || (x >= arr[i - 1][0] && y >= arr[i - 1][1])));
+  // Cómo escribe los parciales cada torneo/copa (0 = Santa Bárbara primero,
+  // 1 = rival primero, o 'loc' = Local-Visitante), sacado de los partidos
+  // que no tienen ambigüedad — se usa para leer los empates (ej. 1-0; 1-1).
+  let _orientCache = null;
+  function orientOf(m) {
+    if (!_orientCache || _orientCache.sig !== _sig) {
+      const votes = {};
+      build().all.forEach(x => {
+        const pr = _pairs(x); if (!pr.length) return;
+        const ok = [0, 1].filter(o => _fits(x, pr, o));
+        if (ok.length !== 1) return;
+        const v = votes[x.src] || (votes[x.src] = { sb0: 0, sb1: 0, locOk: 0, locNo: 0 });
+        v['sb' + ok[0]]++;
+        const locO = x.cond === 'L' ? 0 : 1;
+        if (locO === ok[0]) v.locOk++; else v.locNo++;
+      });
+      const res = {};
+      Object.entries(votes).forEach(([k, v]) => { res[k] = v.locOk >= v.sb0 && v.locOk >= v.sb1 && v.locNo === 0 ? 'loc' : v.sb0 >= v.sb1 ? 0 : 1; });
+      _orientCache = { sig: _sig, res };
+    }
+    const r = _orientCache.res[m.src];
+    if (r === 'loc') return m.cond === 'L' ? 0 : 1;
+    return r == null ? null : r;
+  }
   function flow(m) {
-    const pairs = (String(m.parciales || '').match(/\d+\s*-\s*\d+/g) || []).map(x => x.split('-').map(n => parseInt(n, 10)));
-    const fits = o => pairs.map(([a, b]) => o ? [b, a] : [a, b]).every(([x, y], i, arr) => x <= m.csb && y <= m.riv && (i === 0 || (x >= arr[i - 1][0] && y >= arr[i - 1][1])));
-    const ok = [0, 1].filter(fits);
+    const pairs = _pairs(m);
+    const ok = [0, 1].filter(o => _fits(m, pairs, o));
     let seq = null;
+    if (ok.length === 2 && pairs.some(([a, b]) => a !== b)) {
+      const o = orientOf(m);
+      if (o != null) seq = pairs.map(([a, b]) => o ? [b, a] : [a, b]);
+    }
     if (ok.length === 1) seq = pairs.map(([a, b]) => ok[0] ? [b, a] : [a, b]);
     else if (ok.length === 2 && pairs.every(([a, b]) => a === b)) seq = pairs; // simétrico: da igual
     if (seq && (seq.length === 0 || seq[seq.length - 1][0] !== m.csb || seq[seq.length - 1][1] !== m.riv)) seq = [...(seq || []), [m.csb, m.riv]];
@@ -306,8 +335,8 @@
     if (an.gfpm >= 2 && an.gcpm <= 1) st = { t: 'Aplanadora', d: 'Mucho gol y arco seguro: el equipo dominó de punta a punta.', e: '🚜' };
     else if (an.gfpm >= 2) st = { t: 'Ofensivo y vertical', d: `Se jugó al ataque: ${f1(an.gfpm)} goles por partido y partidos abiertos.`, e: '⚡' };
     else if (an.gcpm <= 0.9) st = { t: 'Sólido y ordenado', d: 'Primero el arco en cero: el equipo se hizo fuerte desde atrás.', e: '🧱' };
+    else if (an.winPct < 0.3) st = { t: 'Peleador', d: `Un año duro, pero el equipo nunca dejó de competir: ${an.l1} de las derrotas fueron por un solo gol.`, e: '🥊' };
     else if (an.oneGoalPct >= 0.5 && an.w >= 4) st = { t: 'Ganar sufriendo', d: 'Partidos cerrados que se ganaron por la mínima. Corazón y aguante.', e: '😤' };
-    else if (an.winPct < 0.3) st = { t: 'Peleador', d: 'Un año duro, pero el equipo nunca dejó de competir.', e: '🥊' };
     else st = { t: 'Equilibrado', d: 'Ni todo ataque ni todo defensa: un equipo que sabe jugar a lo que pide el partido.', e: '⚖️' };
     const tr = [];
     if (an.remontadas >= 3) tr.push('Remontador');
