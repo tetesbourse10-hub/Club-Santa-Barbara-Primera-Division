@@ -522,9 +522,7 @@
   }
 
   // ── Entrada en el inicio + rutas ─────────────────────────────────────────
-  function injectBanner() {
-    const home = document.querySelector('.v3-home');
-    if (!home || home.querySelector('.wr-banner')) return;
+  function makeBanner() {
     const b = document.createElement('button');
     b.className = 'wr-banner';
     b.type = 'button';
@@ -532,8 +530,22 @@
       <span class="wr-banner-txt"><small>Nuevo</small><b>Santa Bárbara Wrapped ${YEAR}</b><span>Tu año en la cancha, en historias</span></span>
       <span class="wr-banner-go">Ver ›</span>`;
     b.addEventListener('click', () => open());
-    const champ = home.querySelector('#v3-champ');
-    if (champ) champ.insertAdjacentElement('afterend', b); else home.prepend(b);
+    return b;
+  }
+  // Inicio de escritorio (.v3-home, después de la ficha de campeón) y de
+  // celular (#v3-mhome, después del botón de campeón).
+  function injectBanner() {
+    const home = document.querySelector('.v3-home');
+    if (home && !home.querySelector('.wr-banner')) {
+      const champ = home.querySelector('#v3-champ');
+      if (champ) champ.insertAdjacentElement('afterend', makeBanner()); else home.prepend(makeBanner());
+    }
+    const mh = document.getElementById('v3-mhome');
+    if (mh && !mh.querySelector('.wr-banner')) {
+      const champ = mh.querySelector('.mh-champ');
+      const b = makeBanner(); b.classList.add('m');
+      if (champ) champ.insertAdjacentElement('afterend', b); else mh.prepend(b);
+    }
   }
   function fromHash() {
     const m = /^#wrapped(?:\/([a-z0-9-]+))?$/.exec(location.hash);
