@@ -20,7 +20,9 @@
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const call = (fn, ...a) => { try { return typeof window[fn] === 'function' ? window[fn](...a) : (G(fn) ? G(fn)(...a) : null); } catch (e) { return null; } };
   const clean = n => String(n || '').replace(/\s*\(c\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
-  const last = n => { const p = clean(n).split(' '); return p.length > 1 ? p.slice(1).join(' ') : p[0]; };
+  const last = n => clean(n).split(' ').slice(-1)[0];
+  // "REGATAS" → "Regatas" (los rivales vienen en mayúsculas de la planilla)
+  const nice = n => { const t = String(call('_teamShort', n) || n || ''); return t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s.-])(\S)/g, (a, b, c) => b + c.toUpperCase()) : t; };
 
   const SRC = [
     { k: 'a', data: 'DATA_A', label: 'Primera A', nav: 'a' },
@@ -101,7 +103,7 @@
   // ── Pestaña "Lo que pasó" ────────────────────────────────────────────────
   function relatoHtml(L, sc) {
     const evs = st.ev.k === L.src.k ? st.ev.list : [];
-    const riv = esc(call('_teamShort', L.m.rival) || L.m.rival);
+    const riv = esc(nice(L.m.rival));
     const row = (tag, cls, main, sub, right) => `<div class="vv-ev"><em class="${cls}">${tag}</em><div><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right ? `<strong>${esc(right)}</strong>` : ''}</div>`;
     const jug = (L.m.jugadores || []);
     const asist = jug.filter(j => j.asist > 0);
@@ -149,13 +151,13 @@
 
   // ── Pestaña "Datos" ──────────────────────────────────────────────────────
   function datosHtml(L) {
-    const riv = esc(call('_teamShort', L.m.rival) || L.m.rival);
+    const riv = esc(nice(L.m.rival));
     const parciales = L.m.parciales || (L.basic && L.basic.parciales) || '';
     const lugar = L.m.lugar || (L.basic && L.basic.estadio) || '';
     const cond = L.local === 'LOCAL' ? 'Local' : L.local === 'VISITANTE' ? 'Visitante' : L.local === 'NEUTRAL' ? 'Cancha neutral' : '';
     const hora = String(L.m.hora || '').replace(/hs$/i, ' hs');
     return `<div class="vv-grid">
-      <div class="vv-box"><span>Historial vs ${riv}</span><div id="vv-hist" data-rival="${esc(L.m.rival)}" class="vv-hist">…</div></div>
+      <div class="vv-box"><span>Contra ${riv}</span><div id="vv-hist" data-rival="${esc(L.m.rival)}" class="vv-hist">…</div></div>
       <div class="vv-box"><span>Arrancó</span><div>${esc(hora || '—')}</div></div>
       ${parciales ? `<div class="vv-box w"><span>Parciales</span><div>${esc(parciales)}</div></div>` : ''}
       ${lugar ? `<div class="vv-box w"><span>Cancha</span><div>${esc(lugar)}${cond ? ` · ${cond}` : ''}</div></div>` : ''}
@@ -212,7 +214,7 @@
         <div class="vv-score">
           <div class="vv-team">${crestCsb()}<span>Santa Bárbara</span></div>
           <div class="vv-mid"><strong style="color:${color(sc)}">${sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`}</strong>${sc.final ? (L.m.penales ? `<em>Penales ${esc(L.m.penales)}</em>` : '') : `<em id="vv-clock">${esc(lbl)}</em>`}</div>
-          <div class="vv-team">${crestRiv(L.m.rival)}<span>${esc(call('_teamShort', L.m.rival) || L.m.rival)}</span></div>
+          <div class="vv-team">${crestRiv(L.m.rival)}<span>${esc(nice(L.m.rival))}</span></div>
         </div>
         <div class="vv-prog"><i style="width:${pct}%"></i></div>
         ${stk && !champ ? `<div class="vv-stake">${I.cup}<span>${esc(stk)}</span></div>` : ''}
@@ -225,7 +227,7 @@
   function share() {
     const L = findLive(); if (!L) return;
     const sc = score(L);
-    const riv = call('_teamShort', L.m.rival) || L.m.rival;
+    const riv = nice(L.m.rival);
     const txt = sc.csb == null ? `Santa Bárbara vs ${riv} · ${title(L)} · en vivo`
       : `${sc.final ? 'Final' : clock(L, sc)} · Santa Bárbara ${sc.csb}-${sc.riv} ${riv} (${title(L)})`;
     const url = location.origin + '/#vivo';
@@ -259,7 +261,7 @@
   // ── Franja "EN VIVO" en el inicio ────────────────────────────────────────
   function stripHtml(L) {
     const sc = score(L);
-    const riv = call('_teamShort', L.m.rival) || L.m.rival;
+    const riv = nice(L.m.rival);
     const sc_ = sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`;
     return `<span class="vv-dot"></span><span class="t">${sc.final ? 'FINAL' : 'EN VIVO'} · ${esc(title(L))}${sc.final ? '' : ` · ${esc(clock(L, sc))}`}</span><b>CSB ${esc(sc_)} ${esc(String(riv).slice(0, 12))}</b>`;
   }
@@ -291,8 +293,17 @@
   let tries = 0;
   const boot = setInterval(() => { syncStrip(); if (location.hash === '#vivo' && !st.open) open(); if (++tries > 30) clearInterval(boot); }, 1000);
   setInterval(syncStrip, 20000);
-  const mo = new MutationObserver(() => { if (!document.querySelector('.vv-strip') && findLive()) syncStrip(); });
-  document.addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: false }));
+  // El inicio se vuelve a dibujar cada vez que llegan datos nuevos y se lleva
+  // la franja puesta — se vuelve a poner (una vez por frame, como mucho).
+  let moQueued = false;
+  const missingStrip = () => [document.querySelector('.v3-home'), document.getElementById('v3-mhome')]
+    .some(h => h && !h.querySelector(':scope > .vv-strip'));
+  const mo = new MutationObserver(() => {
+    if (moQueued) return;
+    moQueued = true;
+    requestAnimationFrame(() => { moQueued = false; if (missingStrip() && findLive()) syncStrip(); });
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
 
   window.csbVivo = { open, close, _find: findLive, _render: render };
 })();
