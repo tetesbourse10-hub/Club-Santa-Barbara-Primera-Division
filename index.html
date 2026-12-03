@@ -10000,11 +10000,11 @@ function _enVivoModo(isA) {
   if (!_csbLigaTerminada(d, _csbLigaNombre(isA))) return 'liga';
   if (isA) {
     const m = _challengerMatch();
+    // Hasta que termina (o mientras siga marcado en vivo): después, el
+    // aviso de "no hay partidos en juego" con el resultado abajo.
     if (m) {
       const played = m.resultado != null && m.resultado !== '';
       if (!played || m.estadoVivo) return 'challenger';
-      const dt = _parseFechaHora(m.dia, m.hora, true);
-      if (!dt || Date.now() - dt.getTime() < 7 * 86400000) return 'challenger';
     }
   }
   return 'off';
@@ -10030,6 +10030,10 @@ function showEnVivo() {
 function renderEnVivoOff(isA) {
   const box = document.getElementById('envivo-off-content');
   if (!box) return;
+  // Primera carga: la Copa Challenger llega con el resto de los datos — hasta
+  // entonces no se puede saber si hay algo en juego (refreshCurrentView
+  // vuelve a llamar a showEnVivo cuando terminan de llegar).
+  if (!_matchDataReadyOnce) { box.innerHTML = `<section class="evx"><div class="evx-head"><p>Cargando…</p></div></section>`; return; }
   const d = isA ? DATA_A : DATA_B;
   const nombre = _csbLigaNombre(isA);
   const est = _csbEstadoTorneo(d.tabla, CSB_CAL.fechasLiga);
@@ -22106,7 +22110,13 @@ setInterval(() => {
 
 function refreshCurrentView() {
   if (!currentData) return;
-  const map = { 'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
+  // "En Vivo" decide qué mostrar según lo que se esté jugando (ver
+  // showEnVivo): se vuelve a evaluar con cada carga, así pasa solo de
+  // "Cargando…" a la Challenger y, cuando termina, al aviso de temporada.
+  const enVivoNav = () => { const b = document.querySelectorAll('#main-nav button')[1]; return b && b.classList.contains('active'); };
+  const map = { 'tab-envivo-off': showEnVivo,
+                'tab-torneo-copa-historico': () => { if (enVivoNav() && /\/challenger$/.test(location.hash)) showEnVivo(); },
+                'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
                 'tab-historial':renderHistorial, 'tab-jugadores':renderJugadoresMenu,
                 'tab-graficos':renderGraficos };
   for (const [id, fn] of Object.entries(map)) {
