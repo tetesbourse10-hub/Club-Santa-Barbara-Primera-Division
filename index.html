@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/webp" href="logo-csb.webp?v=2" />
+  <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+  <link rel="icon" type="image/png" href="/favicon-64.png?v=3" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Club Santa Bárbara</title>
   <!-- "Agregar a pantalla de inicio" (mobile) — el sitio queda con el
@@ -14,8 +15,8 @@
        despliegue se ve ahí también, sin tener que reinstalar nada. El único
        Service Worker que corre acá es el de OneSignal (ver más abajo),
        que existe solo para poder recibir push, no para cachear nada. -->
-  <link rel="manifest" href="/manifest.json?v=2" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />
+  <link rel="manifest" href="/manifest.json?v=3" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
   <meta name="apple-mobile-web-app-title" content="Santa Bárbara" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -45,8 +46,18 @@
       // alcanzaba para cubrir la pantalla que la gente ve primero) — todas
       // comparten la clase .header-notif-btn, así que se sincronizan todas
       // juntas acá en vez de una por id.
+      // iPhone: Apple a veces invalida la suscripción por su cuenta (bug
+      // conocido de WebKit) — OneSignal la marca "Unsubscribed" pero el
+      // permiso del sistema sigue en "permitido", así que el botón mostraba
+      // 🔔 (activado) y tocarlo no hacía nada. Ahora el estado real es el de
+      // la suscripción (optedIn), y si hay permiso pero la suscripción se
+      // cayó, se vuelve a suscribir sola cada vez que se abre la app.
+      const sub = OneSignal.User && OneSignal.User.PushSubscription;
+      try {
+        if (OneSignal.Notifications.permission && sub && !sub.optedIn) await sub.optIn();
+      } catch (e) {}
       const syncNotifBtn = () => {
-        const on = OneSignal.Notifications.permission;
+        const on = !!(OneSignal.Notifications.permission && (!sub || sub.optedIn));
         document.querySelectorAll('.header-notif-btn').forEach(btn => {
           btn.textContent = on ? '🔔' : '🔕';
           btn.title = on ? 'Notificaciones activadas' : 'Activar notificaciones';
@@ -55,6 +66,7 @@
       };
       syncNotifBtn();
       OneSignal.Notifications.addEventListener('permissionChange', syncNotifBtn);
+      try { sub && sub.addEventListener('change', syncNotifBtn); } catch (e) {}
       // BUG REAL encontrado (reportado: tocar una notificación de Citación/11
       // probable en el teléfono deja la PWA en la home en vez de llevar al
       // partido): cuando la pestaña/PWA ya estaba abierta en segundo plano
@@ -79,11 +91,19 @@
     window._togglePush = function () {
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function (OneSignal) {
+        const sub = OneSignal.User && OneSignal.User.PushSubscription;
         if (OneSignal.Notifications.permission) {
+          // Permiso dado pero suscripción caída (iPhone): se reactiva acá.
+          if (sub && !sub.optedIn) {
+            try { await sub.optIn(); } catch (e) {}
+            alert(sub.optedIn ? 'Listo, se reactivaron las notificaciones.' : 'No se pudieron reactivar. Probá borrar la app de la pantalla de inicio y volver a agregarla.');
+            return;
+          }
           alert('Ya tenés las notificaciones activadas para este sitio.');
           return;
         }
         await OneSignal.Notifications.requestPermission();
+        try { if (sub && !sub.optedIn) await sub.optIn(); } catch (e) {}
       });
     };
   </script>
@@ -4387,7 +4407,8 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261201c">
+  <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
 
@@ -10272,47 +10293,7 @@ window._edmSet = function (btn, k) {
   if (grid) grid.dataset.on = k;
 };
 function buildEstadisticasDetalladasTab(matches, idPrefix) {
-  const players = _aggregatePlayerRivalStats(matches);
-
-  function rankTable(title, icon, key, unitLabel) {
-    const rows = [...players].filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]);
-    if (!rows.length) {
-      return `<div class="ed-card mrow-desktop-only"><div class="ed-card-title">${icon} ${title}</div><div class="ed-empty">Sin datos registrados.</div></div>
-        <div class="ed-mobile-section" data-k="${key}"><div class="ed-card-title">${icon} ${title}</div><div class="mrow-empty">📭 Sin datos registrados.</div></div>`;
-    }
-    const PODIO = ['🥇', '🥈', '🥉'];
-    const body = rows.map((p, i) => {
-      const rid = `ed-${idPrefix}-${key}-${i}`;
-      const rivales = Object.entries(p.porRival)
-        .filter(([, v]) => v[key] > 0)
-        .sort((a, b) => b[1][key] - a[1][key])
-        .map(([riv, v]) => `<div class="ed-drill-row"><span><span class="ed-drill-crest">${_crestImgHtml(riv)}</span>${riv}</span><span>${v[key]} ${unitLabel}</span></div>`)
-        .join('');
-      const topClass = i < 3 ? ` ed-top${i + 1}` : '';
-      const rankDisplay = i < 3 ? PODIO[i] : (i + 1);
-      return `
-        <div class="ed-row${topClass}" onclick="edToggle('${rid}')">
-          <span class="ed-rank${i < 3 ? ' ed-medal' : ''}">${rankDisplay}</span>
-          <span class="ed-name">${pl(p.nombre)}</span>
-          <span class="ed-val">${p[key]}</span>
-          <span class="ed-chevron" id="${rid}-chev">▾</span>
-        </div>
-        <div class="ed-drill" id="${rid}" style="display:none">${rivales || '<div class="ed-drill-row">Sin desglose disponible.</div>'}</div>`;
-    }).join('');
-    // ids de mobile prefijados con "ed-m-" (en vez de "ed-") para no
-    // colisionar con los ids de las filas expandibles de desktop — ambas
-    // viven en el DOM al mismo tiempo, solo una se muestra según el ancho.
-    const mobileCards = rows.map((p, i) => _edMobileCard(p, i, key, unitLabel, `ed-m-${idPrefix}-${key}-${i}`)).join('');
-    return `<div class="ed-card mrow-desktop-only"><div class="ed-card-title">${icon} ${title}</div><div class="ed-rows">${body}</div></div>
-      <div class="ed-mobile-section" data-k="${key}"><div class="ed-card-title">${icon} ${title}</div><div class="mrow-cards">${mobileCards}</div></div>`;
-  }
-
-  return `<div class="edm-tabs"><button class="on" onclick="_edmSet(this,'goles')">Goleadores</button><button onclick="_edmSet(this,'asist')">Asistidores</button><button onclick="_edmSet(this,'pj')">Presencias</button></div>
-  <div class="ed-grid" data-on="goles">
-    ${rankTable('Goleadores', '⚽', 'goles', 'goles')}
-    ${rankTable('Asistidores', '🎯', 'asist', 'asist.')}
-    ${rankTable('Presencias', '🎮', 'pj', 'PJ')}
-  </div>`;
+  return `<div class="mrow-desktop-only">${buildEstadisticasDetalladasDesktopV3(matches, idPrefix)}</div>${buildEstadisticasDetalladasMobile(matches, idPrefix)}`;
 }
 window.edToggle = function(id) {
   const el = document.getElementById(id);
@@ -10323,6 +10304,122 @@ window.edToggle = function(id) {
   if (chev) chev.textContent = open ? '▾' : '▴';
 };
 
+// ── Plantel v3 compartido (torneos anteriores y copas) ──
+// Mismo diseño que el plantel del torneo en curso: fichas de líderes (con
+// empates) + tabla con buscador, filtro por posición, orden y "solo con
+// minutos". `items`: filas ya armadas por cada vista ({j,g,a,tr,tit,sup,pj,
+// cit,pga,pos}) o jugadores sueltos. Devuelve { leaders, table }.
+window._plxSt = window._plxSt || {};
+function _plantelV3Parts(items, key) {
+  const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const PG = { ARQ:0, DFI:1, DFC:1, DFD:1, DEF:1, LI:1, LD:1, MI:2, MC:2, MCO:2, MD:2, MCI:2, MCD:2, DC:3, DEL:3, ED:3, EI:3, ATI:3, ATD:3 };
+  const grpOf = p => PG[String(p || '').toUpperCase()] ?? 4;
+  const rows = (items || []).map((it, idx) => {
+    const j = it.j || it;
+    const g = it.g ?? numVal(j.goles), a = it.a ?? numVal(j.asist), tit = it.tit ?? numVal(j.titular), sup = it.sup ?? numVal(j.entro);
+    const pj = it.pj ?? (numVal(j.pj) || (tit + sup));
+    const pos = it.pos ?? (j.pos || '');
+    return { nombre: j.nombre, pos, grp: grpOf(pos), pj, tit, sup, g, a, ga: g + a, cit: it.cit ?? numVal(j.citado), rojas: it.tr ?? numVal(j.rojas),
+      pga: (it.pga ?? numVal(j.promGA)) || (pj > 0 ? (g + a) / pj : 0), idx };
+  }).filter(r => r.nombre);
+  const leaderCard = (icon, label, color, k) => {
+    const max = Math.max(0, ...rows.map(r => r[k]));
+    const tied = max > 0 ? rows.filter(r => r[k] === max) : [];
+    const names = tied.slice(0, 3).map(r => `<span class="plx-ln" onclick="goToPlayer('${r.nombre.replace(/'/g, "\\'")}')">${esc(r.nombre)}</span>`).join('');
+    const extra = tied.length > 3 ? `<span class="plx-more" title="${esc(tied.slice(3).map(r => r.nombre).join(', '))}">+${tied.length - 3} más</span>` : '';
+    return `<div class="plx-leader" style="--c:${color}">
+      <div class="plx-leader-top"><span class="plx-leader-lbl">${icon} ${label}</span>${tied.length > 1 ? `<span class="plx-tie">${tied.length} empatados</span>` : ''}</div>
+      <b class="plx-leader-val">${max}</b>
+      <div class="plx-names">${names || '<span class="plx-ln">—</span>'}${extra}</div>
+    </div>`;
+  };
+  const leaders = `<div class="plx-leaders">
+    ${leaderCard('⚽', 'Máximo goleador', '#ef9f27', 'g')}
+    ${leaderCard('👟', 'Máximo asistidor', '#97c459', 'a')}
+    ${leaderCard('✨', 'Más goles + asistencias', '#af9ec6', 'ga')}
+    ${leaderCard('🏃', 'Más partidos', '#8ef0b6', 'pj')}
+  </div>`;
+  window._plxSt[key] = { rows, pos: 'todas', q: '', soloMin: true, sort: { col: null, dir: 'desc' } };
+  const tid = 'plx-tbl-' + key;
+  const COLS = [['pj', 'PJ'], ['tit', 'Titular'], ['sup', 'Suplente'], ['g', 'Goles'], ['a', 'Asist.'], ['ga', 'G+A'], ['cit', 'Citado'], ['pga', 'Prom. G+A']];
+  const posCount = g => rows.filter(r => String(r.grp) === g).length;
+  const table = `<div class="plx-card">
+    <div class="plx-tools">
+      <label class="plx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Buscar jugador…" oninput="_plxSet('${key}','q', this.value)"></label>
+      <label class="plx-select"><span>Posición</span><select onchange="_plxSet('${key}','pos', this.value)">
+        <option value="todas">Todas (${rows.length})</option><option value="0">Arqueros (${posCount('0')})</option><option value="1">Defensores (${posCount('1')})</option><option value="2">Mediocampistas (${posCount('2')})</option><option value="3">Delanteros (${posCount('3')})</option>
+      </select></label>
+      <label class="plx-select"><span>Ordenar por</span><select onchange="_plxSortSel('${key}', this.value)">
+        <option value="">Posición</option>${COLS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
+      </select></label>
+      <button class="plx-chip on" id="${tid}-min" onclick="_plxSet('${key}','soloMin', !window._plxSt['${key}'].soloMin)">✓ Solo con minutos</button>
+      <span class="plx-cnt" id="${tid}-cnt"></span>
+    </div>
+    <div class="plx-scroll"><table class="plx-table" id="${tid}">
+      <thead><tr><th>Jugador</th>${COLS.map(([k, l]) => `<th class="c" data-k="${k}" onclick="_plxSort('${key}','${k}')">${l}<em></em></th>`).join('')}</tr></thead>
+      <tbody></tbody></table></div>
+  </div>`;
+  setTimeout(() => window._plxRender(key), 0);
+  return { leaders, table };
+}
+window._plxRender = function (key) {
+  const st = window._plxSt[key]; if (!st) return;
+  const tid = 'plx-tbl-' + key;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nq = String(st.q || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  let rows = st.rows.filter(r => (st.pos === 'todas' || String(r.grp) === st.pos) && (!nq || r.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(nq)));
+  const sinMin = rows.filter(r => r.pj === 0);
+  if (st.soloMin) rows = rows.filter(r => r.pj > 0);
+  if (st.sort.col) { const k = st.sort.col, dir = st.sort.dir === 'asc' ? 1 : -1; rows = [...rows].sort((x, y) => (x[k] - y[k]) * dir || y.pj - x.pj); }
+  else rows = [...rows].sort((x, y) => x.grp - y.grp || y.pj - x.pj);
+  const z = v => v > 0 ? v : '<span class="plx-zero">0</span>';
+  const body = rows.map(r => `<tr>
+      <td class="plx-name-td"><span class="plx-pos" style="--pc:${_plantelPosColor(r.pos)}">${esc(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
+      <td class="c">${z(r.pj)}</td><td class="c">${z(r.tit)}</td><td class="c">${z(r.sup)}</td>
+      <td class="c plx-g">${z(r.g)}</td><td class="c plx-a">${z(r.a)}</td><td class="c plx-ga">${z(r.ga)}</td>
+      <td class="c">${z(r.cit)}</td><td class="c">${r.pga > 0 ? r.pga.toFixed(2).replace('.', ',') : '<span class="plx-zero">—</span>'}</td>
+    </tr>`).join('');
+  const note = st.soloMin && sinMin.length
+    ? `<tr class="plx-note"><td colspan="9">Sin minutos este torneo (${sinMin.length}): ${sinMin.map(r => esc(r.nombre)).join(' · ')} <button onclick="_plxSet('${key}','soloMin',false)">Mostrar</button></td></tr>` : '';
+  const tb = document.querySelector('#' + tid + ' tbody');
+  if (tb) tb.innerHTML = (body + note) || `<tr><td colspan="9" class="plx-empty">No hay jugadores con esos filtros.</td></tr>`;
+  document.querySelectorAll('#' + tid + ' th[data-k]').forEach(th => { const on = st.sort.col === th.dataset.k; th.classList.toggle('on', on); th.querySelector('em').textContent = on ? (st.sort.dir === 'desc' ? '▼' : '▲') : ''; });
+  const chip = document.getElementById(tid + '-min'); if (chip) chip.classList.toggle('on', st.soloMin);
+  const cnt = document.getElementById(tid + '-cnt'); if (cnt) cnt.textContent = rows.length + ' jugador' + (rows.length === 1 ? '' : 'es');
+};
+window._plxSet = function (key, k, v) { const st = window._plxSt[key]; if (!st) return; st[k] = v; window._plxRender(key); };
+window._plxSort = function (key, k) { const st = window._plxSt[key]; if (!st) return; st.sort = st.sort.col === k ? { col: k, dir: st.sort.dir === 'desc' ? 'asc' : 'desc' } : { col: k, dir: 'desc' }; window._plxRender(key); };
+window._plxSortSel = function (key, v) { const st = window._plxSt[key]; if (!st) return; st.sort = { col: v || null, dir: 'desc' }; window._plxRender(key); };
+// Estadísticas Detalladas (desktop) con el diseño de las fichas del celular:
+// tres columnas (Goleadores / Asistidores / Presencias), puesto en círculo
+// dorado/plata/bronce (empates comparten puesto), avatar, valor grande con
+// su color y, al tocar, el desglose por rival. Una sola versión para el
+// torneo en curso, los torneos anteriores y las copas.
+function buildEstadisticasDetalladasDesktopV3(matches, idPrefix) {
+  const players = _aggregatePlayerRivalStats(matches);
+  const col = (title, key, unit, cap) => {
+    const rows = [...players].filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]);
+    if (!rows.length) return `<section class="edv-col edv-${key}"><h3>${title}</h3><div class="edv-empty">Sin datos registrados.</div></section>`;
+    let rank = 0, prev = null;
+    const ranked = rows.map((p, i) => { if (p[key] !== prev) { rank = i + 1; prev = p[key]; } return { p, rank }; });
+    const li = r => {
+      const rid = `edv-${idPrefix}-${key}-${normName(r.p.nombre).replace(/[^a-z0-9]/g, '')}`;
+      const riv = Object.entries(r.p.porRival || {}).filter(([, v]) => v[key] > 0).sort((a, b) => b[1][key] - a[1][key])
+        .map(([n, v]) => `<div class="edx-dr"><span class="edx-crest">${_crestImgHtml(n)}</span><span class="edx-rn">${n}</span><b>${v[key]}</b><small>${unit}</small></div>`).join('');
+      return `<div class="edv-row${r.rank <= 3 ? ' r' + r.rank : ''}" onclick="edToggle('${rid}')">
+          <span class="edv-rk">${r.rank}</span>${_playerAvatarHtml(r.p.nombre)}<span class="edv-nm">${pl(r.p.nombre)}</span>
+          <span class="edv-v"><b>${r.p[key]}</b><small>${unit}</small></span><span class="edv-chev" id="${rid}-chev">▾</span></div>
+        <div class="edx-drill edv-drill" id="${rid}" style="display:none">${riv || '<div class="edx-dr">Sin desglose disponible.</div>'}</div>`;
+    };
+    const vis = cap ? ranked.slice(0, cap) : ranked, hid = cap ? ranked.slice(cap) : [];
+    const mid = `edv-${idPrefix}-${key}`;
+    const more = hid.length ? `<div id="${mid}-hidden" style="display:none">${hid.map(li).join('')}</div><button class="edv-more" id="${mid}-more" onclick="_ed2ShowAll('${mid}')">Ver todos (${ranked.length})</button>` : '';
+    return `<section class="edv-col edv-${key}"><h3>${title}<small>${rows.length}</small></h3><div class="edv-list">${vis.map(li).join('')}${more}</div></section>`;
+  };
+  return `<div class="edv-hint">Tocá un jugador para ver contra qué rivales hizo sus goles, asistencias o partidos.</div>
+  <div class="edv-grid">${col('Goleadores', 'goles', 'goles')}${col('Asistidores', 'asist', 'asist.')}${col('Presencias', 'pj', 'PJ', 12)}</div>`;
+}
 // buildEstadisticasDetalladasTabV2 — copia tal cual la pestaña "Estadísticas
 // Detalladas" de envivo_mockup_v2.html (3 columnas .row.cols3, medallas
 // compartidas en empates, Presencias topeada a 10 + "Ver todos"), para uso
@@ -10393,9 +10490,9 @@ function buildEstadisticasDetalladasMobile(matches, idPrefix) {
   }
   return `<div class="edm-tabs"><button class="on" onclick="_edmSet(this,'goles')">Goleadores</button><button onclick="_edmSet(this,'asist')">Asistidores</button><button onclick="_edmSet(this,'pj')">Presencias</button></div>
   <div class="ed-grid" data-on="goles">
-    ${section('Goleadores', '⚽', 'goles', 'goles')}
-    ${section('Asistidores', '🎯', 'asist', 'asist.')}
-    ${section('Presencias', '🎮', 'pj', 'PJ')}
+    ${section('Goleadores', '', 'goles', 'goles')}
+    ${section('Asistidores', '', 'asist', 'asist.')}
+    ${section('Presencias', '', 'pj', 'PJ')}
   </div>`;
 }
 
@@ -10890,11 +10987,12 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
     // Copas: `fecha` es el nombre de la ronda ("Octavos de Final"), no un
     // número de fecha de liga — mostrarlo con ícono de trofeo y sin el
     // prefijo "Fecha" en vez de "📅 Fecha Octavos de Final".
-    fecha !== '—' ? (isRoundName(fecha) ? `<span class="ap-fd-hero-d-ctxpill">🏆 ${fecha}</span>` : `<span class="ap-fd-hero-d-ctxpill">📅 Fecha ${fecha}</span>`) : '',
-    dia !== '—' ? `<span class="ap-fd-hero-d-ctxpill">🗓️ ${dia}</span>` : '',
-    horaVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">⏰ ${horaVal}</span>` : '',
-    lugarVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">📍 ${lugarVal}</span>` : '',
-    categoriaRival ? `<span class="ap-fd-hero-d-ctxpill">🏷️ ${categoriaRival}</span>` : '',
+    // Diseño v3 (igual que el celular): una línea de datos, sin emojis.
+    fecha !== '—' ? (isRoundName(fecha) ? `<span class="ap-fd-hero-d-ctxpill">${fecha}</span>` : `<span class="ap-fd-hero-d-ctxpill">Fecha ${fecha}</span>`) : '',
+    dia !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${dia}</span>` : '',
+    horaVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${horaVal}</span>` : '',
+    lugarVal !== '—' ? `<span class="ap-fd-hero-d-ctxpill">${lugarVal}</span>` : '',
+    categoriaRival ? `<span class="ap-fd-hero-d-ctxpill">${categoriaRival}</span>` : '',
   ].filter(Boolean).join('');
   const heroDesktop = `
     <div class="ap-fd-hero-d">
@@ -10907,11 +11005,11 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
           ${leftPosVal !== '—' && !isRoundName(leftPosVal) ? `<div class="ap-fd-mobile-pos">POS: ${leftPosVal}°</div>` : ''}
         </div>
         <div class="ap-fd-hero-d-center">
-          <div class="ap-fd-hero-d-score" style="${played ? `color:${resColor}` : ''}">${played
+          <div class="ap-fd-hero-d-score${played ? ' is-played' : ''}" style="${played ? `color:${resColor};--rc:${resColor}` : ''}">${played
             ? `${resultado}${penales ? `<span class="ap-fd-hero-d-pen">(pen. ${penales})</span>` : ''}`
             : (estadoVivoActivo
-                ? `<span class="ap-fd-hero-d-pending" style="color:${vivoMarcadorMatch ? vivoColor : '#ef4444'}">${vivoMarcadorTxt || '🔴 En vivo'}</span>`
-                : `<span class="ap-fd-hero-d-pending">⏳ Pendiente</span>`)}</div>
+                ? `<span class="ap-fd-hero-d-pending" style="color:${vivoMarcadorMatch ? vivoColor : '#ef4444'}">${vivoMarcadorTxt || '● En vivo'}</span>`
+                : `<span class="ap-fd-hero-d-pending">Pendiente</span>`)}</div>
           ${played && parcialesVal !== '—' ? `<div class="ap-fd-hero-d-parcial">Parcial: ${parcialesVal}</div>` : ''}
         </div>
         <div class="ap-fd-hero-d-team">
@@ -11513,7 +11611,8 @@ function renderRecopa() {
       tbl.querySelectorAll('.ap-sort-arrow').forEach(el=>{el.textContent=el.dataset.col===col?(asc?'↑':'↓'):'';});
       tbl.querySelectorAll('th[data-col]').forEach(el=>{el.classList.toggle('ap-sort-active',el.dataset.col===col);});
     };
-    return `${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table" id="${tid}">${thead}<tbody>${renderRows(defSorted)}</tbody></table></div>`;
+    const _v3 = _plantelV3Parts(defSorted, tid);
+    return `<div class="mrow-desktop-only">${_v3.leaders}${_v3.table}</div><div class="plx-m-only">${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table" id="${tid}">${thead}<tbody>${renderRows(defSorted)}</tbody></table></div></div>`;
   }
 
   // ── Tab 2: Fase de Eliminación (bracket) ───────────────────────────────
@@ -11821,7 +11920,8 @@ function renderCopaHistorico(matches, name, jugadoresOverride) {
       <th style="text-align:left">Jugador</th><th>🎽 PJ</th><th>👕 TIT</th><th>🔄 SUP</th>
       <th>⚽ GOL</th><th>👟 AST</th><th>🔥 G+A</th><th>🟥 TR</th><th>📋 CIT</th>
     </tr></thead>`;
-    return `${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table">${thead}<tbody>${rows}</tbody></table></div>`;
+    const _v3 = _plantelV3Parts(jugs, 'copa');
+    return `<div class="mrow-desktop-only">${_v3.leaders}${_v3.table}</div><div class="plx-m-only">${kpisHtml}<div class="ap-plantel-table-wrap"><table class="ap-plantel-table">${thead}<tbody>${rows}</tbody></table></div></div>`;
   }
 
   const faseBtns = sorted.map((m, i) => {
@@ -12589,8 +12689,9 @@ function buildCentroDatosHtmlV2(matches, opts) {
   const golesPorPartido = (n, pj) => pj > 0 ? `${(n / pj).toFixed(2).replace('.', ',')} por partido` : '—';
   const pctDePartidos = (n, pj) => pj > 0 ? `${Math.round((n / pj) * 100)}% de los partidos` : '—';
 
+  const _exSet = new Set((opts.excludeStatsFechas || []).map(String));
   function statsFor(mode) {
-    const s = _cdSummaryStats(byMode[mode]);
+    const s = _cdSummaryStats(_exSet.size ? byMode[mode].filter(m => !_exSet.has(String(m.fecha))) : byMode[mode]);
     const ef = s.pj > 0 ? Math.round((s.pts / (s.pj * 3)) * 100) : 0;
     return { ...s, ef };
   }
@@ -12672,9 +12773,12 @@ function buildCentroDatosHtmlV2(matches, opts) {
       const isNext = nextFecha && String(m.fecha) === nextFecha;
       const res = jugado ? (csb > riv ? 'w' : csb === riv ? 'd' : 'l') : (isNext ? 'next' : 'pend');
       const ck = _cdCondKey(m.local);
-      const cond = ck === 'local' ? '<span class="cdx-cond l">🏠 Local</span>' : ck === 'visitante' ? '<span class="cdx-cond v">✈️ Visitante</span>' : '<span class="cdx-cond">Neutral</span>';
+      const cond = ck === 'local' ? '<span class="cdx-cond l">Local</span>' : ck === 'visitante' ? '<span class="cdx-cond v">Visitante</span>' : (m.local ? '<span class="cdx-cond">Neutral</span>' : '<span class="cdx-dim">—</span>');
+      const isCopaRow = opts.isCopa || !/^\d+$/.test(String(m.fecha ?? '').trim());
+      const canClick = !isNext && opts.clickable !== false && !isCopaRow;
+      const fLbl = String(_cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels)).replace(/^fecha\s*/i, 'F');
       let resHtml;
-      if (jugado) resHtml = `<span class="cdx-res ${res}"><i>${res === 'w' ? 'G' : res === 'd' ? 'E' : 'P'}</i>${_esc(m.resultado || (csb + '-' + riv))}</span>`;
+      if (jugado) resHtml = `<span class="cdx-res ${res}">${_esc(m.resultado || (csb + '-' + riv))}</span>`;
       else if (m.resultado && !/^[-—]*$/.test(String(m.resultado).trim())) resHtml = `<span class="cdx-res pend">${_esc(m.resultado)}</span>`;
       else if (isNext) resHtml = `<span class="cdx-res next">⏱ ${nextDt ? _cdCountdownLabel(nextDt) : 'Próximo'}</span>`;
       else resHtml = `<span class="cdx-res pend">Pendiente</span>`;
@@ -12683,8 +12787,8 @@ function buildCentroDatosHtmlV2(matches, opts) {
       const cron = obs
         ? `<span class="cdx-cron" title="${_esc(obs)}">${_esc(obs.length > 42 ? obs.slice(0, 42) + '…' : obs)}</span>${obs.length > 42 ? ` <span class="cdx-more" onclick="event.stopPropagation();_cdv2ShowObs(this,'${obs.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ').replace(/"/g, '&quot;')}')">más</span>` : ''}`
         : '<span class="cdx-dim">—</span>';
-      return `<tr class="cdx-row cdx-${res}${isNext ? '' : ' cd-row-clickable'}" ${isNext ? '' : `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"`}>
-        <td class="cdx-f">F${_esc(m.fecha)}</td>
+      return `<tr class="cdx-row cdx-${res}${canClick ? ' cd-row-clickable' : ''}" ${canClick ? `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"` : ''}>
+        <td class="cdx-f">${fLbl}</td>
         <td>${cond}</td>
         <td><span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span></td>
         <td>${resHtml}</td>
@@ -12711,10 +12815,10 @@ function buildCentroDatosHtmlV2(matches, opts) {
       <div class="cdx-sum-top">
         <div class="cdx-seg" id="${instanceId}-seg">
           <button class="on" onclick="_cdv2Set('${instanceId}','t',this)">Total</button>
-          <button onclick="_cdv2Set('${instanceId}','l',this)">🏠 Local</button>
-          <button onclick="_cdv2Set('${instanceId}','v',this)">✈️ Visitante</button>
+          <button onclick="_cdv2Set('${instanceId}','l',this)">Local</button>
+          <button onclick="_cdv2Set('${instanceId}','v',this)">Visitante</button>
         </div>
-        <span class="cdx-pos">${medal} <b>${posActual || '—'}</b> en la tabla</span>
+        ${posActual ? `<span class="cdx-pos"><b>${posActual}</b> en la tabla</span>` : ''}
       </div>
       <div class="cdx-kpis">
         <div class="cdx-kpi"><span>Puntos</span><b class="gold" id="${instanceId}-pts">${T.pts}</b><small><i id="${instanceId}-pj">${T.pj}</i> PJ</small></div>
@@ -12727,12 +12831,12 @@ function buildCentroDatosHtmlV2(matches, opts) {
       </div>
     </div>
     <div class="cdx-table-card">
-      <div class="cdx-table-h"><span>Partido a partido</span><small>Tocá un partido para ver la ficha en Fecha a Fecha</small></div>
+      <div class="cdx-table-h"><span>Partido a partido</span>${opts.clickable === false ? '' : '<small>Tocá un partido para ver la ficha en Fecha a Fecha</small>'}</div>
       <div class="cdx-table-scroll"><table class="cdx-table" id="${instanceId}-tbl">${headRow}<tbody>${T.rows}</tbody></table></div>
     </div>
-  </div>
+  </div>${opts._desktopOnly ? '' : `
   ${_cdMobileSelectorHtml(asc, localList, visitList, opts.excludeStatsFechas, opts.tablaPos, opts.apertura)}
-  ${_cdMobileCardsHtml(asc, opts)}`;
+  ${_cdMobileCardsHtml(asc, opts)}`}`;
 }
 window._cdv2Data = window._cdv2Data || {};
 window._cdv2ShowObs = function(el, text) {
@@ -12837,21 +12941,10 @@ function buildCentroDatosHtml(matches, opts) {
       <td class="cd-td-obs">${rachaChip}${obsHtml}</td>
     </tr>`;
   }).join('');
+  // Desktop: el mismo Centro de Datos v3 que el torneo en curso (mismos
+  // números, selector Total/Local/Visitante y tabla partido a partido).
   return `<div id="${instanceId}">
-  ${summaryHtml}
-  <div class="cd-wrap">
-    <table class="cd-table">
-      <thead><tr>
-        <th>Fecha N° / Tipo</th>
-        <th>Rival &amp; Condición</th>
-        <th>Resultado</th>
-        <th>Parciales</th>
-        <th>Posición / Instancia</th>
-        <th>Observaciones &amp; Crónica</th>
-      </tr></thead>
-      <tbody>${trs}</tbody>
-    </table>
-  </div>
+  ${buildCentroDatosHtmlV2(matches, { ...opts, _desktopOnly: true, instanceKey: (opts.instanceKey || opts.tabFn || 'default') + '-' + (opts.fechaFn || 'h') })}
   ${_cdMobileSelectorHtml(rows, localList, visitList, opts.excludeStatsFechas, opts.tablaPos, opts.apertura)}
   ${_cdMobileCardsHtml(rows, opts)}
   </div>`;
@@ -13197,28 +13290,7 @@ function renderTorneoApertura() {
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="card">
-      <div class="hd">
-        <h3>📊 Tabla de posiciones</h3>
-        <a href="${aifaUrl}" target="_blank" rel="noopener" class="pill p-bl" style="text-decoration:none" title="Datos tomados de la web oficial de AIFA">Fuente: AIFA ↗</a>
-      </div>
-      <div style="overflow-x:auto">
-        <table>
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="min-width:90px">Clasificación</th>
-            <th class="c">PTS</th><th class="c">PJ</th><th class="c">PG</th><th class="c">PE</th><th class="c">PP</th>
-            <th class="c">GF</th><th class="c">GC</th><th class="c">DF</th>
-          </tr></thead>
-          <tbody id="aifa-tabla-body">${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="legend">
-        ${copaLegendItems.map(l => `<span><i style="background:${l.color}"></i>${l.label}</span>`).join('')}
-      </div>
-      ${(isA && !fromAntiguos) ? _SANCION_UBA_NOTA_HTML : ''}
-    </div>` : `<div class="card"><h3 class="lab">📊 Tabla de posiciones</h3><div style="color:#7f9e8e;font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones', aifaUrl: aifaUrl, extra: (isA && !fromAntiguos) ? _SANCION_UBA_NOTA_HTML : '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── En Vivo v2, pestaña 4 "Fecha a Fecha" — pastillas copiadas tal cual
   // del mockup (.fp .p): jugadas verde, pendientes ámbar, próxima azul con
@@ -13272,7 +13344,7 @@ function renderTorneoApertura() {
     </div>
 
     <div class="ap-tab-panel" id="ap-tab-detalladas">
-      <div class="mrow-desktop-only">${buildEstadisticasDetalladasTabV2(ligaDetailMatches, 'ap')}</div>
+      <div class="mrow-desktop-only">${buildEstadisticasDetalladasDesktopV3(ligaDetailMatches, 'ap')}</div>
       ${buildEstadisticasDetalladasMobile(ligaDetailMatches, 'ap')}
     </div>`;
 
@@ -13466,7 +13538,8 @@ function renderTorneoApertura2025A() {
       });
     };
 
-    return `${kpisHtml}${tableHtml}${_plantelMobileCardsHtml(defaultSorted)}`;
+    const _v3 = _plantelV3Parts(defaultSorted, tableId);
+    return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
@@ -13511,24 +13584,7 @@ function renderTorneoApertura2025A() {
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="ap-standings-card">
-      <div class="ap-card-title">📊 Tabla de Posiciones Final</div>
-      <div style="overflow-x:auto">
-        <table class="ap-table">
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th>
-            <th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="ap-copa-legend">
-        ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-      </div>
-    </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div><div style="color:var(--gris-texto);font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones final', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -13746,7 +13802,8 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
       });
     };
 
-    return `${kpisHtml}${tableHtml}${_plantelMobileCardsHtml(defaultSorted)}`;
+    const _v3 = _plantelV3Parts(defaultSorted, tableId);
+    return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
   }
 
   // ── Tab 2: Tabla Completa ───────────────────────────────────────────────
@@ -13791,24 +13848,7 @@ function renderTorneoHistoricoGeneric(d, name, fechaLabels, excludeStatsFechas) 
     }).join('');
   }
 
-  const tablaHtml = tabla.length ? `
-    <div class="ap-standings-card">
-      <div class="ap-card-title">📊 Tabla de Posiciones Final</div>
-      <div style="overflow-x:auto">
-        <table class="ap-table">
-          <thead><tr>
-            <th>#</th><th>Equipo</th>
-            <th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th>
-            <th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table>
-      </div>
-      <div class="ap-copa-legend">
-        ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-      </div>
-    </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div><div style="color:var(--gris-texto);font-size:0.82rem">Cargando…</div></div>`;
+  const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones final', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: 'Cargando…' });
 
   // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────────
   const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -14716,8 +14756,8 @@ function renderTorneoApt2024DB() {
           el.classList.toggle('ap-sort-active', el.dataset.col === col);
         });
       };
-      return `${kpisHtml}<div class="ap-plantel-table-wrap mrow-desktop-only">
-        <table class="ap-plantel-table" id="${tableId}">${thead}<tbody>${renderRows(defaultSorted)}</tbody></table></div>${_plantelMobileCardsHtml(defaultSorted)}`;
+      const _v3 = _plantelV3Parts(defaultSorted, tableId);
+      return `${_v3.leaders}<div class="mrow-desktop-only">${_v3.table}</div>${_plantelMobileCardsHtml(defaultSorted)}`;
     }
 
     // ── Tab 2: Tabla ────────────────────────────────────────────────────
@@ -14759,20 +14799,7 @@ function renderTorneoApt2024DB() {
         </tr>`;
       }).join('');
     }
-    const tablaHtml = tabla.length ? `
-      <div class="ap-standings-card">
-        <div class="ap-card-title">📊 Tabla de Posiciones — Apertura AIFA D 2024</div>
-        <div style="overflow-x:auto"><table class="ap-table">
-          <thead><tr><th>#</th><th>Equipo</th><th style="text-align:left;min-width:90px">Clasificación</th>
-            <th>PTS</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DF</th>
-          </tr></thead>
-          <tbody>${renderTablaRows(tabla)}</tbody>
-        </table></div>
-        <div class="ap-copa-legend">
-          ${copaLegendItems.map(l => `<span class="ap-legend-item"><span class="ap-legend-dot" style="background:${l.color}"></span>${l.label}</span>`).join('')}
-        </div>
-      </div>` : `<div class="ap-standings-card"><div class="ap-card-title">📊 Tabla de Posiciones</div>
-        <div style="color:var(--gris-texto);font-size:0.82rem">${_bApt2024dLoaded ? 'Sin datos disponibles.' : 'Cargando…'}</div></div>`;
+    const tablaHtml = tabla.length ? _tablaPosV3Html(tabla, { title: 'Tabla de posiciones · Apertura AIFA D 2024', aifaUrl: '', extra: '' }) : _tablaPosV3Html([], { title: 'Tabla de posiciones', empty: (_bApt2024dLoaded ? 'Sin datos disponibles.' : 'Cargando…') });
 
     // ── Tab 3: Fecha a Fecha ────────────────────────────────────────────
     const allFechas = partidos.map(m => ({ n: parseInt(m.fecha), played: m.resultado !== null, rival: m.rival })).sort((a,b) => a.n - b.n);
@@ -19670,7 +19697,23 @@ function _grafSource(isB) {
       }];
     }
   }
-  return source;
+  // Vallas invictas de los torneos 2026 (en curso o recién terminados): la
+  // fila de la tabla no las trae (vi: null), así que se cuentan de los
+  // partidos jugados — misma regla que el resto del sitio (el rival no hizo gol).
+  const _pv = { 'Apertura AIFA A|2026': () => DATA_A_APERTURA2026.partidos, 'Clausura AIFA A|2026': () => DATA_A.partidos,
+    'Apertura AIFA B|2026': () => DATA_B_APERTURA2026.partidos, 'Clausura AIFA B|2026': () => DATA_B.partidos };
+  return source.map(t => {
+    if (t.vi != null) return t;
+    const f = _pv[`${t.competencia}|${t.anio}`];
+    const vi = f ? _viFromPartidos(f()) : null;
+    return vi == null ? t : { ...t, vi };
+  });
+}
+function _viFromPartidos(list) {
+  if (!Array.isArray(list)) return null;
+  const jugados = list.filter(m => m && m.gf != null && m.gc != null && m.gf !== '' && m.gc !== '');
+  if (!jugados.length) return null;
+  return jugados.filter(m => _csbGoles(m).riv === 0).length;
 }
 window._grafSource = _grafSource;
 
@@ -19815,7 +19858,7 @@ function renderGraficos() {
       </div>
       ${view === 'temp'
         ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>
-           ${_anualesTablaAnualReady(String(selectedYear), currentData === DATA_B) ? _taxTablaAnualCard(String(selectedYear), currentData === DATA_B) : ''}`
+           ${_taxTablaAnualSlot(String(selectedYear), currentData === DATA_B)}`
         : tabla}
       </div>
     </div>`;
@@ -24073,6 +24116,20 @@ function _jxyTableHtml(players, sortCol, asc, query, sortFn) {
     <tbody>${trs || `<tr><td colspan="7" class="jx-empty">Sin resultados</td></tr>`}</tbody></table>`;
 }
 
+// Tabla de posiciones de un torneo (desktop), con el mismo diseño que la
+// tabla anual y las tarjetas del celular: escudos, chips de copas, goles
+// juntos, diferencia en color y la fila de Santa Bárbara resaltada.
+function _tablaPosV3Html(tabla, o) {
+  o = o || {};
+  if (!tabla || !tabla.length) return `<div class="v3-card tpx"><div class="tpx-h"><h3>${o.title || 'Tabla de posiciones'}</h3></div><div class="tpx-empty">${o.empty || 'Cargando…'}</div></div>`;
+  const rows = tabla.map(t => ({ ...t, df: t.df ?? ((Number(t.gf) || 0) - (Number(t.gc) || 0)) }));
+  return `<div class="v3-card tpx">
+    <div class="tpx-h"><h3>${o.title || 'Tabla de posiciones'}</h3>${o.aifaUrl ? `<a href="${o.aifaUrl}" target="_blank" rel="noopener" class="tpx-src" title="Datos tomados de la web oficial de AIFA">Fuente: AIFA ↗</a>` : ''}</div>
+    ${_jxtTablaHtml(rows, {})}
+    ${_jxtLegend(true)}
+    ${o.extra || ''}
+  </div>`;
+}
 // ── TABLA ANUAL v3 ──
 function _jxtTablaHtml(rows, opts) {
   // rows: [{equipo,csb,pos,pts,pj,pg,pe,pp,gf,gc,df, ap?:{pos,pts,copas}, cl?:{pos,pts,copas}, copas?}]
@@ -24104,7 +24161,7 @@ function _jxtTablaHtml(rows, opts) {
       <td class="m-x">${t.pj}</td>
       <td class="w m-x">${t.pg}</td><td class="d m-x">${t.pe}</td><td class="l m-x">${t.pp}</td>
       <td class="m-x">${t.gf}:${t.gc}</td>
-      <td class="${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df > 0 ? '+' : ''}${df}</td>
+      <td class="jxt-df ${df > 0 ? 'dpos' : df < 0 ? 'dneg' : ''}">${df > 0 ? '+' : ''}${df}</td>
       <td class="jxt-copas m-x">${copas.length ? copas.map(c => `<span class="jxt-cp ${c.cls}" title="${_jxEsc(c.full)}">${c.tag ? `<i>${c.tag}</i>` : ''}${_jxEsc(c.lbl)}</span>`).join('') : '<span class="jxt-dash">—</span>'}</td>
     </tr>`;
   }).join('');
@@ -24123,9 +24180,9 @@ function _jxtCopas(copa, tag) {
     return { cls, lbl, tag, full: (tag === 'Ap' ? 'Apertura: ' : tag === 'Cl' ? 'Clausura: ' : '') + c.trim() };
   });
 }
-function _jxtLegend() {
+function _jxtLegend(single) {
   return `<div class="jxt-legend"><span class="jxt-legend-h">Copas:</span>${[['cp-campeon', 'Campeón'], ['cp-super', 'Supercopa'], ['cp-recopa', 'Recopa'], ['cp-honor', 'Copa de Honor'], ['cp-promo', 'Promoción'], ['cp-desc', 'Descenso']]
-    .map(([c, l]) => `<span class="jxt-lg"><i class="jxt-dot ${c}"></i>${l}</span>`).join('')}<span class="jxt-legend-n">Ap = ganada en el Apertura · Cl = en el Clausura</span></div>`;
+    .map(([c, l]) => `<span class="jxt-lg"><i class="jxt-dot ${c}"></i>${l}</span>`).join('')}${single ? '' : '<span class="jxt-legend-n">Ap = ganada en el Apertura · Cl = en el Clausura</span>'}</div>`;
 }
 // Ficha plegable de la tabla anual en Todos los torneos: cerrada muestra
 // solo el resumen (puesto de Santa Bárbara en el año); se abre al tocarla.
@@ -24151,6 +24208,34 @@ function _taxTablaAnualCard(year, isB) {
     </button>
     <div class="tax-tabla">${_jxtTablaAnualView(year, isB, true)}</div>
   </div>`;
+}
+// Lugar de la tabla anual en Todos los torneos para CUALQUIER año que tenga
+// Apertura + Clausura con tabla (no solo el actual): si los torneos de ese
+// año todavía no se bajaron de la planilla, muestra un "cargando" y los pide;
+// cuando llegan, reemplaza el lugar por la ficha.
+function _taxTablaAnualSlot(year, isB) {
+  if (!_anualesCombinadaSrc(year, isB)) return '';
+  if (_anualesTablaAnualReady(year, isB)) return _taxTablaAnualCard(year, isB);
+  const k = (isB ? 'b' : 'a') + year;
+  _taxEnsureTablaAnual(year, isB).then(() => {
+    const el = document.querySelector(`[data-tax-ta-slot="${k}"]`);
+    if (!el) return;
+    el.outerHTML = _anualesTablaAnualReady(year, isB) ? _taxTablaAnualCard(year, isB) : '';
+  });
+  return `<div class="tax-ta tax-ta-loading" data-tax-ta-slot="${k}"><div class="tax-ta-card"><span class="tax-ta-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg></span><span class="tax-ta-txt"><b>Tabla anual ${year}</b><small>Cargando…</small></span></div></div>`;
+}
+function _taxEnsureTablaAnual(year, isB) {
+  const src = _anualesCombinadaSrc(year, isB);
+  if (!src) return Promise.resolve();
+  const jobs = [];
+  for (const side of [src.ap, src.cl]) {
+    if (side.generic && HISTORICO_GENERIC[side.generic] && !_historicoGenericLoaded[side.generic]) {
+      jobs.push(_loadHistoricoGeneric(side.generic, side.obj, HISTORICO_GENERIC[side.generic]));
+    } else if (side.loader === '_loadBApt2024d' && !_bApt2024dLoaded) {
+      jobs.push(_loadBApt2024d());
+    }
+  }
+  return Promise.all(jobs).catch(() => {});
 }
 function _jxtTablaAnualView(year, isB, compact) {
   const src = _anualesCombinadaSrc(year, isB);
@@ -24347,7 +24432,8 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261203b" defer></script>
+<script src="/redesign/csb-v3.js?v=20261203c" defer></script>
+<script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=2">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>

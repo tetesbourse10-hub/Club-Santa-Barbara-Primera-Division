@@ -676,6 +676,7 @@ async function checkElNido(store) {
   // — usado por checkTorneo para "Debut" (ver pjCareraPrevios ahí), mismo
   // patrón que ya usa `goles` para "Primer gol".
   const nextPJ = {};
+  const nidoEntradas = [], nidoSubidas = [];
 
   for (const scope of EL_NIDO_SCOPES) {
     const list = rankings[scope.key] || [];
@@ -696,22 +697,33 @@ async function checkElNido(store) {
       for (let i = 0; i < top10.length; i++) {
         const nombre = top10[i];
         if (!prevIdx.has(nombre)) {
-          await sendPush(
-            '🔝 Entró al Top 10 de El Nido',
-            `${nombre} entró al Top 10 de ${cat.label} — ${scope.label}`,
-            `${SITE_URL}/#nido`
-          );
+          nidoEntradas.push(`${nombre} (${cat.label} — ${scope.label})`);
         } else if (prevIdx.get(nombre) > i) {
-          // Índice menor = mejor puesto (0 = 1°) — solo avisa si de verdad
+          // Índice menor = mejor puesto (0 = 1°) — solo cuenta si de verdad
           // mejoró, no si bajó o se mantuvo igual.
-          await sendPush(
-            '📈 Subió en el Top 10',
-            `${nombre} subió al ${i + 1}° puesto de ${cat.label} — ${scope.label} (antes ${prevIdx.get(nombre) + 1}°)`,
-            `${SITE_URL}/#nido`
-          );
+          nidoSubidas.push(`${nombre} al ${i + 1}° en ${cat.label} — ${scope.label} (antes ${prevIdx.get(nombre) + 1}°)`);
         }
       }
     }
+  }
+
+  // Un solo aviso por corrida (antes salía uno por jugador y por categoría:
+  // 7 pushes en el mismo segundo un viernes — puro ruido, y en el celular
+  // eso empuja a silenciar o a que el sistema dé de baja la suscripción).
+  const _resumen = (arr, n) => arr.length <= n ? arr.join(' · ') : `${arr.slice(0, n).join(' · ')} y ${arr.length - n} más`;
+  if (nidoEntradas.length) {
+    await sendPush(
+      nidoEntradas.length === 1 ? '🔝 Entró al Top 10 de El Nido' : `🔝 ${nidoEntradas.length} jugadores entraron al Top 10 de El Nido`,
+      _resumen(nidoEntradas, 3),
+      `${SITE_URL}/#nido`
+    );
+  }
+  if (nidoSubidas.length) {
+    await sendPush(
+      nidoSubidas.length === 1 ? '📈 Subió en el Top 10' : `📈 ${nidoSubidas.length} subidas en el Top 10 de El Nido`,
+      _resumen(nidoSubidas, 3),
+      `${SITE_URL}/#nido`
+    );
   }
 
   for (const p of rankings.general) {
