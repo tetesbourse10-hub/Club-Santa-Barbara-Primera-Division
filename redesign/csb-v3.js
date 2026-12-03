@@ -676,7 +676,7 @@
   }
 
   // ════════════════ CARA A CARA ════════════════
-  const h2h = { mode: 'pp', l: null, r: null, lp: 'all', rp: 'all', self: null, sl: '', sr: '', tl: '', tr: '' };
+  const h2h = { mode: 'pp', l: null, r: null, lp: 'all', rp: 'all', self: null, sl: '', sr: '', tl: '', tr: '', ppOpen: null };
   const matchCache = {};
   function playerMatches(nombre) {
     const k = norm(nombre);
@@ -695,25 +695,72 @@
     const ts = new Set(list.map(m => `${m.torneo}`));
     return clubTitles().filter(t => [...ts].some(tn => norm(tn).includes(norm(String(t.nombre).replace(/^Campe[oó]n\s+/i, ''))) && String(tn).includes(String(t.anio)))).length;
   }
+  // ── Período de un jugador ──
+  // 'all' | 'cat:A' | 'cat:B' | 'm:{"y":[...],"t":[...]}' (varias temporadas
+  // y/o torneos a la vez). Los formatos viejos 'y:2025' / 't:Nombre' siguen
+  // funcionando (se leen como una selección de un solo elemento).
   function periodOptions(list) {
     const years = [...new Set(list.map(m => String(m.anio)).filter(Boolean))].sort((a, b) => b - a);
     const torneos = [];
     list.forEach(m => { if (m.torneo && !torneos.includes(m.torneo)) torneos.push(m.torneo); });
-    return { years, torneos };
+    const cats = ['A', 'B'].filter(c => list.some(m => catOf(m) === c));
+    return { years, torneos, cats };
   }
-  function periodLabel(p) { return p === 'all' ? 'Toda la carrera' : p.startsWith('y:') ? 'Temporada ' + p.slice(2) : p.slice(2); }
+  function catOf(m) { const c = String(m.categoria || ''); return /primera\s*b/i.test(c) ? 'B' : /primera\s*a/i.test(c) ? 'A' : (m.equipo && /^b/.test(m.equipo) ? 'B' : 'A'); }
+  function parsePeriod(p) {
+    p = p || 'all';
+    if (p === 'all') return { kind: 'all' };
+    if (p.startsWith('cat:')) return { kind: 'cat', cat: p.slice(4) };
+    if (p.startsWith('y:')) return { kind: 'm', y: [p.slice(2)], t: [] };
+    if (p.startsWith('t:')) return { kind: 'm', y: [], t: [p.slice(2)] };
+    if (p.startsWith('m:')) { const o = safe(() => JSON.parse(p.slice(2))) || {}; return { kind: 'm', y: o.y || [], t: o.t || [] }; }
+    return { kind: 'all' };
+  }
+  function periodFilter(all, p) {
+    const P = parsePeriod(p);
+    if (P.kind === 'all') return all;
+    if (P.kind === 'cat') return all.filter(m => catOf(m) === P.cat);
+    if (!P.y.length && !P.t.length) return all;
+    return all.filter(m => P.y.includes(String(m.anio)) || P.t.includes(m.torneo));
+  }
+  function periodLabel(p) {
+    const P = parsePeriod(p);
+    if (P.kind === 'all') return 'Toda la carrera';
+    if (P.kind === 'cat') return 'Carrera en Primera ' + P.cat;
+    const ys = [...P.y].sort(), parts = [];
+    if (ys.length === 1) parts.push('Temporada ' + ys[0]); else if (ys.length) parts.push('Temporadas ' + ys.join(', '));
+    if (P.t.length === 1) parts.push(P.t[0]); else if (P.t.length) parts.push(P.t.length + ' torneos');
+    return parts.join(' + ') || 'Toda la carrera';
+  }
+  // Toggle de una temporada/torneo dentro de una selección múltiple
+  function periodToggle(p, kind, val) {
+    const P = parsePeriod(p);
+    const o = P.kind === 'm' ? { y: [...P.y], t: [...P.t] } : { y: [], t: [] };
+    const arr = o[kind], i = arr.indexOf(val);
+    if (i >= 0) arr.splice(i, 1); else arr.push(val);
+    return (o.y.length || o.t.length) ? 'm:' + JSON.stringify(o) : 'all';
+  }
   function periodSelect(side, list, val) {
     const o = periodOptions(list || []);
-    return `<select class="v3-h2h-period" data-period="${side}">
-      <option value="all"${val === 'all' ? ' selected' : ''}>Toda la carrera</option>
-      ${o.years.length ? `<optgroup label="Temporadas">${o.years.map(y => `<option value="y:${y}"${val === 'y:' + y ? ' selected' : ''}>Temporada ${y}</option>`).join('')}</optgroup>` : ''}
-      ${o.torneos.length ? `<optgroup label="Torneos">${o.torneos.map(t => `<option value="t:${esc(t)}"${val === 't:' + t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>` : ''}
-    </select>`;
+    const P = parsePeriod(val);
+    const open = h2h.ppOpen === side;
+    const radio = (v, lbl, on) => `<button type="button" class="v3-pp-opt${on ? ' on' : ''}" data-pp-set="${esc(v)}"><i class="rd"></i>${esc(lbl)}</button>`;
+    const check = (kind, v, lbl, on) => `<button type="button" class="v3-pp-opt${on ? ' on' : ''}" data-pp-tog="${kind}" data-pp-v="${esc(v)}"><i class="ck"></i>${esc(lbl)}</button>`;
+    return `<div class="v3-pp${open ? ' open' : ''}" data-pp="${side}">
+      <button type="button" class="v3-h2h-period v3-pp-btn" data-pp-toggle><span>${esc(periodLabel(val))}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      ${open ? `<div class="v3-pp-menu">
+        ${radio('all', 'Toda la carrera', P.kind === 'all')}
+        ${o.cats.length > 1 ? o.cats.map(c => radio('cat:' + c, 'Carrera en Primera ' + c, P.kind === 'cat' && P.cat === c)).join('') : ''}
+        ${o.years.length ? `<div class="v3-pp-grp">Temporadas <small>podés marcar varias</small></div>${o.years.map(y => check('y', y, 'Temporada ' + y, P.kind === 'm' && P.y.includes(y))).join('')}` : ''}
+        ${o.torneos.length ? `<div class="v3-pp-grp">Torneos <small>podés marcar varios</small></div>${o.torneos.map(t => check('t', t, t, P.kind === 'm' && P.t.includes(t))).join('')}` : ''}
+        <button type="button" class="v3-pp-ok" data-pp-toggle>Listo</button>
+      </div>` : ''}
+    </div>`;
   }
   // Estadísticas de un jugador en un período
   function playerStats(p, period) {
     const all = cachedMatches(p.nombre) || [];
-    const list = period === 'all' ? all : period.startsWith('y:') ? all.filter(m => String(m.anio) === period.slice(2)) : all.filter(m => m.torneo === period.slice(2));
+    const list = periodFilter(all, period);
     const rec = { w: 0, d: 0, l: 0 };
     list.forEach(m => { const r = resOf(m); if (r) rec[r]++; });
     const n = rec.w + rec.d + rec.l;
@@ -819,6 +866,18 @@
     document.body.appendChild(el);
     el.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) { closeH2H(); return; }
+      // Selector de período (varias temporadas / carrera A o B)
+      const ppRoot = e.target.closest('[data-pp]');
+      if (ppRoot) {
+        const side = ppRoot.dataset.pp, key = { l: 'lp', r: 'rp', sl: 'sl', sr: 'sr' }[side];
+        if (e.target.closest('[data-pp-toggle]')) { h2h.ppOpen = h2h.ppOpen === side ? null : side; renderPickers(); return; }
+        const st = e.target.closest('[data-pp-set]');
+        if (st) { h2h[key] = st.dataset.ppSet; h2h.ppOpen = null; renderPickers(); renderH2H(); return; }
+        const tg = e.target.closest('[data-pp-tog]');
+        if (tg) { h2h[key] = periodToggle(h2h[key], tg.dataset.ppTog, tg.dataset.ppV); renderPickers(); renderH2H(); return; }
+        return;
+      }
+      if (h2h.ppOpen) { h2h.ppOpen = null; renderPickers(); }
       const md = e.target.closest('[data-mode]');
       if (md) { setMode(md.dataset.mode); return; }
       const s = e.target.closest('[data-pick]');
