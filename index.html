@@ -14088,7 +14088,18 @@ function _ppEnsureAllHistoricoLoaded() {
 // apoya en el mismo _ppHistoricoPreloadPromise one-shot de arriba, así que
 // aunque varios jugadores sin JSON abran su perfil en la misma sesión, el
 // force-load de las 14+ temporadas solo se dispara una vez.
+// BUG REAL (perfil de un jugador sin JSON precalculado, ej. recién
+// renombrado en la planilla): cada render volvía a llamar a esta función y,
+// con el histórico ya cargado, la promesa resolvía al instante y volvía a
+// renderizar → render → fallback → render… en un loop de microtareas que
+// congelaba la página. Ahora se re-renderiza una sola vez por jugador, y
+// solo si el histórico todavía no estaba cargado cuando se pidió.
+const _ppLiveFallbackDone = new Set();
 function _ppEnsureLiveHistoricoFallback(nombre) {
+  const key = normName(nombre);
+  if (_ppLiveFallbackDone.has(key)) return;
+  _ppLiveFallbackDone.add(key);
+  if (_ppHistoricoReady) return;
   _ppEnsureAllHistoricoLoaded().then(() => {
     if (document.getElementById('player-profile-overlay')?.style.display === 'block' && normName(window._ppCurrentNombre || '') === normName(nombre)) {
       renderPlayerProfile(nombre);
