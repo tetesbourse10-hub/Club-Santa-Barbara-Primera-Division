@@ -107,6 +107,29 @@ const TORNEO_CFG = {
 };
 const POSICIONES_RANGE = 'A1:K17';
 
+// Partidos de copa con seguimiento en vivo (solo push-scheduler-vivo y el
+// registro de jugadas de la pantalla "Partido en vivo"; NO entran en las
+// reglas de tabla/racha/El Nido de runOnce, por eso van aparte de
+// TORNEO_CFG). `control`: qué "Control Vivo" los activa — la pestaña Copa
+// Challenger vive en el mismo spreadsheet que Primera A (GS.A_MAIN), así que
+// la activa el mismo SI de Primera A.
+const VIVO_EXTRA_CFG = {
+  ch: {
+    tab: 'Copa Challenger', sheetKey: 'A_MAIN',
+    detRange: 'A6:J34', basicRange: 'A1:J2',
+    badge: 'Copa Challenger 2026', color: '#f3c24f', control: 'a',
+    local: 'NEUTRAL', url: '/#vivo',
+  },
+};
+const _cfgFor = torneo => TORNEO_CFG[torneo] || VIVO_EXTRA_CFG[torneo];
+// El proxy devuelve la celda Día como fecha ISO ("2026-12-05T08:00:00.000Z")
+// cuando la planilla la tiene como fecha real — _parseFechaHora (reloj del
+// partido) espera "dd/mm[/aaaa]".
+function _diaDmy(dia) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T/.exec(String(dia || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : dia;
+}
+
 const _helpersCache = new WeakMap();
 function buildHelpers(window) {
   if (!_helpersCache.has(window)) {
@@ -146,7 +169,7 @@ function buildHelpers(window) {
 // —parsear/evaluar las ~18.000 líneas de index.html otra vez— fue lo que
 // hizo que el build se pasara del límite de tiempo de Netlify).
 async function getAllMatchesFromWindow(window, torneo) {
-  const cfg = TORNEO_CFG[torneo];
+  const cfg = _cfgFor(torneo);
   if (!cfg) return null;
   const sheetId = window.GS[cfg.sheetKey];
 
@@ -174,10 +197,10 @@ async function getAllMatchesFromWindow(window, torneo) {
   } catch (e) { /* la tabla resumen es un enriquecimiento, no algo crítico */ }
 
   const matches = detailed.map(m => ({
-    rival: m.rival, fecha: m.fecha, dia: m.dia, hora: m.hora, lugar: m.lugar,
+    rival: m.rival, fecha: m.fecha, dia: _diaDmy(m.dia), hora: m.hora, lugar: m.lugar,
     formacionCSB: m.formacionCSB, formacionRival: m.formacionRival,
     resultado: m.resultado, gf: m.gf, gc: m.gc, penales: m.penales,
-    jugadores: m.jugadores || [], local: basicByFecha.get(String(m.fecha)) || null,
+    jugadores: m.jugadores || [], local: cfg.local || basicByFecha.get(String(m.fecha)) || null,
     torneoBadge: cfg.badge, torneoColor: cfg.color,
     // Ver el comentario de `fechaReal` en parseDetailedMatches (index.html)
     // — lo usa push-scheduler para armar una clave de seguimiento estable.
@@ -280,4 +303,4 @@ async function getMatchData(torneo, fecha) {
   return { match, helpers: data.helpers };
 }
 
-module.exports = { getAllMatches, getAllMatchesFromWindow, getMatchData, getTabla, getElNidoRankings, getControlVivo, SITE_URL, TORNEO_CFG };
+module.exports = { getAllMatches, getAllMatchesFromWindow, getMatchData, getTabla, getElNidoRankings, getControlVivo, SITE_URL, TORNEO_CFG, VIVO_EXTRA_CFG };

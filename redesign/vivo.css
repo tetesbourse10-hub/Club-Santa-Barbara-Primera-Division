@@ -1,0 +1,95 @@
+/* Partido en vivo (#vivo) — ver redesign/vivo.js */
+body.vv-open { overflow: hidden; }
+#vv { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: #050c08; color: #eef6f1; font-family: 'Inter', system-ui, sans-serif; max-width: 560px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6); }
+#vv svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#vv .vv-top { padding: calc(10px + env(safe-area-inset-top)) 14px 12px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(120% 100% at 50% 0%, #173022 0%, #0c1a12 75%); border-bottom: 1px solid rgba(186, 240, 210, 0.15); }
+#vv.fin .vv-top { background: radial-gradient(120% 100% at 50% 0%, #1b2a22 0%, #0c1a12 75%); }
+#vv.champ .vv-top { background: radial-gradient(90% 90% at 50% 10%, #4a3608 0%, #1a1405 60%, #0c1a12 100%); }
+#vv .vv-bar { display: flex; align-items: center; gap: 8px; }
+#vv .vv-ic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.06); color: #eef6f1; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#vv .vv-ic.g { background: rgba(52, 209, 123, 0.16); color: #34d17b; }
+#vv .vv-ic.ghost { background: none; }
+#vv .vv-t { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#vv .vv-t b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 17px; line-height: 1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#vv .vv-t small { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #ff8a8a; }
+#vv .vv-t small.f { color: #f3c24f; }
+.vv-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b; animation: vv-pulse 1.6s infinite; flex-shrink: 0; }
+@keyframes vv-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, .6); } 70% { box-shadow: 0 0 0 8px rgba(255, 107, 107, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); } }
+#vv .vv-champ { display: flex; align-items: center; justify-content: center; gap: 8px; color: #f3c24f; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; text-transform: uppercase; }
+#vv .vv-champ svg { width: 28px; height: 28px; }
+#vv .vv-score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+#vv .vv-team { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+#vv .vv-team span:last-child { font-size: 12px; font-weight: 700; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vv .vv-crest { width: 48px; height: 48px; border-radius: 50%; background: #fff; overflow: hidden; padding: 6px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #03190c; font-weight: 800; font-size: 13px; }
+#vv .vv-crest.csb { background: #11241a; box-shadow: inset 0 0 0 2px #34d17b; }
+#vv .vv-crest img { width: 100%; height: 100%; object-fit: contain; }
+#vv .vv-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#vv .vv-mid strong { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 52px; line-height: 0.9; }
+#vv .vv-mid em { font-style: normal; font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+#vv .vv-prog { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#vv .vv-prog i { display: block; height: 100%; background: #34d17b; border-radius: 999px; transition: width .6s; }
+#vv.fin .vv-prog i, #vv.champ .vv-prog i { background: #f3c24f; }
+#vv .vv-stake { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(243, 194, 79, 0.12); font-size: 12px; font-weight: 700; color: #f3c24f; }
+#vv .vv-stake svg { width: 16px; height: 16px; flex-shrink: 0; }
+#vv .vv-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 14px; }
+#vv .vv-tabs button { height: 40px; border-radius: 999px; border: 0; background: #0c1a12; color: #a3bbad; font: 700 13px 'Inter', sans-serif; cursor: pointer; }
+#vv .vv-tabs button.on { background: #34d17b; color: #03190c; }
+#vv .vv-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+#vv .vv-card { border-radius: 16px; background: #0c1a12; border: 1px solid rgba(186, 240, 210, 0.08); overflow: hidden; }
+#vv .vv-ev { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid rgba(186, 240, 210, 0.08); }
+#vv .vv-ev:last-child { border-bottom: 0; }
+#vv .vv-ev em { width: 34px; height: 30px; border-radius: 9px; font: 800 10px 'Inter', sans-serif; font-style: normal; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#vv .vv-ev em.g { background: rgba(52, 209, 123, 0.14); color: #34d17b; }
+#vv .vv-ev em.r { background: rgba(255, 107, 107, 0.14); color: #ff8a8a; }
+#vv .vv-ev em.c { background: rgba(124, 192, 255, 0.14); color: #7cc0ff; }
+#vv .vv-ev em.n { background: rgba(255, 255, 255, 0.06); color: #a3bbad; }
+#vv .vv-ev div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#vv .vv-ev b { font-size: 14px; font-weight: 700; }
+#vv .vv-ev small { font-size: 12px; color: #a3bbad; }
+#vv .vv-ev strong { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; }
+#vv .vv-note { font-size: 12px; color: #a3bbad; padding: 2px 4px; }
+#vv .vv-note.c { text-align: center; }
+#vv .vv-note u, #vv .vv-p u { text-decoration: none; color: #8fe03a; }
+#vv .vv-empty { margin-top: 24px; text-align: center; font-size: 14px; line-height: 1.5; color: #a3bbad; }
+#vv .vv-pitch { min-height: 320px; flex: 1; max-height: 460px; border-radius: 16px; background: linear-gradient(180deg, #13462a 0%, #0f3a22 100%); border: 1px solid rgba(186, 240, 210, 0.15); display: flex; flex-direction: column; justify-content: space-around; padding: 8px 4px; }
+#vv .vv-line { display: flex; justify-content: space-around; }
+#vv .vv-p { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; min-width: 0; }
+#vv .vv-p i { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #03190c; font: 800 9px 'Inter', sans-serif; font-style: normal; display: flex; align-items: center; justify-content: center; }
+#vv .vv-p.in i { background: #7cc0ff; }
+#vv .vv-p.arq i { background: #f3c24f; }
+#vv .vv-p b { font-size: 11px; font-weight: 700; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vv .vv-p s { text-decoration: none; color: #ff5f5f; }
+#vv .vv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#vv .vv-box { padding: 12px; border-radius: 14px; background: #0c1a12; border: 1px solid rgba(186, 240, 210, 0.08); min-width: 0; }
+#vv .vv-box.w { grid-column: span 2; }
+#vv .vv-box > span { display: block; font-size: 11px; font-weight: 700; color: #a3bbad; text-transform: uppercase; letter-spacing: 0.08em; }
+#vv .vv-box > div { font-size: 14px; font-weight: 700; margin-top: 6px; }
+#vv .vv-hist { font-family: 'Barlow Condensed', sans-serif; font-size: 20px !important; }
+#vv .vv-foot { margin-top: auto; padding-top: 10px; font-size: 11px; color: #6f8a7c; text-align: center; }
+#vv .vv-toast { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 20px); padding: 10px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.8); font-size: 13px; font-weight: 700; opacity: 0; transition: .25s; pointer-events: none; }
+#vv .vv-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Franja en el inicio */
+.vv-strip { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #ff6b6b; color: #2a0505; cursor: pointer; font-family: 'Inter', system-ui, sans-serif; text-align: left; }
+.vv-strip .vv-dot { background: #2a0505; }
+.vv-strip .t { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vv-strip b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.vv-strip.fin { background: #f3c24f; color: #2a1d00; }
+.vv-strip.fin .vv-dot { display: none; }
+
+/* "En Vivo" sin torneo en juego (index.html → renderEnVivoOff) */
+.evx { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; padding: 4px 0 24px; font-family: 'Inter', system-ui, sans-serif; color: #eef6f1; }
+.evx-head { padding: 22px 20px; border-radius: 20px; background: radial-gradient(120% 100% at 50% 0%, #173022 0%, #0c1a12 75%); border: 1px solid rgba(186, 240, 210, 0.15); text-align: center; }
+.evx-k { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #34d17b; }
+.evx-head h2 { margin: 8px 0 6px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; text-transform: uppercase; }
+.evx-head p { margin: 0; font-size: 14px; color: #a3bbad; }
+.evx-lbl { margin-top: 6px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; text-transform: uppercase; }
+.evx-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.evx-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #0c1a12; border: 1px solid rgba(186, 240, 210, 0.1); text-align: left; color: #eef6f1; font-family: inherit; }
+.evx-card b { font-size: 16px; font-weight: 800; }
+.evx-card small { font-size: 13px; color: #a3bbad; }
+.evx-tag { align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(52, 209, 123, 0.14); color: #34d17b; }
+.evx-tag.gold { background: rgba(243, 194, 79, 0.14); color: #f3c24f; }
+.evx-btn { cursor: pointer; }
+.evx-btn:hover { border-color: rgba(52, 209, 123, 0.45); }
+.evx-card em { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; font-weight: 800; color: #34d17b; }

@@ -258,8 +258,10 @@
     $$('.v3-squad-switch button, .v3-top-sq button').forEach(b => b.classList.toggle('active', b.dataset.sq === showSq));
     const tag = $('#v3-sb-sqtag');
     if (tag) { tag.dataset.sq = showSq; tag.textContent = showSq === 'b' ? 'Primera B' : 'Primera A'; }
-    const oldBadge = $('#section-badge');
-    const badgeEl = $('#v3-badge'); if (badgeEl) badgeEl.textContent = (!v.landingOn && oldBadge && oldBadge.style.display !== 'none') ? oldBadge.textContent.trim() : '';
+    // La pastilla dorada del torneo arriba a la derecha (heredada del diseño
+    // viejo, #section-badge) ya no se muestra: el torneo figura en la
+    // cabecera de cada sección.
+    const badgeEl = $('#v3-badge'); if (badgeEl) badgeEl.textContent = '';
     const backEl = $('.v3-top-back'); if (backEl) backEl.classList.toggle('show', !v.landingOn && (getNavStackLen() > 0 || v.profileOn));
     // Selector A/B del topbar mobile: solo tiene sentido dentro de un plantel
     const topSq = $('.v3-top-sq');
@@ -1086,10 +1088,10 @@
       const champRow = [...tabla].sort((x, y) => (parseInt(x.pos) || 99) - (parseInt(y.pos) || 99))[0];
       const isA = d !== getData('b');
       const ch = isA ? safe(() => _challengerANextMatch()) : null;
-      const prox = safe(() => _csbProximoTorneo(d.badge || '')) || null;
+      const proxs = safe(() => _csbLoQueViene(isA)) || [];
       const nexts = [];
       if (ch) nexts.push(`<button class="v3-tv-next ch" onclick="openChallenger()"><span>Copa Challenger · Final</span><b>vs ${esc(safe(() => _rcxTitle(ch.rival)) || ch.rival)}</b></button>`);
-      if (prox) nexts.push(`<div class="v3-tv-next"><span>Próximo torneo</span><b>${esc(prox.nombre)}</b><small>Arranca en ${esc(prox.cuando)}</small></div>`);
+      proxs.forEach(t => nexts.push(`<div class="v3-tv-next"><span>Próximo torneo · ${esc(t.tipo)}</span><b>${esc(t.nombre)}</b><small>${esc(t.cuando)}</small></div>`));
       el.classList.add('v3-tv-fin');
       el.innerHTML = `
       <div class="v3-tv-id">
