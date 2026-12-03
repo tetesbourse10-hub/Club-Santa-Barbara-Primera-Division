@@ -1027,10 +1027,10 @@
       const champRow = [...tabla].sort((x, y) => (parseInt(x.pos) || 99) - (parseInt(y.pos) || 99))[0];
       const isA = d !== getData('b');
       const ch = isA ? safe(() => _challengerANextMatch()) : null;
-      const prox = safe(() => _csbProximoTorneo(d.badge || '')) || null;
+      const proxs = safe(() => _csbLoQueViene(isA)) || [];
       const nexts = [];
       if (ch) nexts.push(`<button class="v3-tv-next ch" onclick="openChallenger()"><span>Copa Challenger · Final</span><b>vs ${esc(safe(() => _rcxTitle(ch.rival)) || ch.rival)}</b></button>`);
-      if (prox) nexts.push(`<div class="v3-tv-next"><span>Próximo torneo</span><b>${esc(prox.nombre)}</b><small>Arranca en ${esc(prox.cuando)}</small></div>`);
+      proxs.forEach(t => nexts.push(`<div class="v3-tv-next"><span>Próximo torneo · ${esc(t.tipo)}</span><b>${esc(t.nombre)}</b><small>${esc(t.cuando)}</small></div>`));
       el.classList.add('v3-tv-fin');
       el.innerHTML = `
       <div class="v3-tv-id">

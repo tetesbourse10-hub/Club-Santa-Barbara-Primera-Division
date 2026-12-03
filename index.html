@@ -9969,10 +9969,11 @@ function _syncPlantelBadge(tab, plantelTabKeys) {
 // lo que viene. El torneo terminado sigue a un toque (y en Torneos).
 // Actualizar CSB_PROXIMOS cuando se confirme el calendario del año siguiente.
 const CSB_PROXIMOS = {
-  a: [{ nombre: 'Supercopa 2027', cuando: 'Fecha a confirmar', tipo: 'Copa' },
+  a: [{ nombre: 'Supercopa 2027', cuando: 'Torneo anual · arranca en marzo 2027', tipo: 'Copa' },
       { nombre: 'Apertura AIFA A 2027', cuando: 'Arranca en marzo 2027', tipo: 'Liga' }],
   b: [{ nombre: 'Apertura AIFA C 2027', cuando: 'Arranca en marzo 2027', tipo: 'Liga' }],
 };
+function _csbLoQueViene(isA) { return CSB_PROXIMOS[isA ? 'a' : 'b'] || []; }
 function _enVivoModo(isA) {
   const d = isA ? DATA_A : DATA_B;
   if (!_csbLigaTerminada(d, _csbLigaNombre(isA))) return 'liga';
@@ -13238,7 +13239,6 @@ function renderTorneoApertura() {
   document.getElementById('torneo-apertura-content').innerHTML = `
     ${_volverBtnHtml()}
     <div class="section-title" style="margin-bottom:20px">🥇 ${name}</div>
-    ${fromAntiguos ? '' : _csbFinTorneoBanner(isA, d, name)}
 
     <nav class="ap-tab-nav">
       <button class="ap-tab-btn active" data-tab="datos"    onclick="apSwitchTab('datos')">   <span class="ap-tab-icon">🗂️</span> Centro de Datos</button>
@@ -15536,7 +15536,6 @@ function renderResumen() {
       // Sin próximo partido de liga: en vez de una tarjeta vacía, lo que viene
       // (final de la Copa Challenger si está pendiente y el próximo torneo).
       const _ch = isA ? _challengerANextMatch() : null;
-      const _px = _csbProximoTorneo(d.badge || '');
       const _chM = _ch ? _fmtProximoMeta(_ch) : null;
       return `<div class="rv4-wn">
         ${_ch ? `<button class="rv4-wn-ch" onclick="openChallenger()">
@@ -15545,7 +15544,7 @@ function renderResumen() {
           <strong>Santa Bárbara vs ${_e(_rcxTitle(_ch.rival))}</strong>
           <small>${_e([_chM.weekday, _chM.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar')}${_ch.hora ? ' · ' + _e(_ch.hora) : ''}</small>
           <em>Ver la previa →</em></button>` : ''}
-        <div class="rv4-wn-next"><span class="rv4-wn-lbl">Próximo torneo de liga</span><strong>${_e(_px.nombre)}</strong><small>Arranca en ${_e(_px.cuando)}</small></div>
+        ${_csbLoQueViene(isA).map(t => `<div class="rv4-wn-next"><span class="rv4-wn-lbl">Próximo torneo · ${_e(t.tipo)}</span><strong>${_e(t.nombre)}</strong><small>${_e(t.cuando)}</small></div>`).join('')}
       </div>`;
     })()}
   </div>`;
@@ -24347,7 +24346,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js" defer></script>
+<script src="/redesign/csb-v3.js?v=20261203" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=2">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>
