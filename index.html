@@ -13239,6 +13239,7 @@ function renderTorneoApertura() {
   document.getElementById('torneo-apertura-content').innerHTML = `
     ${_volverBtnHtml()}
     <div class="section-title" style="margin-bottom:20px">🥇 ${name}</div>
+    ${fromAntiguos ? '' : _csbFinTorneoBanner(isA, d, name)}
 
     <nav class="ap-tab-nav">
       <button class="ap-tab-btn active" data-tab="datos"    onclick="apSwitchTab('datos')">   <span class="ap-tab-icon">🗂️</span> Centro de Datos</button>
@@ -24346,7 +24347,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261203" defer></script>
+<script src="/redesign/csb-v3.js?v=20261203b" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=2">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>

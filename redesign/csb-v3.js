@@ -258,8 +258,10 @@
     $$('.v3-squad-switch button, .v3-top-sq button').forEach(b => b.classList.toggle('active', b.dataset.sq === showSq));
     const tag = $('#v3-sb-sqtag');
     if (tag) { tag.dataset.sq = showSq; tag.textContent = showSq === 'b' ? 'Primera B' : 'Primera A'; }
-    const oldBadge = $('#section-badge');
-    const badgeEl = $('#v3-badge'); if (badgeEl) badgeEl.textContent = (!v.landingOn && oldBadge && oldBadge.style.display !== 'none') ? oldBadge.textContent.trim() : '';
+    // La pastilla dorada del torneo arriba a la derecha (heredada del diseño
+    // viejo, #section-badge) ya no se muestra: el torneo figura en la
+    // cabecera de cada sección.
+    const badgeEl = $('#v3-badge'); if (badgeEl) badgeEl.textContent = '';
     const backEl = $('.v3-top-back'); if (backEl) backEl.classList.toggle('show', !v.landingOn && (getNavStackLen() > 0 || v.profileOn));
     // Selector A/B del topbar mobile: solo tiene sentido dentro de un plantel
     const topSq = $('.v3-top-sq');
