@@ -10017,7 +10017,7 @@ function renderEnVivoOff(isA) {
   const chPlayed = ch && ch.resultado != null && ch.resultado !== '';
   const chG = chPlayed ? _csbGoles(ch) : null;
   const prox = CSB_PROXIMOS[isA ? 'a' : 'b'] || [];
-  const cierre = est && est.estado === 'campeon' ? `Campeón del ${nombre}` : est && est.estado === 'descendido' ? `${nombre} · Descenso` : `${nombre} · ${pos ? pos + '° puesto' : 'finalizado'}`;
+  const cierre = est && est.estado === 'campeon' ? '¡Campeones!' : est && est.estado === 'descendido' ? 'Descenso' : (pos ? pos + '° puesto' : 'Finalizado');
   box.innerHTML = `<section class="evx">
     <div class="evx-head">
       <span class="evx-k">Primera ${isA ? 'A' : 'B'} · Temporada 2026 terminada</span>
