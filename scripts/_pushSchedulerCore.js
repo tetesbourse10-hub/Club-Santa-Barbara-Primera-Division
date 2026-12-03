@@ -32,7 +32,7 @@
 //   8. Entró al Top 10 de El Nido — General/Primera A/Primera B, por
 //      categoría (ver checkElNido más abajo)
 const { getStore } = require('@netlify/blobs');
-const { getAllMatches, getTabla, getElNidoRankings, getControlVivo, SITE_URL, TORNEO_CFG } = require('./_matchPartidoData');
+const { getAllMatches, getTabla, getElNidoRankings, getControlVivo, SITE_URL, TORNEO_CFG, VIVO_EXTRA_CFG } = require('./_matchPartidoData');
 
 const ONESIGNAL_APP_ID = '313bdf7f-d8ce-4ef4-868d-bfbe78d0ccee';
 // Secreta — nunca hardcodeada. Se configura como variable de entorno en
@@ -780,7 +780,8 @@ async function _checkTorneoVivo(store, torneo) {
     return;
   }
   const fecha = String(m.fecha);
-  const url = `${SITE_URL}/#partido/${torneo}/${encodeURIComponent(fecha)}`;
+  const extra = VIVO_EXTRA_CFG[torneo];
+  const url = extra && extra.url ? `${SITE_URL}${extra.url}` : `${SITE_URL}/#partido/${torneo}/${encodeURIComponent(fecha)}`;
   const marcador = _parseMarcador(m.marcadorVivo);
   const goles = _csbGolesVivo(marcador, m.local);
   const marcadorTxt = goles != null ? `${goles.csb}-${goles.riv}` : (m.marcadorVivo || '');
@@ -794,6 +795,13 @@ async function _checkTorneoVivo(store, torneo) {
   const prevJugadores = esPrimeraVezEstePartido ? {} : (prev.jugadores || {});
   const prevEstado = esPrimeraVezEstePartido ? m.estadoVivo : (prev.estadoVivo || '');
   const prevRivalTotal = esPrimeraVezEstePartido ? (goles ? goles.riv : 0) : (prev.rivalGolesTotal ?? (goles ? goles.riv : 0));
+  // Registro de jugadas ("Lo que pasó" en la pantalla Partido en vivo del
+  // sitio, vía netlify/functions/vivo-eventos.js): cada cambio que esta
+  // corrida detecta se guarda con el minuto y el marcador del momento, en
+  // orden. La planilla solo tiene el estado actual (quién hizo cuántos
+  // goles), no el orden ni el minuto — esto es lo único que lo conserva.
+  const eventos = esPrimeraVezEstePartido ? [] : (prev.eventos || []).slice();
+  const logEv = ev => eventos.push({ ts: Date.now(), ...ev });
   // BUG REAL encontrado (reportado en un partido real: el reloj marcaba 51'
   // recién arrancado el 2T en vez de ~46') — ver el mismo comentario en
   // _vivoClockLabel (index.html): "Inicio 2T" es un marcador SI/NO, no una
@@ -829,13 +837,16 @@ async function _checkTorneoVivo(store, torneo) {
         // + lo esencial, cuerpo = 1 dato más si hace falta), reusando
         // `minuto` (de arriba) y `marcadorTxt` en vez de armar una frase.
         if (j.entro && !prevJ.entro) {
+          logEv({ t: 'cambio', nombre, porQuien: j.porQuien ? _cleanNombre(j.porQuien) : '', minuto });
           const sale = j.porQuien ? `, sale ${_cleanNombre(j.porQuien)}` : '';
           await sendPush(`🔄 ${minuto} Cambio (Santa Bárbara)`, `Entra ${nombre}${sale}`, url);
         }
         if (curr.rojas > prevJ.rojas) {
+          logEv({ t: 'roja', nombre, minuto });
           await sendPush(`🟥 ${minuto} Expulsado (Santa Bárbara)`, nombre, url);
         }
         if (curr.goles > prevJ.goles) {
+          for (let k = prevJ.goles; k < curr.goles; k++) logEv({ t: 'gol', nombre, minuto, marcador: marcadorTxt });
           // "Gooool" (con 3 "o") solo para el gol PROPIO — el festejo es
           // nuestro; el del rival (más abajo) queda en "Gol" a secas.
           await sendPush(`⚽ ${minuto} Santa Bárbara ${marcadorTxt} ${m.rival}`, `Gooool de ${nombre}`, url);
@@ -853,6 +864,7 @@ async function _checkTorneoVivo(store, torneo) {
     // un incremento), así que un marcador inicial en blanco/0-0 nunca
     // dispara este push por error.
     if (goles != null && goles.riv > prevRivalTotal) {
+      logEv({ t: 'golRival', minuto, marcador: marcadorTxt });
       await sendPush(`⚽ ${minuto} Santa Bárbara ${marcadorTxt} ${m.rival}`, `Gol de ${m.rival}`, url);
     }
     // Entretiempo / arranca el complemento — por transición de estadoVivo,
@@ -861,9 +873,11 @@ async function _checkTorneoVivo(store, torneo) {
     // avisa la transición blank→'1T' porque "Comienzo del partido" (regla
     // de reloj en checkTorneo) ya cubre el arranque del partido.
     if (m.estadoVivo === 'ET' && prevEstado !== 'ET') {
+      logEv({ t: 'et', marcador: marcadorTxt });
       await sendPush('⏸️ Entretiempo', `Santa Bárbara ${marcadorTxt} ${m.rival}`, url);
     }
     if (m.estadoVivo === '2T' && prevEstado !== '2T') {
+      logEv({ t: '2t', minuto, marcador: marcadorTxt });
       await sendPush(`▶️ ${minuto} Arranca el 2T`, `Santa Bárbara ${marcadorTxt} ${m.rival}`, url);
     }
   }
@@ -876,14 +890,17 @@ async function _checkTorneoVivo(store, torneo) {
   await store.setJSON(stateKey, {
     fecha, estadoVivo: m.estadoVivo, marcadorTxt, segundoTiempoInicioTs,
     golesTotal: goles ? goles.csb : 0, rivalGolesTotal: goles ? goles.riv : 0, jugadores: nextJugadores,
+    eventos: eventos.slice(-60),
   });
 }
 async function runOnceVivo() {
   const activo = await getControlVivo();
   if (!activo.a && !activo.b) return { statusCode: 200, body: 'sin seguimiento activo' };
   const store = getStore(_blobsStoreOptions());
-  for (const torneo of Object.keys(TORNEO_CFG)) {
-    if (!activo[torneo]) continue;
+  const torneosVivo = [...Object.keys(TORNEO_CFG), ...Object.keys(VIVO_EXTRA_CFG)];
+  for (const torneo of torneosVivo) {
+    const control = VIVO_EXTRA_CFG[torneo] ? VIVO_EXTRA_CFG[torneo].control : torneo;
+    if (!activo[control]) continue;
     try {
       await _checkTorneoVivo(store, torneo);
     } catch (e) {
@@ -916,4 +933,4 @@ async function runOnce() {
   return { statusCode: 200, body: 'ok' };
 }
 
-module.exports = { runOnce, runOnceVivo };
+module.exports = { runOnce, runOnceVivo, _blobsStoreOptions };

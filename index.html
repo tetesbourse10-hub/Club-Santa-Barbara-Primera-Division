@@ -21123,6 +21123,15 @@ function _challengerMatch() { return (DATA_A_CHALLENGER2026.apertura || [])[0] |
 function _challengerANextMatch() {
   const m = _challengerMatch();
   if (!m || (m.resultado != null && m.resultado !== '')) return null;
+  if (m.estadoVivo) {
+    const ev = String(m.estadoVivo).toUpperCase();
+    return {
+      rival: m.rival, fecha: null, etiqueta: 'Copa Challenger · Final', dia: m.dia || '', hora: m.hora || '',
+      lugar: m.lugar || '', local: m.local || 'NEUTRAL', navKey: 'chx', locator: 'challenger',
+      isLive: true, final: false, marcadorTxt: m.marcadorVivo || '',
+      clockLabel: _vivoClockLabel(m.dia, m.hora, ev, ev === '2T' ? _vivo2TAnchorTs(m.dia, m.hora) : null) || ev,
+    };
+  }
   return {
     rival: m.rival, fecha: null, etiqueta: 'Copa Challenger · Final', dia: m.dia || '', hora: m.hora || '',
     lugar: m.lugar || '', lugarLink: m.lugarLink || _venueLink(m.lugar), local: m.local || 'NEUTRAL', dt: _parseFechaHora(m.dia, m.hora),
@@ -22135,7 +22144,7 @@ async function loadLiveData() {
     'bClDet', 'bClGlobal', 'bClTabla', 'bClBasic', 'aClDet', 'aClGlobal', 'aClTabla', 'aClBasic', 'copasSheet', 'copasBasicSheet', 'bRecopa26Det', 'bRecopa26Basico',
     'bSupercopa25Det', 'bSupercopa25Plantel', 'bRecopa24Det', 'bRecopa24Plantel',
     'bRecopa21Det', 'bRecopa21Plantel', 'bRecopa21Basico',
-    'aChallengerDet', 'aChallengerPlantel', 'aChallengerBasico'];
+    'aChallengerDet', 'aChallengerPlantel', 'aChallengerBasico', 'aChallengerVivo'];
   // Fetch each section as a targeted range so parsers receive exactly the right rows
   const _fetchPromises = [
     // Antes: fetchCSV(GS.A_SIM) — sin tab/range, csvUrl() arma la URL sin
@@ -22288,6 +22297,11 @@ async function loadLiveData() {
     fetchGvizByGid(GS.A_MAIN, 84513092, 'A6:H34'),
     fetchGvizByGid(GS.A_MAIN, 84513092, 'L3:X29'),
     fetchGvizByGid(GS.A_MAIN, 84513092, 'A1:J2'),
+    // Seguimiento en vivo de la Challenger: Marcador en vivo (col I) y
+    // Estado Vivo (col J) del encabezado del partido. Por proxy y no gviz
+    // (igual que Fecha a Fecha de la liga): gviz infiere tipos por columna y
+    // un "2-1" puede volver como fecha. Solo se usan esas 2 celdas.
+    fetchProxyConReintento('Copa Challenger', 'A6:J34', GS.A_MAIN),
   ];
   const _timedPromises = _DEBUG_TIMING ? _fetchPromises.map((p, i) => _timed(_fetchLabels[i], p)) : _fetchPromises;
   const [aSim, aBasic, aDet, bApBasic, bApDet, aHist, bHist, aGlobal, aTabla,
@@ -22295,7 +22309,7 @@ async function loadLiveData() {
          bClDet, bClGlobal, bClTabla, bClBasic, aClDet, aClGlobal, aClTabla, aClBasic, copasSheet, copasBasicSheet, bRecopa26Det, bRecopa26Basico,
          bSupercopa25Det, bSupercopa25Plantel, bRecopa24Det, bRecopa24Plantel,
          bRecopa21Det, bRecopa21Plantel, bRecopa21Basico,
-         aChallengerDet, aChallengerPlantel, aChallengerBasico] = await Promise.allSettled(_timedPromises);
+         aChallengerDet, aChallengerPlantel, aChallengerBasico, aChallengerVivo] = await Promise.allSettled(_timedPromises);
   // El panel se muestra ACÁ, antes del try/catch de abajo — así se ve
   // aunque el parseo posterior tire una excepción (ver el comentario
   // grande de ese try/catch), que es justo cuando más hace falta ver qué
@@ -22730,6 +22744,19 @@ async function loadLiveData() {
   //    merge de resumen/plantel que ya usan las demás copas dedicadas. ──
   _loadDedicatedCopaSheet(aChallengerDet, aChallengerPlantel, DATA_A_CHALLENGER2026, 'Copa Challenger 2026', aChallengerBasico);
   if (DATA_A_CHALLENGER2026.apertura?.length) DATA_A_CHALLENGER2026.apertura.forEach(m => { m.posCSB = 'Final'; });
+  if (ok(aChallengerVivo) && DATA_A_CHALLENGER2026.apertura?.length) try {
+    const viv = parseDetailedMatches(ok(aChallengerVivo), true);
+    DATA_A_CHALLENGER2026.apertura.forEach((m, i) => {
+      const v = viv.find(x => String(x.rival || '').toUpperCase().trim() === String(m.rival || '').toUpperCase().trim()) || viv[i];
+      if (!v) return;
+      m.marcadorVivo = v.marcadorVivo || '';
+      m.estadoVivo = v.estadoVivo || '';
+      // Durante el partido la planilla se va llenando más rápido de lo que
+      // gviz refresca su caché: el plantel del proxy es el más fresco.
+      if (v.jugadores && v.jugadores.length >= (m.jugadores || []).length) m.jugadores = v.jugadores;
+      if (!m.resultado && v.resultado) { m.resultado = v.resultado; m.gf = v.gf; m.gc = v.gc; m.penales = v.penales; }
+    });
+  } catch (e) { console.error('[Vivo] Challenger:', e); }
 
   const s = r => r.status === 'fulfilled' ? '✅' : '❌';
 
@@ -24244,5 +24271,7 @@ if (window.__OG_BUILD__) {
 }
 </script>
 <script src="/redesign/csb-v3.js" defer></script>
+<link rel="stylesheet" href="/redesign/vivo.css?v=1">
+<script src="/redesign/vivo.js?v=1" defer></script>
 </body>
 </html>
