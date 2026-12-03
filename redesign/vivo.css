@@ -76,3 +76,20 @@ body.vv-open { overflow: hidden; }
 .vv-strip b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 800; white-space: nowrap; }
 .vv-strip.fin { background: #f3c24f; color: #2a1d00; }
 .vv-strip.fin .vv-dot { display: none; }
+
+/* "En Vivo" sin torneo en juego (index.html → renderEnVivoOff) */
+.evx { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; padding: 4px 0 24px; font-family: 'Inter', system-ui, sans-serif; color: #eef6f1; }
+.evx-head { padding: 22px 20px; border-radius: 20px; background: radial-gradient(120% 100% at 50% 0%, #173022 0%, #0c1a12 75%); border: 1px solid rgba(186, 240, 210, 0.15); text-align: center; }
+.evx-k { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #34d17b; }
+.evx-head h2 { margin: 8px 0 6px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; text-transform: uppercase; }
+.evx-head p { margin: 0; font-size: 14px; color: #a3bbad; }
+.evx-lbl { margin-top: 6px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; text-transform: uppercase; }
+.evx-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.evx-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #0c1a12; border: 1px solid rgba(186, 240, 210, 0.1); text-align: left; color: #eef6f1; font-family: inherit; }
+.evx-card b { font-size: 16px; font-weight: 800; }
+.evx-card small { font-size: 13px; color: #a3bbad; }
+.evx-tag { align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(52, 209, 123, 0.14); color: #34d17b; }
+.evx-tag.gold { background: rgba(243, 194, 79, 0.14); color: #f3c24f; }
+.evx-btn { cursor: pointer; }
+.evx-btn:hover { border-color: rgba(52, 209, 123, 0.45); }
+.evx-card em { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; font-weight: 800; color: #34d17b; }

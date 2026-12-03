@@ -4535,6 +4535,11 @@
     <div id="torneo-apertura-content"></div>
   </div>
 
+  <!-- EN VIVO sin torneo en juego (temporada terminada) — ver showEnVivo -->
+  <div class="panel" id="tab-envivo-off">
+    <div id="envivo-off-content"></div>
+  </div>
+
   <!-- TORNEO HISTÓRICO: APERTURA 2025 A -->
   <div class="panel" id="tab-torneo-apertura-2025a">
     <div id="torneo-apertura-2025a-content"></div>
@@ -9578,6 +9583,7 @@ function _tryRestoreRouteFromHash() {
     const i0 = 2;
     if (tabName === 'posiciones' && rest[i0] === 'torneo' && rest[i0 + 1]) {
       const torneoKey = rest[i0 + 1];
+      if (torneoKey === 'challenger') { showEnVivo(); return true; }
       showTorneo(torneoKey);
       let j = i0 + 2;
       if (torneoKey === 'recopa') {
@@ -9927,7 +9933,7 @@ function showTab(name, btn) {
   // una tarjeta clickeable de un solo torneo porque Recopa 2026 ya
   // terminó para ambos planteles y se mudó a Torneos Antiguos. Con un solo
   // torneo jugándose, ese paso intermedio no aportaba nada.
-  if (name === 'posiciones') showTorneo('apertura');
+  if (name === 'posiciones') showEnVivo();
   if (name === 'historial')  renderHistorial();
   if (name === 'partidos')   renderPartidos();
   if (name === 'jugadores')  renderJugadoresMenu();
@@ -9955,6 +9961,77 @@ function showJugSub(key) {
 function _syncPlantelBadge(tab, plantelTabKeys) {
   const badge = document.getElementById('section-badge');
   if (badge) badge.style.display = plantelTabKeys.includes(tab) ? 'none' : '';
+}
+
+// ── "En Vivo" muestra lo que se está jugando AHORA ─────────────────────────
+// Con la liga terminada, Primera A pasa a la Copa Challenger (hasta una
+// semana después de la final) y después, igual que Primera B, a un aviso de
+// lo que viene. El torneo terminado sigue a un toque (y en Torneos).
+// Actualizar CSB_PROXIMOS cuando se confirme el calendario del año siguiente.
+const CSB_PROXIMOS = {
+  a: [{ nombre: 'Supercopa 2027', cuando: 'Fecha a confirmar', tipo: 'Copa' },
+      { nombre: 'Apertura AIFA A 2027', cuando: 'Arranca en marzo 2027', tipo: 'Liga' }],
+  b: [{ nombre: 'Apertura AIFA C 2027', cuando: 'Arranca en marzo 2027', tipo: 'Liga' }],
+};
+function _enVivoModo(isA) {
+  const d = isA ? DATA_A : DATA_B;
+  if (!_csbLigaTerminada(d, _csbLigaNombre(isA))) return 'liga';
+  if (isA) {
+    const m = _challengerMatch();
+    if (m) {
+      const played = m.resultado != null && m.resultado !== '';
+      if (!played || m.estadoVivo) return 'challenger';
+      const dt = _parseFechaHora(m.dia, m.hora, true);
+      if (!dt || Date.now() - dt.getTime() < 7 * 86400000) return 'challenger';
+    }
+  }
+  return 'off';
+}
+function showEnVivo() {
+  const isA = currentData !== DATA_B;
+  const modo = _enVivoModo(isA);
+  if (modo === 'liga') { showTorneo('apertura'); return; }
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 1));
+  if (modo === 'challenger') {
+    _routeSetTorneoBase([isA ? 'a' : 'b', 'tab', 'posiciones', 'torneo', 'challenger']);
+    const el = document.getElementById('tab-torneo-copa-historico');
+    if (el) el.classList.add('active');
+    renderChallenger();
+    return;
+  }
+  _routeSetTorneoBase([isA ? 'a' : 'b', 'tab', 'posiciones']);
+  const panel = document.getElementById('tab-envivo-off');
+  if (panel) panel.classList.add('active');
+  renderEnVivoOff(isA);
+}
+function renderEnVivoOff(isA) {
+  const box = document.getElementById('envivo-off-content');
+  if (!box) return;
+  const d = isA ? DATA_A : DATA_B;
+  const nombre = _csbLigaNombre(isA);
+  const est = _csbEstadoTorneo(d.tabla, CSB_CAL.fechasLiga);
+  const own = (d.tabla || []).find(t => t.csb);
+  const pos = own ? String(own.pos || '').replace(/[°º]/g, '') : '';
+  const ch = isA ? _challengerMatch() : null;
+  const chPlayed = ch && ch.resultado != null && ch.resultado !== '';
+  const chG = chPlayed ? _csbGoles(ch) : null;
+  const prox = CSB_PROXIMOS[isA ? 'a' : 'b'] || [];
+  const cierre = est && est.estado === 'campeon' ? `Campeón del ${nombre}` : est && est.estado === 'descendido' ? `${nombre} · Descenso` : `${nombre} · ${pos ? pos + '° puesto' : 'finalizado'}`;
+  box.innerHTML = `<section class="evx">
+    <div class="evx-head">
+      <span class="evx-k">Primera ${isA ? 'A' : 'B'} · Temporada 2026 terminada</span>
+      <h2>No hay partidos en juego</h2>
+      <p>Cuando arranque el próximo torneo, lo vas a seguir desde acá en vivo.</p>
+    </div>
+    <div class="evx-lbl">Lo que viene</div>
+    <div class="evx-list">${prox.map(t => `<div class="evx-card"><span class="evx-tag">${t.tipo}</span><b>${t.nombre}</b><small>${t.cuando}</small></div>`).join('')}</div>
+    <div class="evx-lbl">Cómo terminó el año</div>
+    <div class="evx-list">
+      ${ch && chPlayed ? `<button class="evx-card evx-btn" onclick="showHistoricoTorneo('challenger-2026a')"><span class="evx-tag gold">Copa</span><b>Copa Challenger · Final</b><small>${chG && chG.csb > chG.riv ? '¡Campeones!' : chG && chG.csb < chG.riv ? 'Subcampeones' : 'Final'} · ${chG ? chG.csb + '-' + chG.riv : ch.resultado} vs ${_rcxTitle(ch.rival)}</small><em>Ver →</em></button>` : ''}
+      <button class="evx-card evx-btn" onclick="showTorneo('apertura')"><span class="evx-tag">Liga</span><b>${nombre}</b><small>${cierre}${own ? ` · ${own.pts} pts` : ''}</small><em>Ver →</em></button>
+    </div>
+  </section>`;
 }
 
 function showTorneo(key) {
@@ -24271,7 +24348,7 @@ if (window.__OG_BUILD__) {
 }
 </script>
 <script src="/redesign/csb-v3.js" defer></script>
-<link rel="stylesheet" href="/redesign/vivo.css?v=1">
+<link rel="stylesheet" href="/redesign/vivo.css?v=2">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>
 </html>
