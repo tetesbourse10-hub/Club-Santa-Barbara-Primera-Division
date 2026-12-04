@@ -15877,6 +15877,61 @@ function _resumenMobileTop5(key, btn) {
 // ──────────────────────────────────────────────
 // RESUMEN: live fetch from "Estadisticas Historicas"
 // ──────────────────────────────────────────────
+// Lista de torneos de la hoja "Estadisticas Historicas" (A y B), leída por
+// los TÍTULOS de las columnas (Competencia, Año, PJ, Victorias, Empates,
+// Derrotas, GF, GC, Vallas Invictas, Puntos y, si algún día se agrega,
+// Posición) en vez de por posición fija: así se pueden sumar filas abajo o
+// mover columnas sin romper la página. Solo entran los torneos que ya tienen
+// partidos jugados (PJ > 0) — las filas que tienen solo nombre y año (los
+// torneos que vienen) se ignoran hasta que se completen.
+function _parseHistTorneosSheet(rows) {
+  const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const norm = v => String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const hi = rows.findIndex(r => r && norm(r[0]) === 'competencia');
+  if (hi < 0) return null;
+  const head = rows[hi].map(norm);
+  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  const C = { anio: col('ano', 'año'), pj: col('pj'), pg: col('victorias', 'pg', 'ganados'), pe: col('empates', 'pe'),
+    pp: col('derrotas', 'pp', 'perdidos'), gf: col('gf'), gc: col('gc'), vi: col('vallas', 'vi'), pts: col('puntos', 'pts'), pos: col('posicion', 'pos', 'puesto') };
+  if (C.anio < 0 || C.pj < 0) return null;
+  const at = (r, k) => C[k] >= 0 ? r[C[k]] : '';
+  const torneos = [];
+  let historico = null;
+  for (const r of rows.slice(hi + 1)) {
+    if (!r) continue;
+    const comp = String(r[0] ?? '').replace(/\s+/g, ' ').trim();
+    if (!comp) continue;
+    if (/^total$/i.test(comp)) {
+      const pj = num(at(r, 'pj'));
+      if (pj > 0) historico = { pj, pg: num(at(r, 'pg')), pe: num(at(r, 'pe')), pp: num(at(r, 'pp')), gf: num(at(r, 'gf')), gc: num(at(r, 'gc')), vi: num(at(r, 'vi')) };
+      break;
+    }
+    const yr = String(at(r, 'anio') ?? '').trim();
+    const pj = num(at(r, 'pj'));
+    if (!/^(19|20)\d{2}$/.test(yr) || !(pj > 0)) continue;
+    const pos = String(at(r, 'pos') ?? '').trim();
+    torneos.push({ competencia: comp, anio: Number(yr), pj, pg: num(at(r, 'pg')), pe: num(at(r, 'pe')), pp: num(at(r, 'pp')),
+      gf: num(at(r, 'gf')), gc: num(at(r, 'gc')), vi: num(at(r, 'vi')), pts: num(at(r, 'pts')) || null, pos: pos || null });
+  }
+  return { torneos, historico };
+}
+// Junta la lista de la hoja (manda en los números y en qué torneos hay) con
+// lo que ya sabe la página de cada torneo (puesto final, campeón, en vivo,
+// colores): la hoja no tiene la columna del puesto.
+function _grafMergeSheet(sheetRows, known) {
+  if (!sheetRows || !sheetRows.length) return known;
+  const key = t => t.anio + '|' + String(t.competencia || '').replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const byKey = new Map(known.map(t => [key(t), t]));
+  const out = sheetRows.map(t => {
+    const k = byKey.get(key(t));
+    byKey.delete(key(t));
+    return k ? { ...k, pj: t.pj, pg: t.pg, pe: t.pe, pp: t.pp, gf: t.gf, gc: t.gc, vi: t.vi, pts: t.pts ?? k.pts, pos: t.pos || k.pos } : { ...t };
+  });
+  // Lo que la página sabe y la hoja todavía no tiene completo (ej. la Copa
+  // Challenger recién jugada) se mantiene.
+  return [...out, ...byKey.values()];
+}
+
 function parseEstHistSheet(rows) {
   // Column layout (confirmed from sheet data):
   // Tournament table: A=0(comp) B=1(empty) C=2(año) D=3(PJ) E=4(PG) F=5(PE) G=6(PP) H=7(GF) I=8(GC) J=9(VI)
@@ -15936,9 +15991,10 @@ function parseEstHistSheet(rows) {
       masPartidos.push({ nombre: c[14], valor: num(row[16]) });
   }
 
+  const byHead = _parseHistTorneosSheet(rows);
   return {
-    historico,
-    torneos,
+    historico: (byHead && byHead.historico) || historico,
+    torneos: byHead ? byHead.torneos : torneos,
     goleadores:  goleadores.slice(0, 5),
     asistidores: asistidores.slice(0, 5),
     masPartidos: masPartidos.slice(0, 5),
@@ -15995,9 +16051,12 @@ function parseEstHistSheetB(rows) {
       masPartidos.push({ nombre: c[14], valor: num(row[16]) });
   }
 
+  // La hoja de la B ahora tiene el mismo formato que la de la A (columna B
+  // vacía, Año en la C): se lee por títulos, ver _parseHistTorneosSheet.
+  const byHead = _parseHistTorneosSheet(rows);
   return {
-    historico,
-    torneos,
+    historico: (byHead && byHead.historico) || historico,
+    torneos: byHead ? byHead.torneos : torneos,
     goleadores:  goleadores.slice(0, 5),
     asistidores: asistidores.slice(0, 5),
     masPartidos: masPartidos.slice(0, 5),
@@ -18936,16 +18995,16 @@ function renderJugAnualesYear(year) {
 // patrón que ya usa renderGraficos() para la Apertura AIFA A 2026 de
 // Primera A (ahí ya finalizada, ver DATA_A_APERTURA2026.tabla).
 function _anualesSourceB() {
-  const source = (DATA_B.graficos && DATA_B.graficos.length) ? DATA_B.graficos : SEED_GRAFICOS_B;
+  let source = SEED_GRAFICOS_B;
   const csbRow = (DATA_B.tabla || []).find(t => t.csb);
   if (csbRow && !source.some(t => t.anio === 2026 && t.competencia === 'Clausura AIFA B')) {
-    return [...source, {
+    source = [...source, {
       competencia: 'Clausura AIFA B', anio: 2026,
       pj: csbRow.pj, pg: csbRow.pg, pe: csbRow.pe, pp: csbRow.pp,
       gf: csbRow.gf, gc: csbRow.gc, vi: null, pts: csbRow.pts, pos: csbRow.pos,
     }];
   }
-  return source;
+  return _grafMergeSheet(DATA_B.graficos, source);
 }
 
 // Overlay sobre SEED_ANUALES_PLAYERS_B para años cargados en vivo (2026, sin
@@ -19771,6 +19830,9 @@ function _grafSource(isB) {
       }];
     }
   }
+  // Hoja "Estadisticas Historicas" de la A: manda en la lista y los números
+  // (la B ya se junta en _anualesSourceB).
+  if (!isB) source = _grafMergeSheet(DATA_A.graficosHoja, source);
   // Vallas invictas de los torneos 2026 (en curso o recién terminados): la
   // fila de la tabla no las trae (vi: null), así que se cuentan de los
   // partidos jugados — misma regla que el resto del sitio (el rival no hizo gol).
@@ -22813,6 +22875,7 @@ async function loadLiveData() {
   if (aHist.status === 'fulfilled' && aHist.value?.length > 3) {
     const p = parseEstHistSheet(aHist.value);
     if (p.historico?.pj > 0) DATA_A.historico = p.historico;
+    if (p.torneos?.length)   DATA_A.graficosHoja = p.torneos;
   }
   if (bHist.status === 'fulfilled' && bHist.value?.length > 3) {
     const p = parseEstHistSheetB(bHist.value);
