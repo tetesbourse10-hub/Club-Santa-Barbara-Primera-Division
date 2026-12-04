@@ -15892,9 +15892,15 @@ function _parseHistTorneosSheet(rows) {
   const hi = rows.findIndex(r => r && /(^|\s)competencia$/.test(norm(r[0])));
   if (hi < 0) return null;
   const head = rows[hi].map(norm);
-  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  // Primero nombre exacto, después "empieza con" (ojo: "vi" también
+  // empieza "victorias", por eso Vallas va por su propio nombre).
+  const col = (...names) => {
+    for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; }
+    for (const n of names) { const i = head.findIndex(h => h.startsWith(n)); if (i >= 0) return i; }
+    return -1;
+  };
   const C = { anio: col('ano', 'año'), pj: col('pj'), pg: col('victorias', 'pg', 'ganados'), pe: col('empates', 'pe'),
-    pp: col('derrotas', 'pp', 'perdidos'), gf: col('gf'), gc: col('gc'), vi: col('vallas', 'vi'), pts: col('puntos', 'pts'), pos: col('posicion', 'pos', 'puesto') };
+    pp: col('derrotas', 'pp', 'perdidos'), gf: col('gf'), gc: col('gc'), vi: col('vallas invictas', 'vallas'), pts: col('puntos', 'pts'), pos: col('posicion', 'pos', 'puesto') };
   if (C.anio < 0 || C.pj < 0) return null;
   const at = (r, k) => C[k] >= 0 ? r[C[k]] : '';
   const torneos = [];
@@ -15918,8 +15924,9 @@ function _parseHistTorneosSheet(rows) {
   return { torneos, historico };
 }
 // Junta la lista de la hoja (manda en los números y en qué torneos hay) con
-// lo que ya sabe la página de cada torneo (puesto final, campeón, en vivo,
-// colores): la hoja no tiene la columna del puesto.
+// lo que ya sabe la página de cada torneo (puesto final con su detalle tipo
+// "Campeón y Ascenso", en vivo, colores). El puesto de la hoja se usa para
+// los torneos que la página todavía no conoce (los nuevos).
 function _grafMergeSheet(sheetRows, known) {
   if (!sheetRows || !sheetRows.length) return known;
   const key = t => t.anio + '|' + String(t.competencia || '').replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -15927,7 +15934,7 @@ function _grafMergeSheet(sheetRows, known) {
   const out = sheetRows.map(t => {
     const k = byKey.get(key(t));
     byKey.delete(key(t));
-    return k ? { ...k, pj: t.pj, pg: t.pg, pe: t.pe, pp: t.pp, gf: t.gf, gc: t.gc, vi: t.vi, pts: t.pts ?? k.pts, pos: t.pos || k.pos } : { ...t };
+    return k ? { ...k, pj: t.pj, pg: t.pg, pe: t.pe, pp: t.pp, gf: t.gf, gc: t.gc, vi: t.vi, pts: t.pts ?? k.pts, pos: (k.pos && k.pos !== '?') ? k.pos : (t.pos || k.pos) } : { ...t };
   });
   // Lo que la página sabe y la hoja todavía no tiene completo (ej. la Copa
   // Challenger recién jugada) se mantiene.
