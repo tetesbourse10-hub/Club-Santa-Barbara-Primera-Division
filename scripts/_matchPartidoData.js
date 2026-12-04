@@ -33,7 +33,11 @@ const ROOT = path.join(__dirname, '..');
 // donde sí existía — Facebook lo reportaba como "tipo de contenido de
 // imagen no válido" al pedir la imagen en el dominio equivocado. Mismo
 // criterio que ya usa correctamente scripts/generate-og.js.
-const SITE_URL = (process.env.DEPLOY_PRIME_URL || process.env.URL || 'https://clubsantabarbara.netlify.app').replace(/\/$/, '');
+// Siempre la dirección real del sitio (process.env.URL en Netlify), nunca la
+// del deploy preview (DEPLOY_PRIME_URL): un preview publicado a mano como
+// producción dejaba los links compartidos y los avisos apuntando a
+// deploy-preview-NN--… en vez de club-santa-barbara.netlify.app.
+const SITE_URL = (process.env.URL || 'https://club-santa-barbara.netlify.app').replace(/\/$/, '');
 
 // Memoizado a nivel de módulo: generate-partido-og.js pide los 2 torneos
 // (a/b) en la misma corrida — esto evita volver a parsear/evaluar las

@@ -88,7 +88,11 @@ const ROOT = path.join(__dirname, '..');
 // En Netlify, URL/DEPLOY_PRIME_URL están seteadas en cada build (esta última
 // es la del Deploy Preview de la rama, justo lo que hace falta para poder
 // probar esto en una rama separada antes de mergear a producción).
-const SITE_URL = (process.env.DEPLOY_PRIME_URL || process.env.URL || 'https://clubsantabarbara.netlify.app').replace(/\/$/, '');
+// Siempre la dirección real del sitio (process.env.URL en Netlify), nunca la
+// del deploy preview (DEPLOY_PRIME_URL): un preview publicado a mano como
+// producción dejaba los links compartidos y los avisos apuntando a
+// deploy-preview-NN--… en vez de club-santa-barbara.netlify.app.
+const SITE_URL = (process.env.URL || 'https://club-santa-barbara.netlify.app').replace(/\/$/, '');
 
 function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({
