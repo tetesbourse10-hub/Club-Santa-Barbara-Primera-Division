@@ -10000,18 +10000,21 @@ function _enVivoModo(isA) {
   if (!_csbLigaTerminada(d, _csbLigaNombre(isA))) return 'liga';
   if (isA) {
     const m = _challengerMatch();
+    // Hasta que termina (o mientras siga marcado en vivo): después, el
+    // aviso de "no hay partidos en juego" con el resultado abajo.
     if (m) {
       const played = m.resultado != null && m.resultado !== '';
       if (!played || m.estadoVivo) return 'challenger';
-      const dt = _parseFechaHora(m.dia, m.hora, true);
-      if (!dt || Date.now() - dt.getTime() < 7 * 86400000) return 'challenger';
     }
   }
   return 'off';
 }
 function showEnVivo() {
   const isA = currentData !== DATA_B;
-  const modo = _enVivoModo(isA);
+  // Sin datos todavía (primera carga) no se puede saber qué se está jugando:
+  // "Cargando…" en el panel propio, y refreshCurrentView vuelve a llamar a
+  // esta función apenas llegan.
+  const modo = _matchDataReadyOnce ? _enVivoModo(isA) : 'off';
   if (modo === 'liga') { showTorneo('apertura'); return; }
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 1));
@@ -10030,6 +10033,10 @@ function showEnVivo() {
 function renderEnVivoOff(isA) {
   const box = document.getElementById('envivo-off-content');
   if (!box) return;
+  // Primera carga: la Copa Challenger llega con el resto de los datos — hasta
+  // entonces no se puede saber si hay algo en juego (refreshCurrentView
+  // vuelve a llamar a showEnVivo cuando terminan de llegar).
+  if (!_matchDataReadyOnce) { box.innerHTML = `<section class="evx"><div class="evx-head"><p>Cargando…</p></div></section>`; return; }
   const d = isA ? DATA_A : DATA_B;
   const nombre = _csbLigaNombre(isA);
   const est = _csbEstadoTorneo(d.tabla, CSB_CAL.fechasLiga);
@@ -21328,6 +21335,20 @@ function renderChallenger() {
     ${mapEmbed ? `<iframe class="chx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de la cancha"></iframe>` : ''}
     <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
   </section>`);
+  // El 11 probable / citados: la misma cancha + titulares/suplentes de la
+  // ficha de Fecha a Fecha de la liga, apenas haya citación cargada.
+  if (!played && (m.jugadores || []).some(j => j.citado || j.titular)) {
+    try {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = buildFechaDetailHTML((DATA_A_CHALLENGER2026.partidos || [])[0] || { rival: m.rival, local: m.local }, m);
+      const grid = tmp.querySelector('.ap-detail-grid');
+      const share = tmp.querySelector('.ap-fd-share-row');
+      if (grid) {
+        const tit = (m.jugadores || []).some(j => j.titular);
+        box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? 'El 11 probable' : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
+      }
+    } catch (e) { console.error('[Challenger] 11 probable:', e); }
+  }
   Promise.resolve(_loadPartidosCache()).then(all => {
     const el = document.getElementById('chx-h2h');
     if (!el) return;
@@ -22106,7 +22127,13 @@ setInterval(() => {
 
 function refreshCurrentView() {
   if (!currentData) return;
-  const map = { 'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
+  // "En Vivo" decide qué mostrar según lo que se esté jugando (ver
+  // showEnVivo): se vuelve a evaluar con cada carga, así pasa solo de
+  // "Cargando…" a la Challenger y, cuando termina, al aviso de temporada.
+  const enVivoNav = () => { const b = document.querySelectorAll('#main-nav button')[1]; return b && b.classList.contains('active'); };
+  const map = { 'tab-envivo-off': showEnVivo,
+                'tab-torneo-copa-historico': () => { if (enVivoNav() && /\/challenger$/.test(location.hash)) showEnVivo(); },
+                'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
                 'tab-historial':renderHistorial, 'tab-jugadores':renderJugadoresMenu,
                 'tab-graficos':renderGraficos };
   for (const [id, fn] of Object.entries(map)) {
@@ -22871,6 +22898,12 @@ async function loadLiveData() {
       if (!v) return;
       m.marcadorVivo = v.marcadorVivo || '';
       m.estadoVivo = v.estadoVivo || '';
+      // gviz a veces devuelve la celda Lugar vacía en esta pestaña (la
+      // cancha quedaba "A confirmar" aunque estuviera cargada) — el proxy
+      // la trae bien, igual que la formación.
+      if (!m.lugar && v.lugar) m.lugar = v.lugar;
+      if (!m.formacionCSB && v.formacionCSB) m.formacionCSB = v.formacionCSB;
+      if (!m.formacionRival && v.formacionRival) m.formacionRival = v.formacionRival;
       // Durante el partido la planilla se va llenando más rápido de lo que
       // gviz refresca su caché: el plantel del proxy es el más fresco.
       if (v.jugadores && v.jugadores.length >= (m.jugadores || []).length) m.jugadores = v.jugadores;
@@ -24432,9 +24465,9 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261203c" defer></script>
+<script src="/redesign/csb-v3.js?v=20261204" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
-<link rel="stylesheet" href="/redesign/vivo.css?v=2">
+<link rel="stylesheet" href="/redesign/vivo.css?v=3">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>
 </html>

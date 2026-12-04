@@ -208,6 +208,10 @@
       else if (nav === 'nido') goNido();
       else if (nav === 'h2h') { closeMore(); openH2H(el.dataset.h2hMode); }
       else if (nav === 'more') toggleMore();
+      // "Ver el torneo" del cartel de campeones: el torneo de liga que se
+      // ganó (Fecha a Fecha, tabla…), no lo que muestre En Vivo ahora (que
+      // con la liga terminada pasa a la Copa Challenger o al aviso).
+      else if (nav === 'liga') { goTab('posiciones', el.dataset.sqTarget); safe(() => showTorneo('apertura')); window.scrollTo(0, 0); }
       else goTab(nav, el.dataset.sqTarget);
       return;
     }
@@ -489,7 +493,7 @@
           <div><b>${own.gf}:${own.gc}</b><span>Goles</span></div>
           <div><b>${efec}%</b><span>Efectividad</span></div>
         </div>
-        <div class="v3-champ-act"><button class="v3-btn" data-nav="posiciones" data-sq-target="${k}">Ver el torneo</button><button class="v3-btn-ghost" data-nav="graficos" data-sq-target="${k}">Palmarés</button></div>
+        <div class="v3-champ-act"><button class="v3-btn" data-nav="liga" data-sq-target="${k}">Ver el torneo</button><button class="v3-btn-ghost" data-nav="graficos" data-sq-target="${k}">Palmarés</button></div>
       </div>`);
     });
     const html = out.join('');
@@ -1252,7 +1256,7 @@
     const tit = ['a', 'b'].reduce((n, k) => n + ((getData(k) || {}).titulos || []).length, 0);
     const champs = ['a', 'b'].filter(k => { const d = getData(k); const e = d && ownRow(k) ? safe(() => _csbEstadoTorneo(d.tabla)) : null; return e && e.estado === 'campeon'; });
     const html = `
-      ${champs.map(k => `<button class="mh-champ" data-nav="posiciones" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
+      ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
       <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
       <div class="mh-qa">
         <button data-nav="posiciones"><span>${I.vivo}</span>Torneo</button>
