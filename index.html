@@ -15921,7 +15921,18 @@ function _parseHistTorneosSheet(rows) {
     torneos.push({ competencia: comp, anio: Number(yr), pj, pg: num(at(r, 'pg')), pe: num(at(r, 'pe')), pp: num(at(r, 'pp')),
       gf: num(at(r, 'gf')), gc: num(at(r, 'gc')), vi: num(at(r, 'vi')), pts: num(at(r, 'pts')) || null, pos: pos || null });
   }
-  return { torneos, historico };
+  // "Final Apertura AIFA D" / "Promocion Clausura AIFA C": son partidos extra
+  // del mismo torneo, no un torneo aparte — se suman al torneo del mismo año
+  // (si no, contaba dos títulos/ascensos por el mismo campeonato).
+  const nn = v => norm(v).replace(/\s+/g, ' ');
+  const out = [];
+  for (const t of torneos) {
+    const m = /^(final|semifinal|promocion|reducido|desempate|definicion)( de| del)? (.+)$/.exec(nn(t.competencia));
+    const padre = m && torneos.find(o => o !== t && o.anio === t.anio && nn(o.competencia) === m[3]);
+    if (!padre) { out.push(t); continue; }
+    for (const k of ['pj', 'pg', 'pe', 'pp', 'gf', 'gc', 'vi']) padre[k] = (padre[k] || 0) + (t[k] || 0);
+  }
+  return { torneos: out, historico };
 }
 // Junta la lista de la hoja (manda en los números y en qué torneos hay) con
 // lo que ya sabe la página de cada torneo (puesto final con su detalle tipo
