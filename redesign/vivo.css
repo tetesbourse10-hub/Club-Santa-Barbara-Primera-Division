@@ -99,3 +99,5 @@ body.vv-open { overflow: hidden; }
 .chx-xi-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
 .chx-xi-h b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 22px; text-transform: uppercase; color: #eef6f1; }
 .chx-xi-h .ap-fd-share-row { margin: 0; }
+.chx-live { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 999px; background: #ff6b6b; color: #2a0505; font: 800 13px 'Inter', system-ui, sans-serif; cursor: pointer; }
+.chx-live .vv-dot { background: #2a0505; }

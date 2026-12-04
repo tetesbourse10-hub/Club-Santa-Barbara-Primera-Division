@@ -21268,7 +21268,12 @@ function _challengerANextMatch() {
 window.openChallenger = function () {
   const landing = document.getElementById('landing');
   if (currentData !== DATA_A || (landing && landing.style.display !== 'none')) openSection('a');
-  showHistoricoTorneo('challenger-2026a');
+  // Antes de jugarse (y mientras se juega) la Challenger vive en "En Vivo";
+  // recién terminada pasa a Torneos con su resultado.
+  const m = _challengerMatch();
+  const jugada = m && m.resultado != null && m.resultado !== '' && !m.estadoVivo;
+  if (jugada) showHistoricoTorneo('challenger-2026a');
+  else showTab('posiciones', document.querySelectorAll('#main-nav button')[1]);
   window.scrollTo(0, 0);
 };
 function _csbFinTorneoBanner(isA, d, nombre) {
@@ -21325,7 +21330,8 @@ function renderChallenger() {
   const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(m.lugar))}&z=15&output=embed` : '';
   box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
     <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
-      <p>El campeón del Apertura contra el campeón del Clausura.</p></div>
+      <p>El campeón del Apertura contra el campeón del Clausura.</p>
+      ${!played && m.estadoVivo ? `<button class="chx-live" onclick="window.csbVivo && csbVivo.open()"><i class="vv-dot"></i>Se está jugando · Seguilo en vivo →</button>` : ''}</div>
     <div class="chx-match">${rvTeam}${center}${usTeam}</div>
     <div class="chx-info">
       <div><span>Cancha</span><b>${m.lugar || 'A confirmar'}${/neutral/i.test(m.local || '') ? ' <em>(neutral)</em>' : ''}</b>${maps ? `<a href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
@@ -21345,7 +21351,9 @@ function renderChallenger() {
       const share = tmp.querySelector('.ap-fd-share-row');
       if (grid) {
         const tit = (m.jugadores || []).some(j => j.titular);
-        box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? 'El 11 probable' : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
+        // Con el partido en marcha (o ya en la hora), el probable pasa a titular
+        const arranco = !!m.estadoVivo || (dt && Date.now() >= dt.getTime());
+        box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? (arranco ? 'El 11 titular' : 'El 11 probable') : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
       }
     } catch (e) { console.error('[Challenger] 11 probable:', e); }
   }
@@ -24467,7 +24475,7 @@ if (window.__OG_BUILD__) {
 </script>
 <script src="/redesign/csb-v3.js?v=20261204" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
-<link rel="stylesheet" href="/redesign/vivo.css?v=3">
+<link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>
 </html>
