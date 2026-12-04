@@ -21335,6 +21335,20 @@ function renderChallenger() {
     ${mapEmbed ? `<iframe class="chx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de la cancha"></iframe>` : ''}
     <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
   </section>`);
+  // El 11 probable / citados: la misma cancha + titulares/suplentes de la
+  // ficha de Fecha a Fecha de la liga, apenas haya citación cargada.
+  if (!played && (m.jugadores || []).some(j => j.citado || j.titular)) {
+    try {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = buildFechaDetailHTML((DATA_A_CHALLENGER2026.partidos || [])[0] || { rival: m.rival, local: m.local }, m);
+      const grid = tmp.querySelector('.ap-detail-grid');
+      const share = tmp.querySelector('.ap-fd-share-row');
+      if (grid) {
+        const tit = (m.jugadores || []).some(j => j.titular);
+        box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? 'El 11 probable' : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
+      }
+    } catch (e) { console.error('[Challenger] 11 probable:', e); }
+  }
   Promise.resolve(_loadPartidosCache()).then(all => {
     const el = document.getElementById('chx-h2h');
     if (!el) return;
@@ -22884,6 +22898,12 @@ async function loadLiveData() {
       if (!v) return;
       m.marcadorVivo = v.marcadorVivo || '';
       m.estadoVivo = v.estadoVivo || '';
+      // gviz a veces devuelve la celda Lugar vacía en esta pestaña (la
+      // cancha quedaba "A confirmar" aunque estuviera cargada) — el proxy
+      // la trae bien, igual que la formación.
+      if (!m.lugar && v.lugar) m.lugar = v.lugar;
+      if (!m.formacionCSB && v.formacionCSB) m.formacionCSB = v.formacionCSB;
+      if (!m.formacionRival && v.formacionRival) m.formacionRival = v.formacionRival;
       // Durante el partido la planilla se va llenando más rápido de lo que
       // gviz refresca su caché: el plantel del proxy es el más fresco.
       if (v.jugadores && v.jugadores.length >= (m.jugadores || []).length) m.jugadores = v.jugadores;
@@ -24447,7 +24467,7 @@ if (window.__OG_BUILD__) {
 </script>
 <script src="/redesign/csb-v3.js?v=20261204" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
-<link rel="stylesheet" href="/redesign/vivo.css?v=2">
+<link rel="stylesheet" href="/redesign/vivo.css?v=3">
 <script src="/redesign/vivo.js?v=1" defer></script>
 </body>
 </html>
