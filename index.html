@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204f">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204g">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -16983,7 +16983,8 @@ function renderHistorialDetalle(rival) {
         <div class="hdx-id">
           <span class="hdx-crest"><img src="${rivalCrest}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span>${esc(ini)}</span></span>
           <div><span class="jx-kicker">${esc(currentData.nombre || '')} vs</span><h2 class="jx-h">${esc(rival)}</h2>
-            <span class="hdx-sub">${matches.length} partido${matches.length !== 1 ? 's' : ''} desde ${isB ? '2021' : '2016'}</span></div>
+            <span class="hdx-sub">${matches.length} partido${matches.length !== 1 ? 's' : ''} desde ${isB ? '2021' : '2016'}</span>
+            ${window.csbCampeones ? csbCampeones.chipHtml(rival) : ''}</div>
         </div>
         <div class="hdx-sum">
           <div class="hvx-rec"><div class="w"><b>${pg}</b><span>Ganados</span></div><div class="d"><b>${pe}</b><span>Empatados</span></div><div class="l"><b>${pp}</b><span>Perdidos</span></div></div>
@@ -17000,6 +17001,7 @@ function renderHistorialDetalle(rival) {
           ${groupsHtml}
         </div>
         <aside ${_mpP('hdx', 'datos', 'part', 'hdx-aside')}>
+          ${window.csbCampeones ? csbCampeones.resumenHtml(rival) : ''}
           ${recent.length ? `<div class="v3-card"><div class="hdx-card-h">Últimos partidos <small>más reciente primero</small></div>
             <div class="hdx-form">${recent.map(m => `<span class="hdx-res r-${rc(m)}">${esc(m.resultado)}</span>`).join('')}</div></div>` : ''}
           <div class="v3-card"><div class="hdx-card-h">Local y visitante</div>${splitCard('Local', sL)}${splitCard('Visitante', sV)}</div>
@@ -20030,6 +20032,7 @@ function renderGraficos() {
           <div><b>${T.gf}:${T.gc}</b><span>Goles</span></div>
         </div>
       </section>
+      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
       ${_mpTabs('tax', [['temp', 'Temporadas'], ['hist', 'Palmarés y evolución']], 'temp')}
       <div ${_mpP('tax', 'hist', 'temp')}>
       ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
@@ -21481,9 +21484,11 @@ function _csbFinTorneoBanner(isA, d, nombre) {
 // Vista de la Copa Challenger: previa (cruce, fecha, cancha, cómo llegó
 // cada uno, historial vs el rival) y, cuando ya se jugó, el resultado
 // arriba + las pestañas normales de copa (plantel, ficha del partido).
-// Campeones históricos de la Copa Challenger AIFA (placa oficial de AIFA).
+// Campeones históricos de la Copa Challenger AIFA (placa oficial de AIFA;
+// 2011 sale del Anuario de AIFA).
 // `via`: cómo llegó / quiénes jugaron la final.
 const CHALLENGER_CAMPEONES = [
+  { anio: 2011, club: 'SITAS "A"', via: 'Final' },
   { anio: 2013, club: 'SITAS "A"', via: 'Apertura y Clausura' },
   { anio: 2014, club: 'GEBA', via: 'Torneo oficial' },
   { anio: 2015, club: 'GEBA', via: 'Torneo oficial' },
@@ -21509,7 +21514,14 @@ function _challengerCampeonesHtml(m, played) {
   const filas = [...CHALLENGER_CAMPEONES, { anio: 2026, club: gano == null ? null : gano ? 'SANTA BÁRBARA "A"' : String(rival).toUpperCase(), via: `${_rcxTitle(rival)} vs Santa Bárbara`, final: gano == null, csb: gano === true }];
   const titulos = {};
   filas.forEach(f => { if (f.club) titulos[f.club] = (titulos[f.club] || 0) + 1; });
-  return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span></div>
+  // Títulos por club (no desparramados por año)
+  const rank = Object.entries(titulos).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const anios = c => filas.filter(f => f.club === c).map(f => f.anio).join(' · ');
+  const rankHtml = `<div class="chx-rank"><div class="chx-rank-h"><span>Club</span><span>Títulos</span></div>${rank.map(([c, n], i) => `<div class="chx-rank-r${/SANTA B/.test(c) ? ' csb' : ''}">
+      <span class="chx-rank-p">${i + 1}</span><span class="chx-rank-c"><b>${_rcxTitle(c)}</b><small>${anios(c)}</small></span><span class="chx-rank-n">${'🏆'.repeat(Math.min(n, 4))}<b>${n}</b></span></div>`).join('')}</div>`;
+  return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span>
+      <button class="chx-palm-all" onclick="window.csbCampeones && csbCampeones.open()">Todos los campeones de AIFA →</button></div>
+    ${rankHtml}
     <div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
       <span class="chx-palm-y">${f.anio}</span>
       <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${_rcxTitle(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
@@ -24727,7 +24739,8 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261204c" defer></script>
+<script src="/redesign/csb-v3.js?v=20261204d" defer></script>
+<script src="/redesign/campeones.js?v=1" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=2" defer></script>

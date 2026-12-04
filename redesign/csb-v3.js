@@ -595,6 +595,7 @@
   const SECTIONS = [
     { label: 'Inicio', sub: 'Página principal del club', icon: I.home, run: () => goHome() },
     { label: 'El Nido', sub: 'Base de datos de todos los jugadores', icon: I.nido, run: () => goNido() },
+    { label: 'Campeones AIFA', sub: 'Todos los campeones por categoría, copas y títulos por club', icon: '🏆', run: () => window.csbCampeones && window.csbCampeones.open() },
     { label: 'Cara a cara', sub: 'Comparar dos jugadores', icon: I.h2h, run: () => openH2H() },
   ];
   ['a', 'b'].forEach(k => {
