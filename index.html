@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204d">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204e">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -15023,14 +15023,14 @@ function _top5PodiumHtml(items) {
   const podiumHtml = top3.map((it, i) => `
     <div class="t5-pcol t5-p${i + 1}">
       <div class="t5-pbadge">${badges[i]}</div>
-      <div class="t5-pavatar">${_rivalInitials(it.nombre)}</div>
+      <div class="t5-pavatar">${_playerAvatarInner(it.nombre, _rivalInitials(it.nombre))}</div>
       <div class="t5-pname">${pl(it.nombre)}</div>
       <div class="t5-pval">${it.val}</div>
     </div>`).join('');
   const restHtml = rest.map((it, i) => `
     <div class="t5-rrow">
       <span class="t5-rrank">${i + 4}</span>
-      <span class="t5-ravatar">${_rivalInitials(it.nombre)}</span>
+      <span class="t5-ravatar">${_playerAvatarInner(it.nombre, _rivalInitials(it.nombre))}</span>
       <span class="t5-rname">${pl(it.nombre)}</span>
       <span class="t5-rval">${it.val}</span>
     </div>`).join('');
@@ -15511,7 +15511,7 @@ function renderResumen() {
     const onPodium = rank <= 3;
     return `<div class="rv3-tr5${rank === 1 ? ' rv3-p1' : ''}">
       <span class="rv3-rk${onPodium ? ' rv3-m' + rank : ''}">${rank}</span>
-      <span class="rv3-av">${_rivalInitials(jug.nombre)}</span>
+      <span class="rv3-av">${_playerAvatarInner(jug.nombre, _rivalInitials(jug.nombre))}</span>
       <span class="rv3-nm">${pl(jug.nombre)}</span>
       <span class="rv3-v2" style="color:${accent.color}">${jug.valor}</span>
     </div>`;
@@ -19647,7 +19647,7 @@ const SEED_GRAFICOS_B = [
   { competencia:'Apertura AIFA D',           anio:2022, pj:12, pg:6,  pe:1, pp:5, gf:20, gc:18, vi:3, pts:19,   pos:'7°' },
   { competencia:'Clausura AIFA D',           anio:2022, pj:12, pg:5,  pe:4, pp:3, gf:25, gc:18, vi:null, pts:19, pos:'5°' },
   // 2021
-  { competencia:'Apertura AIFA D',           anio:2021, pj:12, pg:7,  pe:2, pp:2, gf:27, gc:14, vi:3, pts:23,   pos:'4°' },
+  { competencia:'Apertura AIFA D',           anio:2021, pj:12, pg:7,  pe:2, pp:2, gf:27, gc:14, vi:3, pts:23,   pos:'5°' },
   { competencia:'Recopa',                    anio:2021, pj:1,  pg:0,  pe:0, pp:1, gf:0,  gc:4,  vi:0, pts:null, pos:'Octavos de Final' },
 ];
 
@@ -22243,7 +22243,7 @@ function _paintNidoRotator() {
   if (bignumEl) _softSetHtml(bignumEl, `<span class="lc-bignum-val" style="color:${color}">${g.val}</span>`);
   if (captionEl) _softSetHtml(captionEl, `<span class="lc-nido-caption">${g.metricLabel} · ${g.catLabel}</span>`);
   if (playerEl) _softSetHtml(playerEl, `<span class="lc-nido-player-row">
-    <span class="lc-nido-avatar" style="background:${color}26;color:${color}">${initials}</span>
+    <span class="lc-nido-avatar" style="background:${color}26;color:${color}">${_playerAvatarInner(g.top.nombre, initials)}</span>
     <span class="lc-nido-name">${g.top.nombre}</span>
   </span>`);
   // Puntitos de rotación (3, el activo más largo) — puramente decorativos,
@@ -23495,7 +23495,7 @@ async function loadLiveData() {
     return (p.teams || []).map(t => `<span class="nv3-team nv3-team-${t}">${t === 'a' ? 'A' : 'B'}</span>`).join('');
   }
   function nv3Avatar(p, cls = '') {
-    return `<span class="nv3-av ${cls}" style="--pc:${nv3PosC(p.pos)}">${nv3Esc(nv3Ini(p.nombre))}</span>`;
+    return `<span class="nv3-av ${cls}" style="--pc:${nv3PosC(p.pos)}">${_playerAvatarInner(p.nombre, nv3Esc(nv3Ini(p.nombre)))}</span>`;
   }
   function nv3PosPill(p) {
     const pos = normPos(p.pos);
@@ -24033,12 +24033,12 @@ function _jxBody(team) {
   const podium = (!st.asc && !q && list.length >= 3 && (list[0][k] || 0) > 0) ? `<div class="nv3-podium">${[1, 0, 2].map(i => {
     const p = list[i];
     return `<button class="nv3-pod nv3-pod-${i + 1}" onclick="goToPlayer('${_jxJs(p.nombre)}')"><span class="nv3-pod-place">${i + 1}º</span>
-      <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span>
+      <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span>
       <span class="nv3-pod-name">${_jxEsc(p.nombre)}</span><span class="nv3-pod-val">${fmt(p[k], k)}</span><span class="nv3-pod-lbl">${_jxEsc(m.l)}</span></button>`;
   }).join('')}</div>` : '';
   const rows = list.map((p, i) => `<tr onclick="goToPlayer('${_jxJs(p.nombre)}')">
     <td class="jx-rk${!st.asc && i < 3 ? ' m' + (i + 1) : ''}">${i + 1}</td>
-    <td class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></td>
+    <td class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></td>
     ${cols.map(c => {
       const on = c === k, v = p[c] || 0, mm = _JX_META[c] || {};
       return `<td class="jx-num${on ? ' on' : ''}" style="${on ? `--c:${mm.c}` : ''}"><span style="${v ? `color:${mm.c}` : ''}">${v ? fmt(v, c) : '<i>0</i>'}</span>${on ? `<u><s style="width:${Math.max(3, Math.round(v / max * 100))}%;background:${mm.c}"></s></u>` : ''}</td>`;
@@ -24101,7 +24101,7 @@ function renderDebuts() {
       <div class="jxd-cards">${grouped[yr].map(p => {
         const r = res(p.resultado);
         return `<div class="jxd-card" onclick="goToPlayer('${_jxJs(p.nombre)}')">
-          <div class="jxd-card-top"><span class="nv3-av">${_jxEsc(_jxIni(p.nombre))}</span><div class="jxd-card-id"><b>${_jxEsc(p.nombre)}</b>${p.edad ? `<small>${p.edad} años en su debut</small>` : ''}</div></div>
+          <div class="jxd-card-top"><span class="nv3-av">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><div class="jxd-card-id"><b>${_jxEsc(p.nombre)}</b>${p.edad ? `<small>${p.edad} años en su debut</small>` : ''}</div></div>
           ${p.rival ? `<div class="jxd-match"><span class="jxd-crest">${crest(p.rival)}</span><span class="jxd-vs">vs ${_jxEsc(p.rival)}</span>${p.resultado ? `<span class="jxd-res ${r || ''}">${_jxEsc(p.resultado)}</span>` : ''}</div>` : ''}
           ${(p.gol || p.asist) ? `<div class="jxd-badges">${p.gol ? '<span class="g">⚽ Gol en el debut</span>' : ''}${p.asist ? '<span class="a">👟 Asistencia</span>' : ''}</div>` : ''}
         </div>`;
@@ -24280,7 +24280,7 @@ function _jxyRankingsHtml(players) {
     return `<div class="jxyp-rank" style="--rc:${c}">
       <div class="jxyp-rank-h">${title}</div>
       <div class="jxyp-rank-lead" onclick="goToPlayer('${_jxJs(lead.nombre)}')">
-        <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(lead.pos)}">${_jxEsc(_jxIni(lead.nombre))}</span>
+        <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(lead.pos)}">${_playerAvatarInner(lead.nombre, _jxEsc(_jxIni(lead.nombre)))}</span>
         <span class="jxyp-rank-id"><b>${_jxEsc(lead.nombre)}</b>${lead.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(lead.pos)}">${_jxEsc(lead.pos)}</span>` : ''}</span>
         <span class="jxyp-rank-v">${lead[k]}<small>${sfx}</small></span>
       </div>
@@ -24311,7 +24311,7 @@ function _jxyTableHtml(players, sortCol, asc, query, sortFn) {
   const ths = _JXY_COLS.map((c, i) => `<th class="${i ? 'jx-num' : ''} ${sortCol === i ? 'on' : ''}" onclick="${sortFn}(${i})" style="cursor:pointer">${c.label}${sortCol === i ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('');
   const trs = rows.map((p, i) => `<tr onclick="goToPlayer('${_jxJs(p.nombre)}')">
     <td class="jx-rk ${i < 3 && !query ? 'm' + (i + 1) : ''}">${i + 1}</td>
-    <td><div class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></div></td>
+    <td><div class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></div></td>
     ${_JXY_COLS.slice(1).map((c, j) => {
       const v = p[c.key] || 0, on = sortCol === j + 1;
       const txt = c.dec ? v.toFixed(2).replace('.', ',') : v;

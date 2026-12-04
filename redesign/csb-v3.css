@@ -3661,3 +3661,8 @@ td > .pl-pos-alt { margin-left: 2px; }
 .csb-zoom span { font-family: var(--v3-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 1.3rem; text-transform: uppercase; color: #fff; }
 .csb-zoom-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
 @keyframes csbZoomIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Foto de perfil dentro de los demás círculos de jugador (El Nido, plantel,
+   Top 5 / Top 10 del Resumen, estadísticas anuales, debuts, inicio). */
+.nv3-av:has(.csb-ph), .t5-pavatar:has(.csb-ph), .t5-ravatar:has(.csb-ph), .rv3-av:has(.csb-ph), .lc-nido-avatar:has(.csb-ph) { padding: 0; overflow: hidden; }
+.nv3-av:has(.csb-ph) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc) 70%, transparent); }
