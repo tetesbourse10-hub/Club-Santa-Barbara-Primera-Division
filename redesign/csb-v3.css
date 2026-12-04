@@ -3666,3 +3666,26 @@ td > .pl-pos-alt { margin-left: 2px; }
    Top 5 / Top 10 del Resumen, estadísticas anuales, debuts, inicio). */
 .nv3-av:has(.csb-ph), .t5-pavatar:has(.csb-ph), .t5-ravatar:has(.csb-ph), .rv3-av:has(.csb-ph), .lc-nido-avatar:has(.csb-ph) { padding: 0; overflow: hidden; }
 .nv3-av:has(.csb-ph) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc) 70%, transparent); }
+
+/* Nombre de club rival → Historial vs Clubes */
+.rv-link { cursor: pointer; text-decoration: underline transparent; text-underline-offset: 3px; transition: text-decoration-color .15s, color .15s; }
+.rv-link:hover, .rv-link:focus-visible { text-decoration-color: currentColor; color: var(--v3-green, #34d17b); outline: none; }
+.cd-rival-name .rv-link { display: inline-flex; align-items: center; gap: inherit; }
+.v3-sr-crest { background: none; }
+.v3-sr-crest .rival-avatar { width: 34px; height: 34px; }
+
+/* Copa Challenger · campeones históricos */
+.chx-palm { padding: 14px; border-radius: 16px; background: rgba(3, 14, 8, 0.35); border: 1px solid var(--v3-line-2); display: flex; flex-direction: column; gap: 10px; }
+.chx-palm-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.chx-palm-h b { font-family: var(--v3-display); font-size: 1.05rem; text-transform: uppercase; color: #fff; }
+.chx-palm-h span { font-size: .75rem; color: var(--v3-muted, #8fb3a0); }
+.chx-palm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.chx-palm-r { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.03); }
+.chx-palm-y { font-family: var(--v3-display); font-size: 1.15rem; color: var(--v3-gold, #e8c15a); min-width: 42px; }
+.chx-palm-c { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.chx-palm-c b { font-size: .86rem; color: #fff; }
+.chx-palm-c small { font-size: .7rem; color: var(--v3-muted, #8fb3a0); }
+.chx-palm-n { font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: var(--v3-gold, #e8c15a); background: rgba(232,193,90,.1); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+.chx-palm-r.off { opacity: .5; }
+.chx-palm-r.fin { background: rgba(232,193,90,.08); box-shadow: inset 0 0 0 1px rgba(232,193,90,.35); }
+.chx-palm-r.csb { background: rgba(52,209,123,.12); box-shadow: inset 0 0 0 1px rgba(52,209,123,.5); }

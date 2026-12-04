@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204e">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204f">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -12445,7 +12445,7 @@ function _cdMobileCardsHtml(rows, opts) {
       <div class="mrow-card cdl cdl-${_r}${clickable ? ' clickable' : ''}${isNext ? ' cdl-next' : ''}" data-cd-cond="${_cond}"${clickAttr}>
         <span class="cdl-f">${_flShort}</span>
         <span class="cdl-crest">${_rivalAvatarHtml(m.rival)}</span>
-        <span class="cdl-name"><b>${m.rival}</b>${isNext ? '<small class="cdl-nx">Próximo partido</small>' : _sub ? `<small>${_sub}</small>` : ''}</span>
+        <span class="cdl-name"><b>${_rivalLinkHtml(m.rival)}</b>${isNext ? '<small class="cdl-nx">Próximo partido</small>' : _sub ? `<small>${_sub}</small>` : ''}</span>
         <span class="cdl-score">${played ? (m.resultado || (m.gf + '-' + m.gc)) : (m.resultado && !/^[-—\s]*$/.test(String(m.resultado)) ? '⏸' : '—')}</span>
         ${clickable ? '<span class="cdl-go">›</span>' : ''}
       </div>`;
@@ -12997,7 +12997,7 @@ function buildCentroDatosHtml(matches, opts) {
     return `<tr${trAttrs}>
       <td class="cd-td-fecha">${_cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels)}</td>
       <td class="cd-td-rival">
-        <div class="cd-rival-name">${_rivalAvatarHtml(m.rival)}${m.rival}</div>
+        <div class="cd-rival-name">${_rivalLinkHtml(m.rival, _rivalAvatarHtml(m.rival) + m.rival)}</div>
         <div class="cd-cond">${_cdCondicion(m.local)}</div>
       </td>
       <td class="cd-td-res">${_cdResultadoBadge(m)}</td>
@@ -15305,8 +15305,8 @@ function renderResumen() {
     </div>`;
   const _ultimoRivalTeamHtml = ultimo ? `
     <div class="rv3-t">
-      <div class="rv3-sh">${_crestImgHtml(ultimo.rival)}</div>
-      ${ultimo.rival}
+      <div class="rv3-sh">${_rivalLinkHtml(ultimo.rival, _crestImgHtml(ultimo.rival))}</div>
+      ${_rivalLinkHtml(ultimo.rival)}
       ${_ultimoRivalPos ? `<div style="color:var(--rv3-mut);font-weight:500">${_ultimoRivalPos}</div>` : ''}
     </div>` : '';
   const _ultimoScoreHtml = `
@@ -15737,7 +15737,7 @@ function renderResumen() {
       return `<div class="rv5-dest-row" style="--c:${x.color}">
         <span class="rv5-dest-ico">${x.icon}</span>
         <div class="rv5-dest-mid"><small>${x.label}${names.length > 1 ? ` <em>· ${names.length} empatados</em>` : ''}</small>
-          <div class="rv5-dest-names">${shown.length ? shown.map(n => `<button onclick="goToPlayer('${_q(n)}')"><span class="rv5-av">${_e(_rivalInitials(n))}</span>${_e(n)}</button>`).join('') : '<span class="rv5-none">Todavía nadie</span>'}${extra > 0 ? `<span class="rv5-more">+${extra}</span>` : ''}</div></div>
+          <div class="rv5-dest-names">${shown.length ? shown.map(n => `<button onclick="goToPlayer('${_q(n)}')"><span class="rv5-av">${_playerAvatarInner(n, _e(_rivalInitials(n)))}</span>${_e(n)}</button>`).join('') : '<span class="rv5-none">Todavía nadie</span>'}${extra > 0 ? `<span class="rv5-more">+${extra}</span>` : ''}</div></div>
         <span class="rv5-dest-val"><b>${x.leader ? x.leader[1] : 0}</b><small>${x.unit}</small></span>
       </div>`;
     }).join('')}</div>
@@ -16361,6 +16361,27 @@ function renderHistorial() {
   }).catch(() => {});
 }
 
+// Clubes rivales para el buscador (csb-v3.js): Primera A (historial real si
+// ya se cargó, si no el listado base) y Primera B (su hoja de Historial vs
+// Clubes; se pide la primera vez que se abre el buscador).
+let _csbRivalesBPend = null;
+window._csbRivales = function () {
+  if (!_histDataB.length && !_csbRivalesBPend) {
+    _csbRivalesBPend = _loadHistorialResumenB().then(({ clubes }) => { if (clubes && clubes.length) _histDataB = clubes; }).catch(() => {});
+  }
+  let a = SEED_HISTORIAL;
+  try { if (_partidosCache && _partidosCache.length) a = _buildSummaryFromCache(_partidosCache).filter(r => r.rival && !/\b(apertura|clausura)\s*\d{4}\b/i.test(r.rival) && !/\brival\b/i.test(r.rival)); } catch (e) {}
+  return [
+    ...a.map(r => ({ rival: r.rival, pj: r.pj, pg: r.pg, pe: r.pe, pp: r.pp, sq: 'a' })),
+    ...(_histDataB || []).map(r => ({ rival: r.rival, pj: r.pj, pg: r.pg, pe: r.pe, pp: r.pp, sq: 'b' })),
+  ];
+};
+window._csbRivalesReady = () => _csbRivalesBPend || Promise.resolve();
+window._csbGoRival = function (sq, rival) {
+  if (typeof openSection === 'function') openSection(sq);
+  setTimeout(() => goToRivalHistorial(rival), 0);
+};
+
 // ── Parser for "Partidos Historial" sheet ── col A always blank, data in cells[1..8] ──
 let _partidosCache  = null;
 let _partidosCacheB = null;
@@ -16807,6 +16828,14 @@ function histGoToMatchFecha(navKey, locator, rivalName, isB) {
 // exacta de donde vine" (tendría que saber reconstruir 4 vistas distintas)
 // — sin _navPush, "Atrás" cae al fallback genérico y seguro de volverAtras()
 // (vuelve al listado de Historial vs Clubes, nunca a un estado roto).
+// Nombre de un club rival que lleva a su Historial vs Clubes al tocarlo
+// (Centro de Datos, Resumen). stopPropagation: la fila entera sigue llevando
+// a la fecha del partido.
+function _rivalLinkHtml(rival, inner) {
+  const r = String(rival || '');
+  if (!r || /^(libre|-)$/i.test(r.trim())) return inner ?? r;
+  return `<span class="rv-link" role="link" tabindex="0" onclick="event.stopPropagation();goToRivalHistorial('${r.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" title="Ver Historial vs ${r.replace(/"/g, '&quot;')}">${inner ?? r}</span>`;
+}
 function goToRivalHistorial(rival) {
   if (!rival) return;
   const badge = document.getElementById('section-badge');
@@ -21452,6 +21481,41 @@ function _csbFinTorneoBanner(isA, d, nombre) {
 // Vista de la Copa Challenger: previa (cruce, fecha, cancha, cómo llegó
 // cada uno, historial vs el rival) y, cuando ya se jugó, el resultado
 // arriba + las pestañas normales de copa (plantel, ficha del partido).
+// Campeones históricos de la Copa Challenger AIFA (placa oficial de AIFA).
+// `via`: cómo llegó / quiénes jugaron la final.
+const CHALLENGER_CAMPEONES = [
+  { anio: 2013, club: 'SITAS "A"', via: 'Apertura y Clausura' },
+  { anio: 2014, club: 'GEBA', via: 'Torneo oficial' },
+  { anio: 2015, club: 'GEBA', via: 'Torneo oficial' },
+  { anio: 2016, club: 'UBA', via: 'Apertura y Clausura' },
+  { anio: 2017, club: 'UBA', via: 'Torneo oficial' },
+  { anio: 2018, club: 'SITAS "A"', via: 'Torneo oficial' },
+  { anio: 2019, club: 'SITAS "A"', via: 'Apertura y Clausura' },
+  { anio: 2020, club: null, via: 'Sin actividad · Pandemia' },
+  { anio: 2021, club: null, via: 'Sin actividad · Pandemia' },
+  { anio: 2022, club: 'MACABI', via: 'Macabi vs Geba' },
+  { anio: 2023, club: 'MACABI', via: 'Macabi vs UBA' },
+  { anio: 2024, club: 'LA NEGRA', via: 'Regatas "A" vs La Negra' },
+  { anio: 2025, club: 'REGATAS "A"', via: 'Apertura y Clausura' },
+];
+function _challengerCampeonesHtml(m, played) {
+  const gf = Number(m && m.gf), gc = Number(m && m.gc);
+  let gano = null;
+  if (played) {
+    if (gf !== gc) gano = gf > gc;
+    else if (m.penales) { const p = String(m.penales).match(/(\d+)\D+(\d+)/); if (p) gano = (/visit|neutral/i.test(m.local || '') ? +p[2] > +p[1] : +p[1] > +p[2]); }
+  }
+  const rival = (m && m.rival) || 'Regatas "A"';
+  const filas = [...CHALLENGER_CAMPEONES, { anio: 2026, club: gano == null ? null : gano ? 'SANTA BÁRBARA "A"' : String(rival).toUpperCase(), via: `${_rcxTitle(rival)} vs Santa Bárbara`, final: gano == null, csb: gano === true }];
+  const titulos = {};
+  filas.forEach(f => { if (f.club) titulos[f.club] = (titulos[f.club] || 0) + 1; });
+  return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span></div>
+    <div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
+      <span class="chx-palm-y">${f.anio}</span>
+      <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${_rcxTitle(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
+      ${f.club && titulos[f.club] > 1 ? `<span class="chx-palm-n">${filas.filter(x => x.club === f.club && x.anio <= f.anio).length}° título</span>` : ''}
+    </div>`).join('')}</div></section>`;
+}
 function renderChallenger() {
   const m = _challengerMatch();
   const box = document.getElementById('torneo-copa-historico-content');
@@ -21490,6 +21554,7 @@ function renderChallenger() {
     </div>
     ${mapEmbed ? `<iframe class="chx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de la cancha"></iframe>` : ''}
     <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
+    ${_challengerCampeonesHtml(m, played)}
   </section>`);
   // El 11 probable / citados: la misma cancha + titulares/suplentes de la
   // ficha de Fecha a Fecha de la liga, apenas haya citación cargada.
@@ -24662,7 +24727,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261204b" defer></script>
+<script src="/redesign/csb-v3.js?v=20261204c" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=2" defer></script>

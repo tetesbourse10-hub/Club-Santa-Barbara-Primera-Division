@@ -613,7 +613,7 @@
     el.id = 'v3-search';
     el.innerHTML = `<div class="v3-modal-backdrop" data-close></div>
       <div class="v3-search-box" role="dialog" aria-label="Buscar">
-        <div class="v3-search-input-row">${I.search}<input id="v3-search-input" type="search" placeholder="Buscá un jugador, un plantel o una sección…" autocomplete="off" spellcheck="false"><button class="v3-icon-btn" data-close aria-label="Cerrar" style="width:32px;height:32px">${I.close}</button></div>
+        <div class="v3-search-input-row">${I.search}<input id="v3-search-input" type="search" placeholder="Buscá un jugador, un club rival o una sección…" autocomplete="off" spellcheck="false"><button class="v3-icon-btn" data-close aria-label="Cerrar" style="width:32px;height:32px">${I.close}</button></div>
         <div class="v3-search-results" id="v3-search-results"></div>
         <div class="v3-search-foot"><span>↑↓ moverse</span><span>Enter abrir</span><span>Esc cerrar</span></div>
       </div>`;
@@ -641,6 +641,7 @@
     const inp = $('#v3-search-input'); inp.value = ''; renderSearch();
     setTimeout(() => inp.focus(), 30);
     ensureNido().then(() => { if (el.classList.contains('open')) renderSearch(); });
+    if (g('_csbRivalesReady')) { safe(() => window._csbRivales()); window._csbRivalesReady().then(() => { if (el.classList.contains('open')) renderSearch(); }); }
   }
   function closeSearch() { const el = $('#v3-search'); if (el) el.classList.remove('open'); }
   function renderSearch() {
@@ -656,8 +657,18 @@
     } else {
       pl = [...players].sort((a, b) => (b.pj || 0) - (a.pj || 0)).slice(0, 5);
     }
+    // Clubes rivales → su Historial vs Clubes (Primera A y/o B)
+    let rv = [];
+    if (q) {
+      const all = (g('_csbRivales') && safe(() => window._csbRivales())) || [];
+      rv = all.map(r => {
+        const n = norm(r.rival);
+        const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9;
+        return { r, score };
+      }).filter(x => x.score < 9).sort((a, b) => a.score - b.score || (b.r.pj || 0) - (a.r.pj || 0)).slice(0, 6).map(x => x.r);
+    }
     const secs = SECTIONS.filter(s => !q || norm(s.label + ' ' + s.sub).includes(q)).slice(0, q ? 6 : 4);
-    srItems = [...pl.map(p => ({ type: 'p', p })), ...secs.map(s => ({ type: 's', s }))];
+    srItems = [...pl.map(p => ({ type: 'p', p })), ...rv.map(r => ({ type: 'r', r })), ...secs.map(s => ({ type: 's', s }))];
     srSel = 0;
     let html = '', i = 0;
     if (pl.length) {
@@ -667,6 +678,12 @@
         <div class="v3-sr-stats"><span><b>${p.pj || 0}</b>PJ</span><span><b>${p.goles || 0}</b>G</span><span><b>${p.asist || 0}</b>A</span></div></div>`).join('');
     } else if (q && !players.length) {
       html += '<div class="v3-sr-group">Jugadores</div><div class="v3-empty">Cargando la base de jugadores…</div>';
+    }
+    if (rv.length) {
+      html += '<div class="v3-sr-group">Clubes · Historial</div>';
+      html += rv.map(r => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-sr-ico v3-sr-crest">${safe(() => window._rivalAvatarHtml(r.rival)) || '🛡️'}</span>
+        <div class="v3-sr-main"><div class="v3-sr-name">${esc(r.rival)}</div><div class="v3-sr-sub">Historial vs Primera ${r.sq.toUpperCase()}</div></div>
+        <div class="v3-sr-stats"><span><b>${r.pj || 0}</b>PJ</span><span><b>${r.pg || 0}</b>G</span><span><b>${r.pe || 0}</b>E</span><span><b>${r.pp || 0}</b>P</span></div></div>`).join('');
     }
     if (secs.length) {
       html += '<div class="v3-sr-group">Secciones</div>';
@@ -680,7 +697,9 @@
   function runSr(i) {
     const it = srItems[i]; if (!it) return;
     closeSearch();
-    if (it.type === 'p') openPlayer(it.p.nombre); else it.s.run();
+    if (it.type === 'p') openPlayer(it.p.nombre);
+    else if (it.type === 'r') window._csbGoRival(it.r.sq, it.r.rival);
+    else it.s.run();
   }
 
   // ════════════════ CARA A CARA ════════════════
