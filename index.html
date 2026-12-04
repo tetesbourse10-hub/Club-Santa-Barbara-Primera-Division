@@ -22202,6 +22202,21 @@ setInterval(() => {
 
 function refreshCurrentView() {
   if (!currentData) return;
+  // Actualización automática (cada 60s / al volver a la pestaña): nunca tiene
+  // que cambiarte de lugar. En la home el plantel está oculto — se dibuja de
+  // nuevo al entrar, así que no se toca nada. Y si hay algo abierto encima
+  // (perfil, partido en vivo), lo de abajo se actualiza pero el link queda
+  // donde estás: antes pasaba a #a/tab/posiciones y, si el celular recargaba
+  // la página, volvías a En Vivo en vez del perfil.
+  const app = document.getElementById('app');
+  if (app && app.style.display === 'none') return;
+  const h0 = location.hash;
+  const pp = document.getElementById('player-profile-overlay');
+  const encima = (pp && pp.style.display !== 'none' && pp.offsetParent !== null) || !!document.getElementById('vv') || !/^#(a|b)\//.test(h0);
+  try { _refreshCurrentViewInner(); }
+  finally { if (encima && location.hash !== h0) history.replaceState(null, '', h0 || (location.pathname + location.search)); }
+}
+function _refreshCurrentViewInner() {
   // "En Vivo" decide qué mostrar según lo que se esté jugando (ver
   // showEnVivo): se vuelve a evaluar con cada carga, así pasa solo de
   // "Cargando…" a la Challenger y, cuando termina, al aviso de temporada.
@@ -24454,7 +24469,15 @@ if (window.__OG_BUILD__) {
   // sí) y se restaura una sola vez después de que la sección real ya se haya
   // reconstruido (mismo timing que el resto de los _tryRestore*/_tryOpen* de
   // abajo), nunca contra el landing en blanco de un instante antes.
-  const _saveScrollForReload = () => { try { sessionStorage.setItem('_csbScrollY', String(window.scrollY)); } catch (e) {} };
+  // En el celular el perfil scrollea adentro de su propio panel (no la
+  // ventana) y tiene pestañas (Resumen/Temporadas/Partidos): también se
+  // guardan, así si el teléfono recarga la página volvés al mismo lugar.
+  const _saveScrollForReload = () => { try {
+    sessionStorage.setItem('_csbScrollY', String(window.scrollY));
+    const ov = document.getElementById('player-profile-overlay');
+    if (ov && ov.style.display !== 'none' && /^#jugador\//.test(location.hash)) sessionStorage.setItem('_csbPP', JSON.stringify({ h: location.hash, y: ov.scrollTop, pane: window._ppPane || 'res' }));
+    else sessionStorage.removeItem('_csbPP');
+  } catch (e) {} };
   window.addEventListener('pagehide', _saveScrollForReload);
   window.addEventListener('beforeunload', _saveScrollForReload);
   function _restoreScrollAfterReload() {
@@ -24466,6 +24489,21 @@ if (window.__OG_BUILD__) {
     if (saved == null) return;
     const y = parseInt(saved, 10);
     if (Number.isFinite(y) && y > 0) setTimeout(() => window.scrollTo(0, y), 0);
+    let pp = null;
+    try { pp = JSON.parse(sessionStorage.getItem('_csbPP') || 'null'); sessionStorage.removeItem('_csbPP'); } catch (e) {}
+    if (pp && pp.h === location.hash) {
+      // El historial del jugador llega un toque después (su JSON) y agranda
+      // el perfil: se reintenta un par de veces, salvo que ya hayas tocado.
+      let toco = false;
+      const ov = document.getElementById('player-profile-overlay');
+      const stop = () => { toco = true; };
+      if (ov) ['touchstart', 'wheel', 'mousedown'].forEach(ev => ov.addEventListener(ev, stop, { once: true, passive: true }));
+      [60, 500, 1500].forEach((ms, i) => setTimeout(() => {
+        if (toco || !ov || ov.style.display === 'none') return;
+        if (i === 0 && pp.pane && pp.pane !== 'res' && typeof _ppSetPane === 'function') _ppSetPane(pp.pane);
+        if (pp.y > 0 && Math.abs(ov.scrollTop - pp.y) > 4) ov.scrollTop = pp.y;
+      }, ms));
+    }
   }
   if (location.hash) {
     // Resuelve la sección/pestaña ANTES de esperar el fetch (ver comentario
@@ -24543,6 +24581,6 @@ if (window.__OG_BUILD__) {
 <script src="/redesign/csb-v3.js?v=20261204b" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
-<script src="/redesign/vivo.js?v=1" defer></script>
+<script src="/redesign/vivo.js?v=2" defer></script>
 </body>
 </html>
