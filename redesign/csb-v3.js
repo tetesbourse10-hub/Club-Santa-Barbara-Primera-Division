@@ -18,6 +18,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const initials = n => String(n || '').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  // Foto de perfil del jugador (fotos/…, ver PLAYER_PHOTOS en index.html) o iniciales
+  const avatarIn = n => { const u = typeof window._playerPhotoUrl === 'function' ? window._playerPhotoUrl(n) : null; return u ? `<img class="csb-ph" src="${esc(u)}" alt="" loading="lazy">` : esc(initials(n)); };
   const g = name => (typeof window[name] === 'function' ? window[name] : null);
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
 
@@ -575,7 +577,7 @@
     box.innerHTML = top.map((p, i) => `
       <div class="v3-leader" data-player="${esc(p.nombre)}" role="button" tabindex="0">
         <span class="v3-rank">${i + 1}</span>
-        <span class="v3-avatar">${esc(initials(p.nombre))}</span>
+        <span class="v3-avatar">${avatarIn(p.nombre)}</span>
         <div style="min-width:0">
           <div class="v3-leader-name">${esc(p.nombre)}</div>
           <div class="v3-leader-meta">${p.pos ? `<span class="v3-pos">${esc(p.pos)}</span>` : ''}<span>${p.pj || 0} PJ</span>${(p.teams || []).map(t => `<span class="v3-sq-tag" data-sq="${t}">${t.toUpperCase()}</span>`).join('')}</div>
@@ -660,7 +662,7 @@
     let html = '', i = 0;
     if (pl.length) {
       html += `<div class="v3-sr-group">${q ? 'Jugadores' : 'Más partidos en el club'}</div>`;
-      html += pl.map(p => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-avatar">${esc(initials(p.nombre))}</span>
+      html += pl.map(p => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-avatar">${avatarIn(p.nombre)}</span>
         <div class="v3-sr-main"><div class="v3-sr-name">${esc(p.nombre)}</div><div class="v3-sr-sub">${esc(p.pos || 'Jugador')} · ${(p.teams || []).map(t => 'Primera ' + t.toUpperCase()).join(' y ')}</div></div>
         <div class="v3-sr-stats"><span><b>${p.pj || 0}</b>PJ</span><span><b>${p.goles || 0}</b>G</span><span><b>${p.asist || 0}</b>A</span></div></div>`).join('');
     } else if (q && !players.length) {
@@ -1014,7 +1016,7 @@
   function closeH2H() { const el = $('#v3-h2h'); if (el) el.classList.remove('open'); }
   function pCard(p, side, sub) {
     return `<div class="v3-h2h-card" data-side="${side}" data-player="${esc(p.nombre)}" title="Ver perfil">
-      <span class="v3-avatar">${esc(initials(p.nombre))}</span>
+      <span class="v3-avatar">${avatarIn(p.nombre)}</span>
       <div><div class="v3-h2h-card-name">${esc(p.nombre)}</div><div class="v3-h2h-card-sub">${sub}</div></div></div>`;
   }
   function renderH2H() {
@@ -1241,7 +1243,7 @@
     const M = [['goles', 'Goles'], ['asist', 'Asist.'], ['pj', 'PJ'], ['vallas', 'Vallas'], ['titulos', 'Títulos']];
     const top = (list || []).filter(p => (p[mhLeader] || 0) > 0).sort((a, b) => (b[mhLeader] || 0) - (a[mhLeader] || 0)).slice(0, 3);
     return `<div class="mh-chips" data-noptr>${M.map(([k, l]) => `<button class="${k === mhLeader ? 'on' : ''}" data-mh-leader="${k}">${l}</button>`).join('')}</div>
-      <div class="mh-lead">${top.length ? top.map((p, i) => `<button class="mh-lead-r" data-player="${esc(p.nombre)}"><span class="mh-rk r${i + 1}">${i + 1}</span><span class="v3-avatar">${esc(initials(p.nombre))}</span><span class="mh-lead-n"><b>${esc(p.nombre)}</b><small>${esc(p.pos || '')} · ${p.pj || 0} PJ</small></span><span class="mh-lead-v">${p[mhLeader]}</span></button>`).join('') : '<div class="v3-skel"></div><div class="v3-skel"></div>'}</div>`;
+      <div class="mh-lead">${top.length ? top.map((p, i) => `<button class="mh-lead-r" data-player="${esc(p.nombre)}"><span class="mh-rk r${i + 1}">${i + 1}</span><span class="v3-avatar">${avatarIn(p.nombre)}</span><span class="mh-lead-n"><b>${esc(p.nombre)}</b><small>${esc(p.pos || '')} · ${p.pj || 0} PJ</small></span><span class="mh-lead-v">${p[mhLeader]}</span></button>`).join('') : '<div class="v3-skel"></div><div class="v3-skel"></div>'}</div>`;
   }
   function mhNums() {
     const all = [...(safe(() => window._grafSource(false)) || []), ...(safe(() => window._grafSource(true)) || [])];

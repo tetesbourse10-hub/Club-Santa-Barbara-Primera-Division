@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261201c">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5797,6 +5797,22 @@ function _rivalInitials(nombre) {
 // Círculo de solo iniciales, SIN buscar ningún escudo — para nombres de
 // JUGADOR, no de club (ver _playerAvatarHtml, único caller). Reusa el mismo
 // wrapper/clases visuales que _rivalAvatarHtml, solo sin el <img>/onerror.
+// Fotos de perfil de jugadores: archivo en fotos/<slug>.webp (cuadrado,
+// ~480px, centrado en la cara). Para sumar una: agregar el archivo y su
+// nombre acá (en minúsculas, sin tildes, como lo normaliza normName).
+const PLAYER_PHOTOS = {
+  'segundo bourse': 'fotos/segundo-bourse.webp',
+};
+function _playerPhotoUrl(nombre) {
+  const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  return PLAYER_PHOTOS[k] || null;
+}
+window._playerPhotoUrl = _playerPhotoUrl;
+// Foto (si hay) o iniciales, para meter adentro de un avatar circular
+function _playerAvatarInner(nombre, initials) {
+  const u = _playerPhotoUrl(nombre);
+  return u ? `<img class="csb-ph" src="${u}" alt="" loading="lazy">` : initials;
+}
 function _playerAvatarHtml(nombre) {
   return `<span class="rival-avatar"><span class="rival-avatar-fallback" style="display:flex">${_rivalInitials(nombre)}</span></span>`;
 }
@@ -8809,7 +8825,7 @@ function _ppV2Render() {
   const hero = `<section class="ppv3-hero" style="--pc:${posC}">
     <svg class="ppv3-hero-lines" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c8ffe0" stroke-width="2"><circle cx="520" cy="150" r="80"/><line x1="520" y1="0" x2="520" y2="300"/><rect x="-20" y="70" width="130" height="160"/></svg>
     <div class="ppv3-hero-id">
-      <div class="ppv3-avatar">${initials}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
+      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}">${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
       <div class="ppv3-hero-txt">
         <div class="ppv3-hero-kicker"><span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}</h1>
@@ -9229,7 +9245,7 @@ function renderPlayerProfile(nombre) {
       <div id="pp2-modals"></div>
       <div class="pp-hero-card">
         <div class="pp-header">
-          <div class="pp-avatar">${initials}</div>
+          <div class="pp-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}">${_playerAvatarInner(s.nombre, initials)}</div>
           <div>
             <div class="pp-name">${s.nombre}</div>
             <div class="pp-pos">${posLabel}</div>
@@ -24473,7 +24489,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261204" defer></script>
+<script src="/redesign/csb-v3.js?v=20261204b" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=1" defer></script>

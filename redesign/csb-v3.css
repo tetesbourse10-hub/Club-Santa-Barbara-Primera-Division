@@ -3617,3 +3617,8 @@ td > .pl-pos-alt { margin-left: 2px; }
 .tpx .jxt-cp { margin: 1px 0; max-width: 100%; }
 .tpx .jxt-team b { white-space: nowrap; }
 @media (max-width: 1180px) { .tpx .jxt-table th.c-cp { width: 100px; } .tpx .jxt-cp { font-size: 0.58rem; } }
+
+/* Fotos de perfil de jugadores (PLAYER_PHOTOS en index.html) */
+.csb-ph { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.ppv3-avatar.has-ph, .pp-avatar.has-ph { padding: 0; overflow: visible; }
+.v3-avatar:has(.csb-ph) { padding: 0; overflow: hidden; background: none; }
