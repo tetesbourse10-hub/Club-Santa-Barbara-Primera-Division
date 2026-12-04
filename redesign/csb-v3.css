@@ -3752,3 +3752,23 @@ html.cmp-lock { overflow: hidden; }
 .chx-rank-c small { color: #8fb3a0; font-size: .7rem; }
 .chx-rank-n { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
 .chx-rank-n b { font-family: var(--v3-display, 'Barlow Condensed', sans-serif); font-size: 1.3rem; color: var(--v3-gold, #e8c15a); }
+/* Ficha de títulos (desde el Historial vs Clubes) */
+.cmp-ficha-ov { position: fixed; inset: 0; z-index: 9100; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(3px); }
+.cmp-ficha { position: relative; width: min(440px, 100%); max-height: 86vh; overflow-y: auto; border-radius: 20px; background: linear-gradient(180deg, #0f2a1c, #08170f); border: 1px solid rgba(232,193,90,.35); box-shadow: 0 20px 60px rgba(0,0,0,.5); padding: 18px; color: #e8f3ec; font-family: 'Inter', sans-serif; }
+.cmp-ficha-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 10px; border: 0; background: rgba(255,255,255,.08); color: #fff; font-size: 1.2rem; cursor: pointer; }
+.cmp-ficha-h { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
+.cmp-ficha-h span { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--v3-gold, #e8c15a); font-weight: 800; }
+.cmp-ficha-h h3 { margin: 2px 0 0; font-family: var(--v3-display, 'Barlow Condensed', sans-serif); font-size: 1.6rem; text-transform: uppercase; color: #fff; line-height: 1; }
+.cmp-ficha-crest .rival-avatar { width: 48px; height: 48px; }
+.cmp-ficha-k { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; }
+.cmp-ficha-k div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.cmp-ficha-k b { font-family: var(--v3-display, 'Barlow Condensed', sans-serif); font-size: 1.5rem; color: var(--v3-gold, #e8c15a); line-height: 1; }
+.cmp-ficha-k span { font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: #8fb3a0; margin-top: 3px; }
+.cmp-ficha-cat { padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.cmp-ficha-cat > div { display: flex; justify-content: space-between; align-items: center; }
+.cmp-ficha-cat b { font-size: .88rem; color: #fff; }
+.cmp-ficha-cat i { font-style: normal; font-weight: 800; color: var(--v3-gold, #e8c15a); }
+.cmp-ficha-cat p { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.cmp-ficha-cat p span { font-size: .72rem; padding: 3px 8px; border-radius: 8px; background: rgba(232,193,90,.1); color: #f3e3b3; }
+.cmp-ficha-cat p em { font-style: normal; color: #8fb3a0; }
+.cmp-ficha-go { margin-top: 14px; width: 100%; padding: 11px; border-radius: 12px; border: 1px solid rgba(52,209,123,.5); background: rgba(52,209,123,.12); color: #34d17b; font: 800 .84rem 'Inter', sans-serif; cursor: pointer; }

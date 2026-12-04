@@ -182,6 +182,40 @@
     for (const [re, k] of ALIAS) if (re.test(s)) return k;
     return s.replace(/\s+(A|B|C|D)$/, '');
   }
+  // Nombre tal como lo usa la página (Historial vs Clubes): "HARRODS" y no
+  // "Harrod's", "REGATAS" y no "Regatas Avellaneda", "SITAS B", etc. Si el
+  // club no está en la página, queda el nombre del anuario.
+  let _pageNames = null, _pageAt = 0;
+  function pageNames() {
+    if (!_pageNames || Date.now() - _pageAt > 30000) {
+      let list = [];
+      try { list = (window._csbRivales && window._csbRivales()) || []; } catch (e) {}
+      const m = new Map();
+      for (const r of list) {
+        const n = String(r.rival || '').trim(); if (!n) continue;
+        const k = famKey(n);
+        if (!m.has(k)) m.set(k, new Set());
+        m.get(k).add(n);
+      }
+      if (m.size) { _pageNames = m; _pageAt = Date.now(); } else return new Map();
+    }
+    return _pageNames;
+  }
+  const plain = v => norm(v).replace(/[“”"¨Ä]/g, '').replace(/'/g, '').replace(/\s+/g, ' ').trim();
+  function nombre(c) {
+    const k = famKey(c);
+    if (k === 'SANTA BARBARA') return 'SANTA BÁRBARA';
+    const set = pageNames().get(k);
+    if (!set || !set.size) return NOMBRE[k] ? NOMBRE[k].toUpperCase() : plain(c);
+    const names = [...set];
+    const p = plain(c);
+    const exact = names.find(n => plain(n) === p);
+    if (exact) return exact;
+    const base = names.find(n => famKey(n) === plain(n)) || names.sort((a, b) => a.length - b.length)[0];
+    const letra = (p.match(/\s([B-D])$/) || [])[1];
+    if (letra) return names.find(n => plain(n) === plain(base) + ' ' + letra) || base + ' ' + letra;
+    return base;
+  }
   const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DIV_ORD = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
   const COPA_ORD = ['Copa Challenger', 'Supercopa', 'Recopa', 'Copa Eduardo Ravano'];
@@ -202,7 +236,7 @@
     // del más reciente al más viejo: el club se muestra con su nombre actual
     for (const x of todos().sort((a, b) => b.y - a.y)) {
       const k = famKey(x.c);
-      if (!m.has(k)) m.set(k, { k, nombre: NOMBRE[k] || x.c.replace(/\s*"[A-Z]"$/, '').replace(/\s+(Azul|Blanco|Rojo|Sub 21)$/i, ''), tot: 0, liga: 0, copa: 0, cats: {} });
+      if (!m.has(k)) m.set(k, { k, nombre: nombre(k), tot: 0, liga: 0, copa: 0, cats: {} });
       const r = m.get(k);
       r.tot++; r[x.tipo]++; r.cats[x.cat] = (r.cats[x.cat] || 0) + 1;
     }
@@ -214,7 +248,7 @@
   function chipHtml(rival) {
     const t = titulosDe(rival);
     if (!t.length) return '';
-    return `<button class="cmp-chip" onclick="csbCampeones.open('${esc(famKey(rival)).replace(/'/g, "\\'")}')">🏆 ${t.length} título${t.length === 1 ? '' : 's'} en AIFA</button>`;
+    return `<button class="cmp-chip" onclick="csbCampeones.ficha('${esc(rival).replace(/'/g, "\\'")}')">🏆 ${t.length} título${t.length === 1 ? '' : 's'} en AIFA</button>`;
   }
   function resumenHtml(rival) {
     const t = titulosDe(rival);
@@ -230,8 +264,41 @@
     return `<div class="v3-card cmp-card"><div class="hdx-card-h">Títulos en AIFA <small>${t.length} desde 2009</small></div>
       ${order.map(c => `<div class="cmp-cat"><span>${esc(c)}</span><b>${cats[c].length}</b>
         <small>${cats[c].map(x => (x.t === 'Anual' || x.tipo === 'copa' ? '' : x.t.slice(0, 3) + '. ') + x.y).join(' · ')}</small></div>`).join('')}
-      <button class="cmp-more" onclick="csbCampeones.open('${esc(k).replace(/'/g, "\\'")}')">Ver todos los campeones →</button></div>`;
+      <button class="cmp-more" onclick="csbCampeones.ficha('${esc(rival).replace(/'/g, "\\'")}')">Ver ficha de títulos →</button></div>`;
   }
+
+  // ── Ficha de títulos de un club (ventanita) ──
+  function catOrder(a, b) {
+    const ia = a.startsWith('Primera') ? DIV_ORD.indexOf(a.slice(-1)) : 10 + COPA_ORD.indexOf(a);
+    const ib = b.startsWith('Primera') ? DIV_ORD.indexOf(b.slice(-1)) : 10 + COPA_ORD.indexOf(b);
+    return ia - ib;
+  }
+  function ficha(rival) {
+    const k = famKey(rival);
+    const t = titulosDe(rival);
+    const cats = {};
+    t.forEach(x => { (cats[x.cat] = cats[x.cat] || []).push(x); });
+    const liga = t.filter(x => x.tipo === 'liga').length;
+    const subs = LIGA.filter(x => x.s && famKey(x.s) === k).length;
+    let crest = '';
+    try { crest = window._rivalAvatarHtml ? window._rivalAvatarHtml(nombre(rival)) : ''; } catch (e) {}
+    closeFicha();
+    const ov = document.createElement('div');
+    ov.className = 'cmp-ficha-ov'; ov.id = 'cmp-ficha';
+    ov.innerHTML = `<div class="cmp-ficha" role="dialog" aria-label="Títulos de ${esc(nombre(rival))}">
+      <button class="cmp-ficha-x" data-fx aria-label="Cerrar">×</button>
+      <div class="cmp-ficha-h">${crest ? `<span class="cmp-ficha-crest">${crest}</span>` : ''}<div><span>Títulos en AIFA</span><h3>${esc(nombre(rival))}</h3></div></div>
+      <div class="cmp-ficha-k"><div><b>${t.length}</b><span>Títulos</span></div><div><b>${liga}</b><span>De liga</span></div><div><b>${t.length - liga}</b><span>Copas</span></div><div><b>${subs}</b><span>Subcampeón</span></div></div>
+      <div class="cmp-ficha-list">${t.length ? Object.keys(cats).sort(catOrder).map(c => `<div class="cmp-ficha-cat"><div><b>${esc(c)}</b><i>${cats[c].length}</i></div>
+        <p>${cats[c].map(x => `<span>${x.tipo === 'liga' && x.t !== 'Anual' ? esc(x.t) + ' ' : ''}${x.y}${nombre(x.c) !== nombre(rival) ? ` <em>${esc(nombre(x.c))}</em>` : ''}</span>`).join('')}</p></div>`).join('') : '<div class="cmp-none">Sin títulos registrados en AIFA desde 2009.</div>'}</div>
+      <button class="cmp-ficha-go" data-fgo>Ver la lista de todos los campeones →</button></div>`;
+    ov.addEventListener('click', e => {
+      if (e.target === ov || e.target.closest('[data-fx]')) return closeFicha();
+      if (e.target.closest('[data-fgo]')) { closeFicha(); open(rival); }
+    });
+    document.body.appendChild(ov);
+  }
+  function closeFicha() { document.getElementById('cmp-ficha')?.remove(); }
 
   // ── Sección "Campeones AIFA" ──
   const st = { tab: 'cat', div: 'A', q: '' };
@@ -247,14 +314,14 @@
     return `<div class="cmp-seg">${divs.map(d => `<button class="${d === st.div ? 'on' : ''}" data-div="${d}">Primera ${d}</button>`).join('')}</div>
       <div class="cmp-years">${years.map(y => `<div class="cmp-year"><span class="cmp-y">${y}</span><div>${rows.filter(r => r.y === y).map(r => `
         <div class="cmp-row${famKey(r.c) === 'SANTA BARBARA' ? ' csb' : ''}"><span class="cmp-t">${esc(r.t)}${r.nota ? ` <em>${esc(r.nota)}</em>` : ''}</span>
-          <b>🏆 ${esc(r.c)}</b>${r.s ? `<small>Sub: ${esc(r.s)}</small>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
+          <b>🏆 ${esc(nombre(r.c))}</b>${r.s ? `<small>Sub: ${esc(nombre(r.s))}</small>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   }
   function tabCopas() {
     const all = [...challenger(), ...COPAS];
     return COPA_ORD.map(c => {
       const rows = all.filter(x => x.t === c).sort((a, b) => b.y - a.y);
       if (!rows.length) return '';
-      return `<section class="cmp-copa"><h3>${esc(c)}</h3>${rows.map(r => `<div class="cmp-row${famKey(r.c) === 'SANTA BARBARA' ? ' csb' : ''}"><span class="cmp-t">${r.y}</span><b>🏆 ${esc(r.c)}</b>${r.f ? `<small>${esc(r.f)}</small>` : ''}</div>`).join('')}</section>`;
+      return `<section class="cmp-copa"><h3>${esc(c)}</h3>${rows.map(r => `<div class="cmp-row${famKey(r.c) === 'SANTA BARBARA' ? ' csb' : ''}"><span class="cmp-t">${r.y}</span><b>🏆 ${esc(nombre(r.c))}</b>${r.f ? `<small>${esc(r.f)}</small>` : ''}</div>`).join('')}</section>`;
     }).join('');
   }
   function tabClubes() {
@@ -264,7 +331,7 @@
       <div class="cmp-rank">${list.map((r, i) => `<details class="cmp-club${r.k === 'SANTA BARBARA' ? ' csb' : ''}"${st.open === r.k ? ' open' : ''} data-k="${esc(r.k)}">
         <summary><span class="cmp-pos">${i + 1}</span><span class="cmp-cn"><b>${esc(r.nombre)}</b><small>${esc(catsTxt(r.cats))}</small></span>
           <span class="cmp-n"><b>${r.tot}</b><small>${r.liga} liga · ${r.copa} copas</small></span></summary>
-        <div class="cmp-club-list">${titulosDe(r.k).map(x => `<span><b>${x.y}</b> ${esc(x.tipo === 'liga' ? x.t + ' · ' + x.cat : x.t)}${x.c !== r.nombre ? ` <em>(${esc(x.c)})</em>` : ''}</span>`).join('')}</div>
+        <div class="cmp-club-list">${titulosDe(r.k).map(x => `<span><b>${x.y}</b> ${esc(x.tipo === 'liga' ? x.t + ' · ' + x.cat : x.t)}${nombre(x.c) !== r.nombre ? ` <em>(${esc(nombre(x.c))})</em>` : ''}</span>`).join('')}</div>
       </details>`).join('') || '<div class="cmp-none">No hay campeones con ese nombre.</div>'}</div>`;
   }
   function render() {
@@ -307,9 +374,9 @@
     render(); const i = document.querySelector('#cmp [data-q]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} }
   });
   document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('#cmp .cmp-club') && e.target.open) st.open = e.target.dataset.k; }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.getElementById('cmp-ficha')) closeFicha(); else close(); } });
   window.addEventListener('popstate', () => { if (location.hash !== '#campeones') close(true); else if (!document.getElementById('cmp')?.classList.contains('open')) open(); });
   if (location.hash === '#campeones') setTimeout(() => open(), 400);
 
-  window.csbCampeones = { famKey, titulosDe, porClub, resumenHtml, chipHtml, open, close, LIGA, COPAS };
+  window.csbCampeones = { famKey, nombre, titulosDe, porClub, resumenHtml, chipHtml, ficha, open, close, LIGA, COPAS };
 })();

@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204g">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204h">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -21517,14 +21517,16 @@ function _challengerCampeonesHtml(m, played) {
   // Títulos por club (no desparramados por año)
   const rank = Object.entries(titulos).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const anios = c => filas.filter(f => f.club === c).map(f => f.anio).join(' · ');
+  // Mismo nombre que usa la página para cada club (ver csbCampeones.nombre)
+  const nom = c => (window.csbCampeones ? csbCampeones.nombre(c) : _rcxTitle(c));
   const rankHtml = `<div class="chx-rank"><div class="chx-rank-h"><span>Club</span><span>Títulos</span></div>${rank.map(([c, n], i) => `<div class="chx-rank-r${/SANTA B/.test(c) ? ' csb' : ''}">
-      <span class="chx-rank-p">${i + 1}</span><span class="chx-rank-c"><b>${_rcxTitle(c)}</b><small>${anios(c)}</small></span><span class="chx-rank-n">${'🏆'.repeat(Math.min(n, 4))}<b>${n}</b></span></div>`).join('')}</div>`;
+      <span class="chx-rank-p">${i + 1}</span><span class="chx-rank-c"><b>${nom(c)}</b><small>${anios(c)}</small></span><span class="chx-rank-n">${'🏆'.repeat(Math.min(n, 4))}<b>${n}</b></span></div>`).join('')}</div>`;
   return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span>
       <button class="chx-palm-all" onclick="window.csbCampeones && csbCampeones.open()">Todos los campeones de AIFA →</button></div>
     ${rankHtml}
     <div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
       <span class="chx-palm-y">${f.anio}</span>
-      <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${_rcxTitle(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
+      <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${nom(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
       ${f.club && titulos[f.club] > 1 ? `<span class="chx-palm-n">${filas.filter(x => x.club === f.club && x.anio <= f.anio).length}° título</span>` : ''}
     </div>`).join('')}</div></section>`;
 }
@@ -24740,7 +24742,7 @@ if (window.__OG_BUILD__) {
 }
 </script>
 <script src="/redesign/csb-v3.js?v=20261204d" defer></script>
-<script src="/redesign/campeones.js?v=1" defer></script>
+<script src="/redesign/campeones.js?v=2" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=2" defer></script>
