@@ -23,16 +23,11 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-// DEPLOY_PRIME_URL primero: `URL` es SIEMPRE el dominio canónico de
-// producción (constante en todos los contextos de deploy de Netlify),
-// mientras que DEPLOY_PRIME_URL es el del deploy ACTUAL — coincide con URL
-// en producción, pero en una Deploy Preview es el subdominio propio de esa
-// preview. Invertido (URL primero) fue un bug real: en cualquier Deploy
-// Preview, las URLs de imagen/página de partido terminaban apuntando a
-// producción (que todavía no tiene ese archivo) en vez de a la preview
-// donde sí existía — Facebook lo reportaba como "tipo de contenido de
-// imagen no válido" al pedir la imagen en el dominio equivocado. Mismo
-// criterio que ya usa correctamente scripts/generate-og.js.
+// Antes se usaba DEPLOY_PRIME_URL primero (para que en un Deploy Preview
+// las imágenes apunten a la propia preview), pero el club publica previews
+// directamente como producción, y eso dejaba todo apuntando al subdominio
+// de la preview. Contra: en una preview SIN publicar, las imágenes de un
+// partido nuevo apuntan a producción y todavía no existen ahí.
 // Siempre la dirección real del sitio (process.env.URL en Netlify), nunca la
 // del deploy preview (DEPLOY_PRIME_URL): un preview publicado a mano como
 // producción dejaba los links compartidos y los avisos apuntando a
