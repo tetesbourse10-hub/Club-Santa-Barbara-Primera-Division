@@ -12855,7 +12855,7 @@ function buildCentroDatosHtmlV2(matches, opts) {
       return `<tr class="cdx-row cdx-${res}${canClick ? ' cd-row-clickable' : ''}" ${canClick ? `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"` : ''}>
         <td class="cdx-f">${fLbl}</td>
         <td>${cond}</td>
-        <td><span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span></td>
+        <td>${_rivalLinkHtml(m.rival, `<span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span>`)}</td>
         <td>${resHtml}</td>
         <td class="cdx-c">${jugado ? _cdParciales(m.parciales) : '<span class="cdx-dim">—</span>'}</td>
         <td class="cdx-c">${posHtml}</td>
