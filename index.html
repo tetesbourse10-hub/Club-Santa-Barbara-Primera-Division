@@ -6723,7 +6723,9 @@ function _collectPlayerStats(nombre) {
   const titulos = (nidoA?.titulos || 0) + (nidoB?.titulos || 0);
   const titular = hasA || hasB ? (nidoA?.titular || 0) + (nidoB?.titular || 0) : (meA?.titular || 0) + (meB?.titular || 0);
   const sup     = hasA || hasB ? (nidoA?.suplente || 0) + (nidoB?.suplente || 0) : (meA?.entro || meA?.sup || 0) + (meB?.entro || meB?.sup || 0);
-  const rojas   = hasA || hasB ? (nidoA?.rojas || 0) + (nidoB?.rojas || 0) : (meA?.rojas || 0) + (meB?.rojas || 0);
+  const rojas   = Math.max(
+    hasA || hasB ? (nidoA?.rojas || 0) + (nidoB?.rojas || 0) : (meA?.rojas || 0) + (meB?.rojas || 0),
+    rojasList.reduce((a, p) => a + (p.rojas || 0), 0));
   // Solo viene de El Nido (columnas P/Q de "Jugadores Estadísticas") — no hay
   // fallback en el squad sheet local, así que queda en 0 mientras El Nido carga.
   const vallas  = (nidoA?.vallas || 0) + (nidoB?.vallas || 0);
@@ -6739,7 +6741,7 @@ function _collectPlayerStats(nombre) {
 
   // Per-category breakdown for the "Totales / Primera A / Primera B" metric
   // filter — same safeDiv guard so switching category never shows #DIV/0!.
-  function buildCategoria(nido, me) {
+  function buildCategoria(nido, me, catName) {
     const cPj      = nido?.pj    || 0;
     const cGoles   = nido?.goles || 0;
     const cAsist   = nido?.asist || 0;
@@ -6753,7 +6755,14 @@ function _collectPlayerStats(nombre) {
     // showed the correct number right next to it.
     const cTitular = nido?.titular || me?.titular || 0;
     const cSup     = nido?.suplente || me?.entro || me?.sup || 0;
-    const cRojas   = me?.rojas || 0;
+    // BUG REAL (reportado en el perfil de Segundo Bourse: al pasar de
+    // Totales a Primera A / Primera B las rojas no cerraban): acá se leía
+    // solo la planilla del torneo en curso (me.rojas), mientras Totales usa
+    // El Nido (toda la carrera). Ahora sale de El Nido igual que Totales, y
+    // nunca menos que las rojas que figuran en el historial de partidos de
+    // esa categoría (lo que muestra el filtro "Rojas").
+    const cRojasHist = partidos.filter(p => p.rojas > 0 && p.categoria === catName).reduce((a, p) => a + (p.rojas || 0), 0);
+    const cRojas   = Math.max(nido ? (nido.rojas || 0) : (me?.rojas || 0), cRojasHist);
     const cVallas  = nido?.vallas || 0;
     return {
       pj: cPj, titular: cTitular, sup: cSup, goles: cGoles, asist: cAsist, rojas: cRojas, titulos: cTitulos,
@@ -6763,8 +6772,8 @@ function _collectPlayerStats(nombre) {
   }
   const porCategoria = {
     total: { pj, titular, sup, goles, asist, rojas, titulos, vallas, vallasProm, promGol, promAsist, efectividadGA },
-    a: buildCategoria(nidoA, meA),
-    b: buildCategoria(nidoB, meB),
+    a: buildCategoria(nidoA, meA, 'Primera A'),
+    b: buildCategoria(nidoB, meB, 'Primera B'),
   };
 
   return {
@@ -8731,6 +8740,14 @@ function _ppV3MatchRow(p) {
   document.addEventListener('DOMContentLoaded', bind);
   setInterval(bind, 2000);
 })();
+// Botones que filtran el historial (Rojas, Capitán, G/E/P…): en el celular
+// el historial vive en la pestaña "Partidos", así que se cambia a esa
+// pestaña antes de bajar hasta el listado (antes filtraba algo que no se veía).
+function _ppGoHist() {
+  const bar = document.querySelector('#player-profile-overlay .ppv3-mtabs');
+  if (bar && bar.offsetParent !== null) _ppSetPane('part');
+  setTimeout(() => document.getElementById('ppv3-hist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
 function _ppSetPane(k) {
   window._ppPane = k;
   const r = document.querySelector('#player-profile-overlay .ppv3');
@@ -8876,7 +8893,7 @@ function _ppV2Render() {
   </section>`;
 
   // ── Récord / Rivales / Club ──
-  const resBtn = (k, n, label) => `<button class="ppv3-ved-btn${window._pp2ResFilter === k ? ' on' : ''}" style="--c:${_PPV3_C[k]}" onclick="_ppV2SetRes('${k}');document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><b>${n}</b><span>${label}</span></button>`;
+  const resBtn = (k, n, label) => `<button class="ppv3-ved-btn${window._pp2ResFilter === k ? ' on' : ''}" style="--c:${_PPV3_C[k]}" onclick="_ppV2SetRes('${k}');_ppGoHist()"><b>${n}</b><span>${label}</span></button>`;
   const recordCard = `<div class="ppv3-card ppv3-record">
     <div class="ppv3-card-head"><span class="ppv3-card-title">Récord con él en cancha</span><span class="ppv3-info" title="Resultado del equipo en los partidos cargados en la web donde jugó.">i</span></div>
     ${aporteNow !== 'todos' ? `<div class="ppv3-rec-filter">${{ goles: 'En los partidos en que hizo gol', asist: 'En los partidos en que asistió', ga: 'En los partidos con gol o asistencia', vallas: 'En los partidos con valla invicta' }[aporteNow] || ''} · <b>${recordList.length}</b> PJ<button onclick="_ppV3GoAporte('todos')">✕</button></div>` : ''}
@@ -8908,8 +8925,8 @@ function _ppV2Render() {
       : rkItem('Partidos', rk.pj) + rkItem('Goles', rk.goles) + rkItem('Asistencias', rk.asist)}</div>
     <div class="ppv3-club-row">
       <button class="ppv3-club-btn" onclick="_ppV2OpenModal('pp2-modal-titulos')"><span class="ppv3-club-ico">🏆</span><b>${titulosNow.length}</b><span>Título${titulosNow.length === 1 ? '' : 's'}</span></button>
-      <button class="ppv3-club-btn${window._pp2RojasOnly ? ' on' : ''}" onclick="_ppV2ToggleRojas();document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><span class="ppv3-club-ico ppv3-red"></span><b>${cs.rojas}</b><span>Roja${cs.rojas === 1 ? '' : 's'}</span></button>
-      ${capTotal ? `<button class="ppv3-club-btn${window._pp2CapOnly ? ' on' : ''}" onclick="_ppV2ToggleCap();document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><span class="ppv3-club-ico ppv3-c">C</span><b>${capNow}</b><span>Capitán</span></button>` : ''}
+      <button class="ppv3-club-btn${window._pp2RojasOnly ? ' on' : ''}" onclick="_ppV2ToggleRojas();_ppGoHist()"><span class="ppv3-club-ico ppv3-red"></span><b>${cs.rojas}</b><span>Roja${cs.rojas === 1 ? '' : 's'}</span></button>
+      ${capTotal ? `<button class="ppv3-club-btn${window._pp2CapOnly ? ' on' : ''}" onclick="_ppV2ToggleCap();_ppGoHist()"><span class="ppv3-club-ico ppv3-c">C</span><b>${capNow}</b><span>Capitán</span></button>` : ''}
     </div>
   </div>`;
 
