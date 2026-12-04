@@ -134,6 +134,18 @@ function buildPlayerPageHtml({ title, description, image, imageWidth, imageHeigh
 </html>`;
 }
 
+// Foto de perfil (fotos/…, ver PLAYER_PHOTOS en index.html) como data URI
+// PNG para embeberla en la ficha; sin foto, la ficha usa las iniciales.
+async function _photoDataUri(window, nombre) {
+  try {
+    const rel = window._playerPhotoUrl && window._playerPhotoUrl(nombre);
+    if (!rel) return null;
+    const file = path.join(ROOT, String(rel).split('?')[0]);
+    if (!fs.existsSync(file)) return null;
+    return `data:image/png;base64,${(await sharp(file).resize(420, 420).png().toBuffer()).toString('base64')}`;
+  } catch (e) { return null; }
+}
+
 async function main() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -399,6 +411,7 @@ async function main() {
         pg: ved.v, pe: ved.e, pp: ved.d,
         hasA: s.hasA, hasB: s.hasB, logros,
         logoDataUri,
+        photoDataUri: await _photoDataUri(window, s.nombre),
       });
 
       // El SVG nace a 1080 de ancho fijo, pero el alto es DINÁMICO (crece
@@ -409,7 +422,7 @@ async function main() {
       // depender de qué fuentes tenga ese runner en particular.
       const png = new Resvg(svg, {
         font: {
-          fontFiles: [fontFiles.regular, fontFiles.bold, fontFiles.black],
+          fontFiles: Object.values(fontFiles),
           loadSystemFonts: false,
           defaultFontFamily: 'Inter',
         },

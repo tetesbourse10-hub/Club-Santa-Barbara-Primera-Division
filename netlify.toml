@@ -35,6 +35,10 @@
     "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2",
     "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2",
     "node_modules/@fontsource/inter/files/inter-latin-900-normal.woff2",
+    "node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2",
+    "node_modules/@fontsource/barlow-condensed/package.json",
+    "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2",
+    "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2",
     "logo-csb.webp",
     "index.html",
   ]

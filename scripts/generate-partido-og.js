@@ -149,7 +149,7 @@ async function generateOne({ match, helpers, fontFiles, clubLogoDataUri, ogDir, 
 
   const png = new Resvg(svg, {
     font: {
-      fontFiles: [fontFiles.regular, fontFiles.bold, fontFiles.black],
+      fontFiles: Object.values(fontFiles),
       loadSystemFonts: false, defaultFontFamily: 'Inter',
     },
   }).render().asPng();
