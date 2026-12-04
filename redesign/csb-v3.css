@@ -3644,3 +3644,12 @@ td > .pl-pos-alt { margin-left: 2px; }
   .rv5-rec-v b { font-size: 1.5rem; }
 }
 @media (max-width: 380px) { .rv5-records { grid-template-columns: 1fr; } }
+/* En el teléfono, misma fila compacta que las fichas de títulos */
+@media (max-width: 560px) {
+  .rv5-records { grid-template-columns: 1fr; gap: 6px; }
+  .rv5-records > .rv5-rec { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ico lbl" "ico val" "ico sub"; column-gap: 12px; row-gap: 1px; align-items: center; padding: 10px 12px; }
+  .rv5-rec .rv5-rec-ico { grid-area: ico; margin: 0; width: 32px; height: 32px; }
+  .rv5-rec small { grid-area: lbl; }
+  .rv5-rec-v { grid-area: val; } .rv5-rec-v b { font-size: 1.35rem; }
+  .rv5-rec em { grid-area: sub; margin: 0; }
+}
