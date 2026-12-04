@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204b">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -15717,8 +15717,18 @@ function renderResumen() {
       </div>`;
     }).join('') || '<div class="rv4-empty">Sin títulos todavía</div>'}</div>
     <div class="rv5-records">
-      <div><span class="rv5-rec-ico">🔥</span><small>Racha invicta récord</small><b>15 partidos</b><em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em></div>
-      <div class="${goleadaNav ? 'rv4-click' : ''}"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}><span class="rv5-rec-ico">⚡</span><small>Máxima goleada</small><b>${isA ? '8–0 vs Sitas' : '13–0 vs Rep. del Oeste'}</b><em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em></div>
+      <div class="rv5-rec" style="--rc:#8fe03a">
+        <span class="rv5-rec-ico"><svg viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-6 1-8z"/></svg></span>
+        <small>Racha invicta récord</small>
+        <span class="rv5-rec-v"><b>15</b><i>partidos sin perder</i></span>
+        <em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em>
+      </div>
+      <div class="rv5-rec${goleadaNav ? ' rv4-click' : ''}" style="--rc:#ff9a1f"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}>
+        <span class="rv5-rec-ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+        <small>Máxima goleada</small>
+        <span class="rv5-rec-v"><b>${isA ? '8–0' : '13–0'}</b><i>vs ${isA ? 'Sitas' : 'Rep. del Oeste'}</i></span>
+        <em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em>
+      </div>
     </div>
     <button class="rv4-btn" onclick="_navPush('Resumen', () => renderResumen()); _navGoTab('graficos', document.querySelectorAll('#main-nav button')[4]);">Ver todos los torneos →</button>
   </div>`;

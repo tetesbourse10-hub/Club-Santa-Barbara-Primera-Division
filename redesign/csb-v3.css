@@ -3622,3 +3622,25 @@ td > .pl-pos-alt { margin-left: 2px; }
 .csb-ph { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .ppv3-avatar.has-ph, .pp-avatar.has-ph { padding: 0; overflow: visible; }
 .v3-avatar:has(.csb-ph) { padding: 0; overflow: hidden; background: none; }
+
+/* Récords del Resumen (racha invicta y máxima goleada) con el mismo
+   lenguaje que las fichas de títulos del Palmarés, cada uno con su color. */
+.rv5-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.rv5-records > .rv5-rec { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(200px 100px at 100% 0%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), rgba(3, 14, 8, 0.45);
+  border: 1px solid color-mix(in srgb, var(--rc) 38%, transparent); grid-template-areas: none; }
+.rv5-rec.rv4-click { cursor: pointer; transition: transform .15s, border-color .15s; }
+.rv5-rec.rv4-click:hover { transform: translateY(-2px); border-color: var(--rc); }
+.rv5-rec .rv5-rec-ico { width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--rc) 16%, transparent); color: var(--rc); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; font-size: 0; }
+.rv5-rec .rv5-rec-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rv5-rec small { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v3-muted); }
+.rv5-rec-v { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rv5-rec-v b { font-family: var(--v3-display); font-weight: 800; font-size: 1.9rem; line-height: 1; color: var(--rc); }
+.rv5-rec-v i { font-style: normal; font-weight: 800; font-size: 0.86rem; color: #fff; }
+.rv5-rec em { font-style: normal; font-size: 0.68rem; color: var(--v3-muted); font-weight: 700; margin-top: 2px; }
+@media (max-width: 768px) {
+  .rv5-records { gap: 8px; }
+  .rv5-records > .rv5-rec { padding: 11px; }
+  .rv5-rec-v b { font-size: 1.5rem; }
+}
+@media (max-width: 380px) { .rv5-records { grid-template-columns: 1fr; } }
