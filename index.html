@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204c">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204d">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5814,6 +5814,24 @@ function _playerPhotoUrl(nombre) {
   return PLAYER_PHOTOS[k] || null;
 }
 window._playerPhotoUrl = _playerPhotoUrl;
+// Foto completa (sin recortar) para verla en grande al tocar el avatar del
+// perfil: fotos/full/<mismo archivo>. Si no está, se muestra la recortada.
+function _csbPhotoZoom(nombre) {
+  const u = _playerPhotoUrl(nombre);
+  if (!u) return;
+  const full = u.replace(/^fotos\//, 'fotos/full/');
+  const ov = document.createElement('div');
+  ov.className = 'csb-zoom';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-label', `Foto de ${nombre}`);
+  ov.innerHTML = `<button class="csb-zoom-x" aria-label="Cerrar">×</button><img src="${full}" alt="${String(nombre).replace(/"/g, '&quot;')}" onerror="this.onerror=null;this.src='${u}'"><span>${String(nombre).replace(/</g, '&lt;')}</span>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+}
+window._csbPhotoZoom = _csbPhotoZoom;
 // Foto (si hay) o iniciales, para meter adentro de un avatar circular
 function _playerAvatarInner(nombre, initials) {
   const u = _playerPhotoUrl(nombre);
@@ -8831,7 +8849,7 @@ function _ppV2Render() {
   const hero = `<section class="ppv3-hero" style="--pc:${posC}">
     <svg class="ppv3-hero-lines" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c8ffe0" stroke-width="2"><circle cx="520" cy="150" r="80"/><line x1="520" y1="0" x2="520" y2="300"/><rect x="-20" y="70" width="130" height="160"/></svg>
     <div class="ppv3-hero-id">
-      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}">${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
+      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
       <div class="ppv3-hero-txt">
         <div class="ppv3-hero-kicker"><span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}</h1>
@@ -9251,7 +9269,7 @@ function renderPlayerProfile(nombre) {
       <div id="pp2-modals"></div>
       <div class="pp-hero-card">
         <div class="pp-header">
-          <div class="pp-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}">${_playerAvatarInner(s.nombre, initials)}</div>
+          <div class="pp-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')"` : ''}>${_playerAvatarInner(s.nombre, initials)}</div>
           <div>
             <div class="pp-name">${s.nombre}</div>
             <div class="pp-pos">${posLabel}</div>
