@@ -15887,7 +15887,9 @@ function _resumenMobileTop5(key, btn) {
 function _parseHistTorneosSheet(rows) {
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
   const norm = v => String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const hi = rows.findIndex(r => r && norm(r[0]) === 'competencia');
+  // gviz junta el título de arriba con el encabezado ("ESTADISTICAS
+  // HISTORICAS Competencia"), por eso se busca que TERMINE en Competencia.
+  const hi = rows.findIndex(r => r && /(^|\s)competencia$/.test(norm(r[0])));
   if (hi < 0) return null;
   const head = rows[hi].map(norm);
   const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
