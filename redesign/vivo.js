@@ -104,7 +104,10 @@
   function relatoHtml(L, sc) {
     const evs = st.ev.k === L.src.k ? st.ev.list : [];
     const riv = esc(nice(L.m.rival));
-    const row = (tag, cls, main, sub, right) => `<div class="vv-ev"><em class="${cls}">${tag}</em><div><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right ? `<strong>${esc(right)}</strong>` : ''}</div>`;
+    // Marcadores viejos que quedaron mal guardados (ej. "1-2026" cuando la
+    // planilla convirtió "1-1" en fecha): no se muestran.
+    const okM = v => /^\d{1,2}\s*-\s*\d{1,2}$/.test(String(v || '').trim()) ? v : '';
+    const row = (tag, cls, main, sub, right) => { right = okM(right); return `<div class="vv-ev"><em class="${cls}">${tag}</em><div><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right ? `<strong>${esc(right)}</strong>` : ''}</div>`; };
     const jug = (L.m.jugadores || []);
     const asist = jug.filter(j => j.asist > 0);
     if (evs.length) {
@@ -114,7 +117,7 @@
         if (e.t === 'golRival') return row('GOL', 'r', `Gol de ${riv}`, min.replace(/ · $/, ''), e.marcador);
         if (e.t === 'cambio') return row('CAM', 'c', `Entró ${esc(e.nombre)}`, `${min}${e.porQuien ? `Por ${esc(e.porQuien)}` : 'Cambio'}`.replace(/ · $/, ''));
         if (e.t === 'roja') return row('ROJA', 'r', esc(e.nombre), `${min}Expulsado`.replace(/ · $/, ''));
-        if (e.t === 'et') return row('ET', 'n', 'Entretiempo', e.marcador ? `${esc(e.marcador)} al descanso` : '');
+        if (e.t === 'et') return row('ET', 'n', 'Entretiempo', okM(e.marcador) ? `${esc(e.marcador)} al descanso` : '');
         if (e.t === '2t') return row('2T', 'n', 'Arrancó el segundo tiempo', '');
         return '';
       }).join('');
