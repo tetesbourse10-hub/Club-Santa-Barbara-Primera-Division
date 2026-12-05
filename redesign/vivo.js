@@ -187,8 +187,17 @@
     return el;
   }
 
+  // Se vuelve a dibujar cada 20s (y cuando llegan eventos): sin esto el
+  // relato volvía arriba de todo mientras lo estabas leyendo.
   function render() {
     const el = root();
+    const b0 = el.querySelector('.vv-body');
+    const y0 = b0 ? b0.scrollTop : 0;
+    paint(el);
+    const b1 = el.querySelector('.vv-body');
+    if (b1 && y0) b1.scrollTop = y0;
+  }
+  function paint(el) {
     const L = findLive();
     if (!L) {
       el.innerHTML = `<div class="vv-top"><div class="vv-bar"><button class="vv-ic" data-vv="close" aria-label="Volver">${I.back}</button><div class="vv-t"><b>Partido en vivo</b></div><span class="vv-ic ghost"></span></div></div>
@@ -266,6 +275,10 @@
     return `<span class="vv-dot"></span><span class="t">${sc.final ? 'FINAL' : 'EN VIVO'} · ${esc(title(L))}${sc.final ? '' : ` · ${esc(clock(L, sc))}`}</span><b>CSB ${esc(sc_)} ${esc(String(riv).slice(0, 12))}</b>`;
   }
   function syncStrip() {
+    if (window._csbKeepScroll) return window._csbKeepScroll(syncStripRaw);
+    return syncStripRaw();
+  }
+  function syncStripRaw() {
     const L = findLive();
     const homes = [document.querySelector('.v3-home'), document.getElementById('v3-mhome')].filter(Boolean);
     homes.forEach(h => {
@@ -278,7 +291,8 @@
         h.prepend(s);
       }
       s.classList.toggle('fin', score(L).final);
-      s.innerHTML = stripHtml(L);
+      const html = stripHtml(L);
+      if (s.innerHTML !== html) s.innerHTML = html;
     });
   }
 

@@ -18,6 +18,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const initials = n => String(n || '').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  // Foto de perfil del jugador (fotos/…, ver PLAYER_PHOTOS en index.html) o iniciales
+  const avatarIn = n => { const u = typeof window._playerPhotoUrl === 'function' ? window._playerPhotoUrl(n) : null; return u ? `<img class="csb-ph" src="${esc(u)}" alt="" loading="lazy">` : esc(initials(n)); };
   const g = name => (typeof window[name] === 'function' ? window[name] : null);
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
 
@@ -208,6 +210,10 @@
       else if (nav === 'nido') goNido();
       else if (nav === 'h2h') { closeMore(); openH2H(el.dataset.h2hMode); }
       else if (nav === 'more') toggleMore();
+      // "Ver el torneo" del cartel de campeones: el torneo de liga que se
+      // ganó (Fecha a Fecha, tabla…), no lo que muestre En Vivo ahora (que
+      // con la liga terminada pasa a la Copa Challenger o al aviso).
+      else if (nav === 'liga') { goTab('posiciones', el.dataset.sqTarget); safe(() => showTorneo('apertura')); window.scrollTo(0, 0); }
       else goTab(nav, el.dataset.sqTarget);
       return;
     }
@@ -489,7 +495,7 @@
           <div><b>${own.gf}:${own.gc}</b><span>Goles</span></div>
           <div><b>${efec}%</b><span>Efectividad</span></div>
         </div>
-        <div class="v3-champ-act"><button class="v3-btn" data-nav="posiciones" data-sq-target="${k}">Ver el torneo</button><button class="v3-btn-ghost" data-nav="graficos" data-sq-target="${k}">Palmarés</button></div>
+        <div class="v3-champ-act"><button class="v3-btn" data-nav="liga" data-sq-target="${k}">Ver el torneo</button><button class="v3-btn-ghost" data-nav="graficos" data-sq-target="${k}">Palmarés</button></div>
       </div>`);
     });
     const html = out.join('');
@@ -571,7 +577,7 @@
     box.innerHTML = top.map((p, i) => `
       <div class="v3-leader" data-player="${esc(p.nombre)}" role="button" tabindex="0">
         <span class="v3-rank">${i + 1}</span>
-        <span class="v3-avatar">${esc(initials(p.nombre))}</span>
+        <span class="v3-avatar">${avatarIn(p.nombre)}</span>
         <div style="min-width:0">
           <div class="v3-leader-name">${esc(p.nombre)}</div>
           <div class="v3-leader-meta">${p.pos ? `<span class="v3-pos">${esc(p.pos)}</span>` : ''}<span>${p.pj || 0} PJ</span>${(p.teams || []).map(t => `<span class="v3-sq-tag" data-sq="${t}">${t.toUpperCase()}</span>`).join('')}</div>
@@ -589,6 +595,7 @@
   const SECTIONS = [
     { label: 'Inicio', sub: 'Página principal del club', icon: I.home, run: () => goHome() },
     { label: 'El Nido', sub: 'Base de datos de todos los jugadores', icon: I.nido, run: () => goNido() },
+    { label: 'Campeones AIFA', sub: 'Todos los campeones por categoría, copas y títulos por club', icon: '🏆', run: () => window.csbCampeones && window.csbCampeones.open() },
     { label: 'Cara a cara', sub: 'Comparar dos jugadores', icon: I.h2h, run: () => openH2H() },
   ];
   ['a', 'b'].forEach(k => {
@@ -607,7 +614,7 @@
     el.id = 'v3-search';
     el.innerHTML = `<div class="v3-modal-backdrop" data-close></div>
       <div class="v3-search-box" role="dialog" aria-label="Buscar">
-        <div class="v3-search-input-row">${I.search}<input id="v3-search-input" type="search" placeholder="Buscá un jugador, un plantel o una sección…" autocomplete="off" spellcheck="false"><button class="v3-icon-btn" data-close aria-label="Cerrar" style="width:32px;height:32px">${I.close}</button></div>
+        <div class="v3-search-input-row">${I.search}<input id="v3-search-input" type="search" placeholder="Buscá un jugador, un club rival o una sección…" autocomplete="off" spellcheck="false"><button class="v3-icon-btn" data-close aria-label="Cerrar" style="width:32px;height:32px">${I.close}</button></div>
         <div class="v3-search-results" id="v3-search-results"></div>
         <div class="v3-search-foot"><span>↑↓ moverse</span><span>Enter abrir</span><span>Esc cerrar</span></div>
       </div>`;
@@ -635,6 +642,7 @@
     const inp = $('#v3-search-input'); inp.value = ''; renderSearch();
     setTimeout(() => inp.focus(), 30);
     ensureNido().then(() => { if (el.classList.contains('open')) renderSearch(); });
+    if (g('_csbRivalesReady')) { safe(() => window._csbRivales()); window._csbRivalesReady().then(() => { if (el.classList.contains('open')) renderSearch(); }); }
   }
   function closeSearch() { const el = $('#v3-search'); if (el) el.classList.remove('open'); }
   function renderSearch() {
@@ -650,17 +658,33 @@
     } else {
       pl = [...players].sort((a, b) => (b.pj || 0) - (a.pj || 0)).slice(0, 5);
     }
+    // Clubes rivales → su Historial vs Clubes (Primera A y/o B)
+    let rv = [];
+    if (q) {
+      const all = (g('_csbRivales') && safe(() => window._csbRivales())) || [];
+      rv = all.map(r => {
+        const n = norm(r.rival);
+        const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9;
+        return { r, score };
+      }).filter(x => x.score < 9).sort((a, b) => a.score - b.score || (b.r.pj || 0) - (a.r.pj || 0)).slice(0, 6).map(x => x.r);
+    }
     const secs = SECTIONS.filter(s => !q || norm(s.label + ' ' + s.sub).includes(q)).slice(0, q ? 6 : 4);
-    srItems = [...pl.map(p => ({ type: 'p', p })), ...secs.map(s => ({ type: 's', s }))];
+    srItems = [...pl.map(p => ({ type: 'p', p })), ...rv.map(r => ({ type: 'r', r })), ...secs.map(s => ({ type: 's', s }))];
     srSel = 0;
     let html = '', i = 0;
     if (pl.length) {
       html += `<div class="v3-sr-group">${q ? 'Jugadores' : 'Más partidos en el club'}</div>`;
-      html += pl.map(p => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-avatar">${esc(initials(p.nombre))}</span>
+      html += pl.map(p => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-avatar">${avatarIn(p.nombre)}</span>
         <div class="v3-sr-main"><div class="v3-sr-name">${esc(p.nombre)}</div><div class="v3-sr-sub">${esc(p.pos || 'Jugador')} · ${(p.teams || []).map(t => 'Primera ' + t.toUpperCase()).join(' y ')}</div></div>
         <div class="v3-sr-stats"><span><b>${p.pj || 0}</b>PJ</span><span><b>${p.goles || 0}</b>G</span><span><b>${p.asist || 0}</b>A</span></div></div>`).join('');
     } else if (q && !players.length) {
       html += '<div class="v3-sr-group">Jugadores</div><div class="v3-empty">Cargando la base de jugadores…</div>';
+    }
+    if (rv.length) {
+      html += '<div class="v3-sr-group">Clubes · Historial</div>';
+      html += rv.map(r => `<div class="v3-sr-item" data-sr="${i++}"><span class="v3-sr-ico v3-sr-crest">${safe(() => window._rivalAvatarHtml(r.rival)) || '🛡️'}</span>
+        <div class="v3-sr-main"><div class="v3-sr-name">${esc(r.rival)}</div><div class="v3-sr-sub">Historial vs Primera ${r.sq.toUpperCase()}</div></div>
+        <div class="v3-sr-stats"><span><b>${r.pj || 0}</b>PJ</span><span><b>${r.pg || 0}</b>G</span><span><b>${r.pe || 0}</b>E</span><span><b>${r.pp || 0}</b>P</span></div></div>`).join('');
     }
     if (secs.length) {
       html += '<div class="v3-sr-group">Secciones</div>';
@@ -674,7 +698,9 @@
   function runSr(i) {
     const it = srItems[i]; if (!it) return;
     closeSearch();
-    if (it.type === 'p') openPlayer(it.p.nombre); else it.s.run();
+    if (it.type === 'p') openPlayer(it.p.nombre);
+    else if (it.type === 'r') window._csbGoRival(it.r.sq, it.r.rival);
+    else it.s.run();
   }
 
   // ════════════════ CARA A CARA ════════════════
@@ -1010,7 +1036,7 @@
   function closeH2H() { const el = $('#v3-h2h'); if (el) el.classList.remove('open'); }
   function pCard(p, side, sub) {
     return `<div class="v3-h2h-card" data-side="${side}" data-player="${esc(p.nombre)}" title="Ver perfil">
-      <span class="v3-avatar">${esc(initials(p.nombre))}</span>
+      <span class="v3-avatar">${avatarIn(p.nombre)}</span>
       <div><div class="v3-h2h-card-name">${esc(p.nombre)}</div><div class="v3-h2h-card-sub">${sub}</div></div></div>`;
   }
   function renderH2H() {
@@ -1237,7 +1263,7 @@
     const M = [['goles', 'Goles'], ['asist', 'Asist.'], ['pj', 'PJ'], ['vallas', 'Vallas'], ['titulos', 'Títulos']];
     const top = (list || []).filter(p => (p[mhLeader] || 0) > 0).sort((a, b) => (b[mhLeader] || 0) - (a[mhLeader] || 0)).slice(0, 3);
     return `<div class="mh-chips" data-noptr>${M.map(([k, l]) => `<button class="${k === mhLeader ? 'on' : ''}" data-mh-leader="${k}">${l}</button>`).join('')}</div>
-      <div class="mh-lead">${top.length ? top.map((p, i) => `<button class="mh-lead-r" data-player="${esc(p.nombre)}"><span class="mh-rk r${i + 1}">${i + 1}</span><span class="v3-avatar">${esc(initials(p.nombre))}</span><span class="mh-lead-n"><b>${esc(p.nombre)}</b><small>${esc(p.pos || '')} · ${p.pj || 0} PJ</small></span><span class="mh-lead-v">${p[mhLeader]}</span></button>`).join('') : '<div class="v3-skel"></div><div class="v3-skel"></div>'}</div>`;
+      <div class="mh-lead">${top.length ? top.map((p, i) => `<button class="mh-lead-r" data-player="${esc(p.nombre)}"><span class="mh-rk r${i + 1}">${i + 1}</span><span class="v3-avatar">${avatarIn(p.nombre)}</span><span class="mh-lead-n"><b>${esc(p.nombre)}</b><small>${esc(p.pos || '')} · ${p.pj || 0} PJ</small></span><span class="mh-lead-v">${p[mhLeader]}</span></button>`).join('') : '<div class="v3-skel"></div><div class="v3-skel"></div>'}</div>`;
   }
   function mhNums() {
     const all = [...(safe(() => window._grafSource(false)) || []), ...(safe(() => window._grafSource(true)) || [])];
@@ -1252,7 +1278,7 @@
     const tit = ['a', 'b'].reduce((n, k) => n + ((getData(k) || {}).titulos || []).length, 0);
     const champs = ['a', 'b'].filter(k => { const d = getData(k); const e = d && ownRow(k) ? safe(() => _csbEstadoTorneo(d.tabla)) : null; return e && e.estado === 'campeon'; });
     const html = `
-      ${champs.map(k => `<button class="mh-champ" data-nav="posiciones" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
+      ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
       <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
       <div class="mh-qa">
         <button data-nav="posiciones"><span>${I.vivo}</span>Torneo</button>

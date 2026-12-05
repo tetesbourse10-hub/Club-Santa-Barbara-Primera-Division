@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261201c">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204h">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5797,6 +5797,47 @@ function _rivalInitials(nombre) {
 // Círculo de solo iniciales, SIN buscar ningún escudo — para nombres de
 // JUGADOR, no de club (ver _playerAvatarHtml, único caller). Reusa el mismo
 // wrapper/clases visuales que _rivalAvatarHtml, solo sin el <img>/onerror.
+// Fotos de perfil de jugadores: archivo en fotos/<slug>.webp (cuadrado,
+// ~480px, centrado en la cara). Para sumar una: agregar el archivo y su
+// nombre acá (en minúsculas, sin tildes, como lo normaliza normName).
+const PLAYER_PHOTOS = {
+  'segundo bourse': 'fotos/segundo-bourse.webp?v=2',
+  'marcos gicovate': 'fotos/marcos-gicovate.webp',
+  'mateo alfonso': 'fotos/mateo-alfonso.webp',
+  'valentin ruocco': 'fotos/valentin-ruocco.webp',
+  'juan moyano': 'fotos/juan-moyano.webp',
+  'justo gottlieb': 'fotos/justo-gottlieb.webp',
+  'theo jurs': 'fotos/theo-jurs.webp',
+  'mateo schwartz': 'fotos/mateo-schwartz.webp',
+};
+function _playerPhotoUrl(nombre) {
+  const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  return PLAYER_PHOTOS[k] || null;
+}
+window._playerPhotoUrl = _playerPhotoUrl;
+// Foto completa (sin recortar) para verla en grande al tocar el avatar del
+// perfil: fotos/full/<mismo archivo>. Si no está, se muestra la recortada.
+function _csbPhotoZoom(nombre) {
+  const u = _playerPhotoUrl(nombre);
+  if (!u) return;
+  const full = u.replace(/^fotos\//, 'fotos/full/');
+  const ov = document.createElement('div');
+  ov.className = 'csb-zoom';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-label', `Foto de ${nombre}`);
+  ov.innerHTML = `<button class="csb-zoom-x" aria-label="Cerrar">×</button><img src="${full}" alt="${String(nombre).replace(/"/g, '&quot;')}" onerror="this.onerror=null;this.src='${u}'"><span>${String(nombre).replace(/</g, '&lt;')}</span>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+}
+window._csbPhotoZoom = _csbPhotoZoom;
+// Foto (si hay) o iniciales, para meter adentro de un avatar circular
+function _playerAvatarInner(nombre, initials) {
+  const u = _playerPhotoUrl(nombre);
+  return u ? `<img class="csb-ph" src="${u}" alt="" loading="lazy">` : initials;
+}
 function _playerAvatarHtml(nombre) {
   return `<span class="rival-avatar"><span class="rival-avatar-fallback" style="display:flex">${_rivalInitials(nombre)}</span></span>`;
 }
@@ -6683,7 +6724,9 @@ function _collectPlayerStats(nombre) {
   const titulos = (nidoA?.titulos || 0) + (nidoB?.titulos || 0);
   const titular = hasA || hasB ? (nidoA?.titular || 0) + (nidoB?.titular || 0) : (meA?.titular || 0) + (meB?.titular || 0);
   const sup     = hasA || hasB ? (nidoA?.suplente || 0) + (nidoB?.suplente || 0) : (meA?.entro || meA?.sup || 0) + (meB?.entro || meB?.sup || 0);
-  const rojas   = hasA || hasB ? (nidoA?.rojas || 0) + (nidoB?.rojas || 0) : (meA?.rojas || 0) + (meB?.rojas || 0);
+  const rojas   = Math.max(
+    hasA || hasB ? (nidoA?.rojas || 0) + (nidoB?.rojas || 0) : (meA?.rojas || 0) + (meB?.rojas || 0),
+    rojasList.reduce((a, p) => a + (p.rojas || 0), 0));
   // Solo viene de El Nido (columnas P/Q de "Jugadores Estadísticas") — no hay
   // fallback en el squad sheet local, así que queda en 0 mientras El Nido carga.
   const vallas  = (nidoA?.vallas || 0) + (nidoB?.vallas || 0);
@@ -6699,7 +6742,7 @@ function _collectPlayerStats(nombre) {
 
   // Per-category breakdown for the "Totales / Primera A / Primera B" metric
   // filter — same safeDiv guard so switching category never shows #DIV/0!.
-  function buildCategoria(nido, me) {
+  function buildCategoria(nido, me, catName) {
     const cPj      = nido?.pj    || 0;
     const cGoles   = nido?.goles || 0;
     const cAsist   = nido?.asist || 0;
@@ -6713,7 +6756,14 @@ function _collectPlayerStats(nombre) {
     // showed the correct number right next to it.
     const cTitular = nido?.titular || me?.titular || 0;
     const cSup     = nido?.suplente || me?.entro || me?.sup || 0;
-    const cRojas   = me?.rojas || 0;
+    // BUG REAL (reportado en el perfil de Segundo Bourse: al pasar de
+    // Totales a Primera A / Primera B las rojas no cerraban): acá se leía
+    // solo la planilla del torneo en curso (me.rojas), mientras Totales usa
+    // El Nido (toda la carrera). Ahora sale de El Nido igual que Totales, y
+    // nunca menos que las rojas que figuran en el historial de partidos de
+    // esa categoría (lo que muestra el filtro "Rojas").
+    const cRojasHist = partidos.filter(p => p.rojas > 0 && p.categoria === catName).reduce((a, p) => a + (p.rojas || 0), 0);
+    const cRojas   = Math.max(nido ? (nido.rojas || 0) : (me?.rojas || 0), cRojasHist);
     const cVallas  = nido?.vallas || 0;
     return {
       pj: cPj, titular: cTitular, sup: cSup, goles: cGoles, asist: cAsist, rojas: cRojas, titulos: cTitulos,
@@ -6723,8 +6773,8 @@ function _collectPlayerStats(nombre) {
   }
   const porCategoria = {
     total: { pj, titular, sup, goles, asist, rojas, titulos, vallas, vallasProm, promGol, promAsist, efectividadGA },
-    a: buildCategoria(nidoA, meA),
-    b: buildCategoria(nidoB, meB),
+    a: buildCategoria(nidoA, meA, 'Primera A'),
+    b: buildCategoria(nidoB, meB, 'Primera B'),
   };
 
   return {
@@ -8691,6 +8741,14 @@ function _ppV3MatchRow(p) {
   document.addEventListener('DOMContentLoaded', bind);
   setInterval(bind, 2000);
 })();
+// Botones que filtran el historial (Rojas, Capitán, G/E/P…): en el celular
+// el historial vive en la pestaña "Partidos", así que se cambia a esa
+// pestaña antes de bajar hasta el listado (antes filtraba algo que no se veía).
+function _ppGoHist() {
+  const bar = document.querySelector('#player-profile-overlay .ppv3-mtabs');
+  if (bar && bar.offsetParent !== null) _ppSetPane('part');
+  setTimeout(() => document.getElementById('ppv3-hist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
 function _ppSetPane(k) {
   window._ppPane = k;
   const r = document.querySelector('#player-profile-overlay .ppv3');
@@ -8809,7 +8867,7 @@ function _ppV2Render() {
   const hero = `<section class="ppv3-hero" style="--pc:${posC}">
     <svg class="ppv3-hero-lines" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c8ffe0" stroke-width="2"><circle cx="520" cy="150" r="80"/><line x1="520" y1="0" x2="520" y2="300"/><rect x="-20" y="70" width="130" height="160"/></svg>
     <div class="ppv3-hero-id">
-      <div class="ppv3-avatar">${initials}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
+      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
       <div class="ppv3-hero-txt">
         <div class="ppv3-hero-kicker"><span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}</h1>
@@ -8836,7 +8894,7 @@ function _ppV2Render() {
   </section>`;
 
   // ── Récord / Rivales / Club ──
-  const resBtn = (k, n, label) => `<button class="ppv3-ved-btn${window._pp2ResFilter === k ? ' on' : ''}" style="--c:${_PPV3_C[k]}" onclick="_ppV2SetRes('${k}');document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><b>${n}</b><span>${label}</span></button>`;
+  const resBtn = (k, n, label) => `<button class="ppv3-ved-btn${window._pp2ResFilter === k ? ' on' : ''}" style="--c:${_PPV3_C[k]}" onclick="_ppV2SetRes('${k}');_ppGoHist()"><b>${n}</b><span>${label}</span></button>`;
   const recordCard = `<div class="ppv3-card ppv3-record">
     <div class="ppv3-card-head"><span class="ppv3-card-title">Récord con él en cancha</span><span class="ppv3-info" title="Resultado del equipo en los partidos cargados en la web donde jugó.">i</span></div>
     ${aporteNow !== 'todos' ? `<div class="ppv3-rec-filter">${{ goles: 'En los partidos en que hizo gol', asist: 'En los partidos en que asistió', ga: 'En los partidos con gol o asistencia', vallas: 'En los partidos con valla invicta' }[aporteNow] || ''} · <b>${recordList.length}</b> PJ<button onclick="_ppV3GoAporte('todos')">✕</button></div>` : ''}
@@ -8868,8 +8926,8 @@ function _ppV2Render() {
       : rkItem('Partidos', rk.pj) + rkItem('Goles', rk.goles) + rkItem('Asistencias', rk.asist)}</div>
     <div class="ppv3-club-row">
       <button class="ppv3-club-btn" onclick="_ppV2OpenModal('pp2-modal-titulos')"><span class="ppv3-club-ico">🏆</span><b>${titulosNow.length}</b><span>Título${titulosNow.length === 1 ? '' : 's'}</span></button>
-      <button class="ppv3-club-btn${window._pp2RojasOnly ? ' on' : ''}" onclick="_ppV2ToggleRojas();document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><span class="ppv3-club-ico ppv3-red"></span><b>${cs.rojas}</b><span>Roja${cs.rojas === 1 ? '' : 's'}</span></button>
-      ${capTotal ? `<button class="ppv3-club-btn${window._pp2CapOnly ? ' on' : ''}" onclick="_ppV2ToggleCap();document.getElementById('ppv3-hist')?.scrollIntoView({behavior:'smooth',block:'start'})"><span class="ppv3-club-ico ppv3-c">C</span><b>${capNow}</b><span>Capitán</span></button>` : ''}
+      <button class="ppv3-club-btn${window._pp2RojasOnly ? ' on' : ''}" onclick="_ppV2ToggleRojas();_ppGoHist()"><span class="ppv3-club-ico ppv3-red"></span><b>${cs.rojas}</b><span>Roja${cs.rojas === 1 ? '' : 's'}</span></button>
+      ${capTotal ? `<button class="ppv3-club-btn${window._pp2CapOnly ? ' on' : ''}" onclick="_ppV2ToggleCap();_ppGoHist()"><span class="ppv3-club-ico ppv3-c">C</span><b>${capNow}</b><span>Capitán</span></button>` : ''}
     </div>
   </div>`;
 
@@ -9229,7 +9287,7 @@ function renderPlayerProfile(nombre) {
       <div id="pp2-modals"></div>
       <div class="pp-hero-card">
         <div class="pp-header">
-          <div class="pp-avatar">${initials}</div>
+          <div class="pp-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')"` : ''}>${_playerAvatarInner(s.nombre, initials)}</div>
           <div>
             <div class="pp-name">${s.nombre}</div>
             <div class="pp-pos">${posLabel}</div>
@@ -10000,18 +10058,21 @@ function _enVivoModo(isA) {
   if (!_csbLigaTerminada(d, _csbLigaNombre(isA))) return 'liga';
   if (isA) {
     const m = _challengerMatch();
+    // Hasta que termina (o mientras siga marcado en vivo): después, el
+    // aviso de "no hay partidos en juego" con el resultado abajo.
     if (m) {
       const played = m.resultado != null && m.resultado !== '';
       if (!played || m.estadoVivo) return 'challenger';
-      const dt = _parseFechaHora(m.dia, m.hora, true);
-      if (!dt || Date.now() - dt.getTime() < 7 * 86400000) return 'challenger';
     }
   }
   return 'off';
 }
 function showEnVivo() {
   const isA = currentData !== DATA_B;
-  const modo = _enVivoModo(isA);
+  // Sin datos todavía (primera carga) no se puede saber qué se está jugando:
+  // "Cargando…" en el panel propio, y refreshCurrentView vuelve a llamar a
+  // esta función apenas llegan.
+  const modo = _matchDataReadyOnce ? _enVivoModo(isA) : 'off';
   if (modo === 'liga') { showTorneo('apertura'); return; }
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 1));
@@ -10030,6 +10091,10 @@ function showEnVivo() {
 function renderEnVivoOff(isA) {
   const box = document.getElementById('envivo-off-content');
   if (!box) return;
+  // Primera carga: la Copa Challenger llega con el resto de los datos — hasta
+  // entonces no se puede saber si hay algo en juego (refreshCurrentView
+  // vuelve a llamar a showEnVivo cuando terminan de llegar).
+  if (!_matchDataReadyOnce) { box.innerHTML = `<section class="evx"><div class="evx-head"><p>Cargando…</p></div></section>`; return; }
   const d = isA ? DATA_A : DATA_B;
   const nombre = _csbLigaNombre(isA);
   const est = _csbEstadoTorneo(d.tabla, CSB_CAL.fechasLiga);
@@ -12380,7 +12445,7 @@ function _cdMobileCardsHtml(rows, opts) {
       <div class="mrow-card cdl cdl-${_r}${clickable ? ' clickable' : ''}${isNext ? ' cdl-next' : ''}" data-cd-cond="${_cond}"${clickAttr}>
         <span class="cdl-f">${_flShort}</span>
         <span class="cdl-crest">${_rivalAvatarHtml(m.rival)}</span>
-        <span class="cdl-name"><b>${m.rival}</b>${isNext ? '<small class="cdl-nx">Próximo partido</small>' : _sub ? `<small>${_sub}</small>` : ''}</span>
+        <span class="cdl-name"><b>${_rivalLinkHtml(m.rival)}</b>${isNext ? '<small class="cdl-nx">Próximo partido</small>' : _sub ? `<small>${_sub}</small>` : ''}</span>
         <span class="cdl-score">${played ? (m.resultado || (m.gf + '-' + m.gc)) : (m.resultado && !/^[-—\s]*$/.test(String(m.resultado)) ? '⏸' : '—')}</span>
         ${clickable ? '<span class="cdl-go">›</span>' : ''}
       </div>`;
@@ -12790,7 +12855,7 @@ function buildCentroDatosHtmlV2(matches, opts) {
       return `<tr class="cdx-row cdx-${res}${canClick ? ' cd-row-clickable' : ''}" ${canClick ? `onclick="_cdGoToFecha('${tabFn}','${fechaFn}',${parseInt(m.fecha) || 0})"` : ''}>
         <td class="cdx-f">${fLbl}</td>
         <td>${cond}</td>
-        <td><span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span></td>
+        <td>${_rivalLinkHtml(m.rival, `<span class="cdx-rival"><span class="cdx-crest">${_crestImgHtml(m.rival)}</span>${_esc(m.rival)}</span>`)}</td>
         <td>${resHtml}</td>
         <td class="cdx-c">${jugado ? _cdParciales(m.parciales) : '<span class="cdx-dim">—</span>'}</td>
         <td class="cdx-c">${posHtml}</td>
@@ -12932,7 +12997,7 @@ function buildCentroDatosHtml(matches, opts) {
     return `<tr${trAttrs}>
       <td class="cd-td-fecha">${_cdFechaLabel(m.fecha, isCopaRow, opts.fechaLabels)}</td>
       <td class="cd-td-rival">
-        <div class="cd-rival-name">${_rivalAvatarHtml(m.rival)}${m.rival}</div>
+        <div class="cd-rival-name">${_rivalLinkHtml(m.rival, _rivalAvatarHtml(m.rival) + m.rival)}</div>
         <div class="cd-cond">${_cdCondicion(m.local)}</div>
       </td>
       <td class="cd-td-res">${_cdResultadoBadge(m)}</td>
@@ -14959,14 +15024,14 @@ function _top5PodiumHtml(items) {
   const podiumHtml = top3.map((it, i) => `
     <div class="t5-pcol t5-p${i + 1}">
       <div class="t5-pbadge">${badges[i]}</div>
-      <div class="t5-pavatar">${_rivalInitials(it.nombre)}</div>
+      <div class="t5-pavatar">${_playerAvatarInner(it.nombre, _rivalInitials(it.nombre))}</div>
       <div class="t5-pname">${pl(it.nombre)}</div>
       <div class="t5-pval">${it.val}</div>
     </div>`).join('');
   const restHtml = rest.map((it, i) => `
     <div class="t5-rrow">
       <span class="t5-rrank">${i + 4}</span>
-      <span class="t5-ravatar">${_rivalInitials(it.nombre)}</span>
+      <span class="t5-ravatar">${_playerAvatarInner(it.nombre, _rivalInitials(it.nombre))}</span>
       <span class="t5-rname">${pl(it.nombre)}</span>
       <span class="t5-rval">${it.val}</span>
     </div>`).join('');
@@ -15240,8 +15305,8 @@ function renderResumen() {
     </div>`;
   const _ultimoRivalTeamHtml = ultimo ? `
     <div class="rv3-t">
-      <div class="rv3-sh">${_crestImgHtml(ultimo.rival)}</div>
-      ${ultimo.rival}
+      <div class="rv3-sh">${_rivalLinkHtml(ultimo.rival, _crestImgHtml(ultimo.rival))}</div>
+      ${_rivalLinkHtml(ultimo.rival)}
       ${_ultimoRivalPos ? `<div style="color:var(--rv3-mut);font-weight:500">${_ultimoRivalPos}</div>` : ''}
     </div>` : '';
   const _ultimoScoreHtml = `
@@ -15447,7 +15512,7 @@ function renderResumen() {
     const onPodium = rank <= 3;
     return `<div class="rv3-tr5${rank === 1 ? ' rv3-p1' : ''}">
       <span class="rv3-rk${onPodium ? ' rv3-m' + rank : ''}">${rank}</span>
-      <span class="rv3-av">${_rivalInitials(jug.nombre)}</span>
+      <span class="rv3-av">${_playerAvatarInner(jug.nombre, _rivalInitials(jug.nombre))}</span>
       <span class="rv3-nm">${pl(jug.nombre)}</span>
       <span class="rv3-v2" style="color:${accent.color}">${jug.valor}</span>
     </div>`;
@@ -15672,7 +15737,7 @@ function renderResumen() {
       return `<div class="rv5-dest-row" style="--c:${x.color}">
         <span class="rv5-dest-ico">${x.icon}</span>
         <div class="rv5-dest-mid"><small>${x.label}${names.length > 1 ? ` <em>· ${names.length} empatados</em>` : ''}</small>
-          <div class="rv5-dest-names">${shown.length ? shown.map(n => `<button onclick="goToPlayer('${_q(n)}')"><span class="rv5-av">${_e(_rivalInitials(n))}</span>${_e(n)}</button>`).join('') : '<span class="rv5-none">Todavía nadie</span>'}${extra > 0 ? `<span class="rv5-more">+${extra}</span>` : ''}</div></div>
+          <div class="rv5-dest-names">${shown.length ? shown.map(n => `<button onclick="goToPlayer('${_q(n)}')"><span class="rv5-av">${_playerAvatarInner(n, _e(_rivalInitials(n)))}</span>${_e(n)}</button>`).join('') : '<span class="rv5-none">Todavía nadie</span>'}${extra > 0 ? `<span class="rv5-more">+${extra}</span>` : ''}</div></div>
         <span class="rv5-dest-val"><b>${x.leader ? x.leader[1] : 0}</b><small>${x.unit}</small></span>
       </div>`;
     }).join('')}</div>
@@ -15694,8 +15759,18 @@ function renderResumen() {
       </div>`;
     }).join('') || '<div class="rv4-empty">Sin títulos todavía</div>'}</div>
     <div class="rv5-records">
-      <div><span class="rv5-rec-ico">🔥</span><small>Racha invicta récord</small><b>15 partidos</b><em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em></div>
-      <div class="${goleadaNav ? 'rv4-click' : ''}"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}><span class="rv5-rec-ico">⚡</span><small>Máxima goleada</small><b>${isA ? '8–0 vs Sitas' : '13–0 vs Rep. del Oeste'}</b><em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em></div>
+      <div class="rv5-rec" style="--rc:#8fe03a">
+        <span class="rv5-rec-ico"><svg viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-6 1-8z"/></svg></span>
+        <small>Racha invicta récord</small>
+        <span class="rv5-rec-v"><b>15</b><i>partidos sin perder</i></span>
+        <em>${isA ? 'Apertura AIFA A 2026 y Recopa 2026' : 'Clausura AIFA D 2023 y Apertura AIFA D 2024'}</em>
+      </div>
+      <div class="rv5-rec${goleadaNav ? ' rv4-click' : ''}" style="--rc:#ff9a1f"${goleadaNav ? ` onclick="${goleadaNav}"` : ''}>
+        <span class="rv5-rec-ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+        <small>Máxima goleada</small>
+        <span class="rv5-rec-v"><b>${isA ? '8–0' : '13–0'}</b><i>vs ${isA ? 'Sitas' : 'Rep. del Oeste'}</i></span>
+        <em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em>
+      </div>
     </div>
     <button class="rv4-btn" onclick="_navPush('Resumen', () => renderResumen()); _navGoTab('graficos', document.querySelectorAll('#main-nav button')[4]);">Ver todos los torneos →</button>
   </div>`;
@@ -15803,6 +15878,81 @@ function _resumenMobileTop5(key, btn) {
 // ──────────────────────────────────────────────
 // RESUMEN: live fetch from "Estadisticas Historicas"
 // ──────────────────────────────────────────────
+// Lista de torneos de la hoja "Estadisticas Historicas" (A y B), leída por
+// los TÍTULOS de las columnas (Competencia, Año, PJ, Victorias, Empates,
+// Derrotas, GF, GC, Vallas Invictas, Puntos y, si algún día se agrega,
+// Posición) en vez de por posición fija: así se pueden sumar filas abajo o
+// mover columnas sin romper la página. Solo entran los torneos que ya tienen
+// partidos jugados (PJ > 0) — las filas que tienen solo nombre y año (los
+// torneos que vienen) se ignoran hasta que se completen.
+function _parseHistTorneosSheet(rows) {
+  const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const norm = v => String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // gviz junta el título de arriba con el encabezado ("ESTADISTICAS
+  // HISTORICAS Competencia"), por eso se busca que TERMINE en Competencia.
+  const hi = rows.findIndex(r => r && /(^|\s)competencia$/.test(norm(r[0])));
+  if (hi < 0) return null;
+  const head = rows[hi].map(norm);
+  // Primero nombre exacto, después "empieza con" (ojo: "vi" también
+  // empieza "victorias", por eso Vallas va por su propio nombre).
+  const col = (...names) => {
+    for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; }
+    for (const n of names) { const i = head.findIndex(h => h.startsWith(n)); if (i >= 0) return i; }
+    return -1;
+  };
+  const C = { anio: col('ano', 'año'), pj: col('pj'), pg: col('victorias', 'pg', 'ganados'), pe: col('empates', 'pe'),
+    pp: col('derrotas', 'pp', 'perdidos'), gf: col('gf'), gc: col('gc'), vi: col('vallas invictas', 'vallas'), pts: col('puntos', 'pts'), pos: col('posicion', 'pos', 'puesto') };
+  if (C.anio < 0 || C.pj < 0) return null;
+  const at = (r, k) => C[k] >= 0 ? r[C[k]] : '';
+  const torneos = [];
+  let historico = null;
+  for (const r of rows.slice(hi + 1)) {
+    if (!r) continue;
+    const comp = String(r[0] ?? '').replace(/\s+/g, ' ').trim();
+    if (!comp) continue;
+    if (/^total$/i.test(comp)) {
+      const pj = num(at(r, 'pj'));
+      if (pj > 0) historico = { pj, pg: num(at(r, 'pg')), pe: num(at(r, 'pe')), pp: num(at(r, 'pp')), gf: num(at(r, 'gf')), gc: num(at(r, 'gc')), vi: num(at(r, 'vi')) };
+      break;
+    }
+    const yr = String(at(r, 'anio') ?? '').trim();
+    const pj = num(at(r, 'pj'));
+    if (!/^(19|20)\d{2}$/.test(yr) || !(pj > 0)) continue;
+    const pos = String(at(r, 'pos') ?? '').trim();
+    torneos.push({ competencia: comp, anio: Number(yr), pj, pg: num(at(r, 'pg')), pe: num(at(r, 'pe')), pp: num(at(r, 'pp')),
+      gf: num(at(r, 'gf')), gc: num(at(r, 'gc')), vi: num(at(r, 'vi')), pts: num(at(r, 'pts')) || null, pos: pos || null });
+  }
+  // "Final Apertura AIFA D" / "Promocion Clausura AIFA C": son partidos extra
+  // del mismo torneo, no un torneo aparte — se suman al torneo del mismo año
+  // (si no, contaba dos títulos/ascensos por el mismo campeonato).
+  const nn = v => norm(v).replace(/\s+/g, ' ');
+  const out = [];
+  for (const t of torneos) {
+    const m = /^(final|semifinal|promocion|reducido|desempate|definicion)( de| del)? (.+)$/.exec(nn(t.competencia));
+    const padre = m && torneos.find(o => o !== t && o.anio === t.anio && nn(o.competencia) === m[3]);
+    if (!padre) { out.push(t); continue; }
+    for (const k of ['pj', 'pg', 'pe', 'pp', 'gf', 'gc', 'vi']) padre[k] = (padre[k] || 0) + (t[k] || 0);
+  }
+  return { torneos: out, historico };
+}
+// Junta la lista de la hoja (manda en los números y en qué torneos hay) con
+// lo que ya sabe la página de cada torneo (puesto final con su detalle tipo
+// "Campeón y Ascenso", en vivo, colores). El puesto de la hoja se usa para
+// los torneos que la página todavía no conoce (los nuevos).
+function _grafMergeSheet(sheetRows, known) {
+  if (!sheetRows || !sheetRows.length) return known;
+  const key = t => t.anio + '|' + String(t.competencia || '').replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const byKey = new Map(known.map(t => [key(t), t]));
+  const out = sheetRows.map(t => {
+    const k = byKey.get(key(t));
+    byKey.delete(key(t));
+    return k ? { ...k, pj: t.pj, pg: t.pg, pe: t.pe, pp: t.pp, gf: t.gf, gc: t.gc, vi: t.vi, pts: t.pts ?? k.pts, pos: (k.pos && k.pos !== '?') ? k.pos : (t.pos || k.pos) } : { ...t };
+  });
+  // Lo que la página sabe y la hoja todavía no tiene completo (ej. la Copa
+  // Challenger recién jugada) se mantiene.
+  return [...out, ...byKey.values()];
+}
+
 function parseEstHistSheet(rows) {
   // Column layout (confirmed from sheet data):
   // Tournament table: A=0(comp) B=1(empty) C=2(año) D=3(PJ) E=4(PG) F=5(PE) G=6(PP) H=7(GF) I=8(GC) J=9(VI)
@@ -15862,9 +16012,10 @@ function parseEstHistSheet(rows) {
       masPartidos.push({ nombre: c[14], valor: num(row[16]) });
   }
 
+  const byHead = _parseHistTorneosSheet(rows);
   return {
-    historico,
-    torneos,
+    historico: (byHead && byHead.historico) || historico,
+    torneos: byHead ? byHead.torneos : torneos,
     goleadores:  goleadores.slice(0, 5),
     asistidores: asistidores.slice(0, 5),
     masPartidos: masPartidos.slice(0, 5),
@@ -15921,9 +16072,12 @@ function parseEstHistSheetB(rows) {
       masPartidos.push({ nombre: c[14], valor: num(row[16]) });
   }
 
+  // La hoja de la B ahora tiene el mismo formato que la de la A (columna B
+  // vacía, Año en la C): se lee por títulos, ver _parseHistTorneosSheet.
+  const byHead = _parseHistTorneosSheet(rows);
   return {
-    historico,
-    torneos,
+    historico: (byHead && byHead.historico) || historico,
+    torneos: byHead ? byHead.torneos : torneos,
     goleadores:  goleadores.slice(0, 5),
     asistidores: asistidores.slice(0, 5),
     masPartidos: masPartidos.slice(0, 5),
@@ -16206,6 +16360,27 @@ function renderHistorial() {
     paint();
   }).catch(() => {});
 }
+
+// Clubes rivales para el buscador (csb-v3.js): Primera A (historial real si
+// ya se cargó, si no el listado base) y Primera B (su hoja de Historial vs
+// Clubes; se pide la primera vez que se abre el buscador).
+let _csbRivalesBPend = null;
+window._csbRivales = function () {
+  if (!_histDataB.length && !_csbRivalesBPend) {
+    _csbRivalesBPend = _loadHistorialResumenB().then(({ clubes }) => { if (clubes && clubes.length) _histDataB = clubes; }).catch(() => {});
+  }
+  let a = SEED_HISTORIAL;
+  try { if (_partidosCache && _partidosCache.length) a = _buildSummaryFromCache(_partidosCache).filter(r => r.rival && !/\b(apertura|clausura)\s*\d{4}\b/i.test(r.rival) && !/\brival\b/i.test(r.rival)); } catch (e) {}
+  return [
+    ...a.map(r => ({ rival: r.rival, pj: r.pj, pg: r.pg, pe: r.pe, pp: r.pp, sq: 'a' })),
+    ...(_histDataB || []).map(r => ({ rival: r.rival, pj: r.pj, pg: r.pg, pe: r.pe, pp: r.pp, sq: 'b' })),
+  ];
+};
+window._csbRivalesReady = () => _csbRivalesBPend || Promise.resolve();
+window._csbGoRival = function (sq, rival) {
+  if (typeof openSection === 'function') openSection(sq);
+  setTimeout(() => goToRivalHistorial(rival), 0);
+};
 
 // ── Parser for "Partidos Historial" sheet ── col A always blank, data in cells[1..8] ──
 let _partidosCache  = null;
@@ -16653,6 +16828,14 @@ function histGoToMatchFecha(navKey, locator, rivalName, isB) {
 // exacta de donde vine" (tendría que saber reconstruir 4 vistas distintas)
 // — sin _navPush, "Atrás" cae al fallback genérico y seguro de volverAtras()
 // (vuelve al listado de Historial vs Clubes, nunca a un estado roto).
+// Nombre de un club rival que lleva a su Historial vs Clubes al tocarlo
+// (Centro de Datos, Resumen). stopPropagation: la fila entera sigue llevando
+// a la fecha del partido.
+function _rivalLinkHtml(rival, inner) {
+  const r = String(rival || '');
+  if (!r || /^(libre|-)$/i.test(r.trim())) return inner ?? r;
+  return `<span class="rv-link" role="link" tabindex="0" onclick="event.stopPropagation();goToRivalHistorial('${r.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" title="Ver Historial vs ${r.replace(/"/g, '&quot;')}">${inner ?? r}</span>`;
+}
 function goToRivalHistorial(rival) {
   if (!rival) return;
   const badge = document.getElementById('section-badge');
@@ -16800,7 +16983,8 @@ function renderHistorialDetalle(rival) {
         <div class="hdx-id">
           <span class="hdx-crest"><img src="${rivalCrest}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span>${esc(ini)}</span></span>
           <div><span class="jx-kicker">${esc(currentData.nombre || '')} vs</span><h2 class="jx-h">${esc(rival)}</h2>
-            <span class="hdx-sub">${matches.length} partido${matches.length !== 1 ? 's' : ''} desde ${isB ? '2021' : '2016'}</span></div>
+            <span class="hdx-sub">${matches.length} partido${matches.length !== 1 ? 's' : ''} desde ${isB ? '2021' : '2016'}</span>
+            ${window.csbCampeones ? csbCampeones.chipHtml(rival) : ''}</div>
         </div>
         <div class="hdx-sum">
           <div class="hvx-rec"><div class="w"><b>${pg}</b><span>Ganados</span></div><div class="d"><b>${pe}</b><span>Empatados</span></div><div class="l"><b>${pp}</b><span>Perdidos</span></div></div>
@@ -16817,6 +17001,7 @@ function renderHistorialDetalle(rival) {
           ${groupsHtml}
         </div>
         <aside ${_mpP('hdx', 'datos', 'part', 'hdx-aside')}>
+          ${window.csbCampeones ? csbCampeones.resumenHtml(rival) : ''}
           ${recent.length ? `<div class="v3-card"><div class="hdx-card-h">Últimos partidos <small>más reciente primero</small></div>
             <div class="hdx-form">${recent.map(m => `<span class="hdx-res r-${rc(m)}">${esc(m.resultado)}</span>`).join('')}</div></div>` : ''}
           <div class="v3-card"><div class="hdx-card-h">Local y visitante</div>${splitCard('Local', sL)}${splitCard('Visitante', sV)}</div>
@@ -18862,16 +19047,16 @@ function renderJugAnualesYear(year) {
 // patrón que ya usa renderGraficos() para la Apertura AIFA A 2026 de
 // Primera A (ahí ya finalizada, ver DATA_A_APERTURA2026.tabla).
 function _anualesSourceB() {
-  const source = (DATA_B.graficos && DATA_B.graficos.length) ? DATA_B.graficos : SEED_GRAFICOS_B;
+  let source = SEED_GRAFICOS_B;
   const csbRow = (DATA_B.tabla || []).find(t => t.csb);
   if (csbRow && !source.some(t => t.anio === 2026 && t.competencia === 'Clausura AIFA B')) {
-    return [...source, {
+    source = [...source, {
       competencia: 'Clausura AIFA B', anio: 2026,
       pj: csbRow.pj, pg: csbRow.pg, pe: csbRow.pe, pp: csbRow.pp,
       gf: csbRow.gf, gc: csbRow.gc, vi: null, pts: csbRow.pts, pos: csbRow.pos,
     }];
   }
-  return source;
+  return _grafMergeSheet(DATA_B.graficos, source);
 }
 
 // Overlay sobre SEED_ANUALES_PLAYERS_B para años cargados en vivo (2026, sin
@@ -19494,7 +19679,7 @@ const SEED_GRAFICOS_B = [
   { competencia:'Apertura AIFA D',           anio:2022, pj:12, pg:6,  pe:1, pp:5, gf:20, gc:18, vi:3, pts:19,   pos:'7°' },
   { competencia:'Clausura AIFA D',           anio:2022, pj:12, pg:5,  pe:4, pp:3, gf:25, gc:18, vi:null, pts:19, pos:'5°' },
   // 2021
-  { competencia:'Apertura AIFA D',           anio:2021, pj:12, pg:7,  pe:2, pp:2, gf:27, gc:14, vi:3, pts:23,   pos:'4°' },
+  { competencia:'Apertura AIFA D',           anio:2021, pj:12, pg:7,  pe:2, pp:2, gf:27, gc:14, vi:3, pts:23,   pos:'5°' },
   { competencia:'Recopa',                    anio:2021, pj:1,  pg:0,  pe:0, pp:1, gf:0,  gc:4,  vi:0, pts:null, pos:'Octavos de Final' },
 ];
 
@@ -19697,6 +19882,9 @@ function _grafSource(isB) {
       }];
     }
   }
+  // Hoja "Estadisticas Historicas" de la A: manda en la lista y los números
+  // (la B ya se junta en _anualesSourceB).
+  if (!isB) source = _grafMergeSheet(DATA_A.graficosHoja, source);
   // Vallas invictas de los torneos 2026 (en curso o recién terminados): la
   // fila de la tabla no las trae (vi: null), así que se cuentan de los
   // partidos jugados — misma regla que el resto del sitio (el rival no hizo gol).
@@ -19844,6 +20032,7 @@ function renderGraficos() {
           <div><b>${T.gf}:${T.gc}</b><span>Goles</span></div>
         </div>
       </section>
+      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
       ${_mpTabs('tax', [['temp', 'Temporadas'], ['hist', 'Palmarés y evolución']], 'temp')}
       <div ${_mpP('tax', 'hist', 'temp')}>
       ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
@@ -21261,7 +21450,12 @@ function _challengerANextMatch() {
 window.openChallenger = function () {
   const landing = document.getElementById('landing');
   if (currentData !== DATA_A || (landing && landing.style.display !== 'none')) openSection('a');
-  showHistoricoTorneo('challenger-2026a');
+  // Antes de jugarse (y mientras se juega) la Challenger vive en "En Vivo";
+  // recién terminada pasa a Torneos con su resultado.
+  const m = _challengerMatch();
+  const jugada = m && m.resultado != null && m.resultado !== '' && !m.estadoVivo;
+  if (jugada) showHistoricoTorneo('challenger-2026a');
+  else showTab('posiciones', document.querySelectorAll('#main-nav button')[1]);
   window.scrollTo(0, 0);
 };
 function _csbFinTorneoBanner(isA, d, nombre) {
@@ -21290,6 +21484,52 @@ function _csbFinTorneoBanner(isA, d, nombre) {
 // Vista de la Copa Challenger: previa (cruce, fecha, cancha, cómo llegó
 // cada uno, historial vs el rival) y, cuando ya se jugó, el resultado
 // arriba + las pestañas normales de copa (plantel, ficha del partido).
+// Campeones históricos de la Copa Challenger AIFA (placa oficial de AIFA;
+// 2011 sale del Anuario de AIFA).
+// `via`: cómo llegó / quiénes jugaron la final.
+const CHALLENGER_CAMPEONES = [
+  { anio: 2011, club: 'SITAS "A"', via: 'Final' },
+  { anio: 2013, club: 'SITAS "A"', via: 'Apertura y Clausura' },
+  { anio: 2014, club: 'GEBA', via: 'Torneo oficial' },
+  { anio: 2015, club: 'GEBA', via: 'Torneo oficial' },
+  { anio: 2016, club: 'UBA', via: 'Apertura y Clausura' },
+  { anio: 2017, club: 'UBA', via: 'Torneo oficial' },
+  { anio: 2018, club: 'SITAS "A"', via: 'Torneo oficial' },
+  { anio: 2019, club: 'SITAS "A"', via: 'Apertura y Clausura' },
+  { anio: 2020, club: null, via: 'Sin actividad · Pandemia' },
+  { anio: 2021, club: null, via: 'Sin actividad · Pandemia' },
+  { anio: 2022, club: 'MACABI', via: 'Macabi vs Geba' },
+  { anio: 2023, club: 'MACABI', via: 'Macabi vs UBA' },
+  { anio: 2024, club: 'LA NEGRA', via: 'Regatas "A" vs La Negra' },
+  { anio: 2025, club: 'REGATAS "A"', via: 'Apertura y Clausura' },
+];
+function _challengerCampeonesHtml(m, played) {
+  const gf = Number(m && m.gf), gc = Number(m && m.gc);
+  let gano = null;
+  if (played) {
+    if (gf !== gc) gano = gf > gc;
+    else if (m.penales) { const p = String(m.penales).match(/(\d+)\D+(\d+)/); if (p) gano = (/visit|neutral/i.test(m.local || '') ? +p[2] > +p[1] : +p[1] > +p[2]); }
+  }
+  const rival = (m && m.rival) || 'Regatas "A"';
+  const filas = [...CHALLENGER_CAMPEONES, { anio: 2026, club: gano == null ? null : gano ? 'SANTA BÁRBARA "A"' : String(rival).toUpperCase(), via: `${_rcxTitle(rival)} vs Santa Bárbara`, final: gano == null, csb: gano === true }];
+  const titulos = {};
+  filas.forEach(f => { if (f.club) titulos[f.club] = (titulos[f.club] || 0) + 1; });
+  // Títulos por club (no desparramados por año)
+  const rank = Object.entries(titulos).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const anios = c => filas.filter(f => f.club === c).map(f => f.anio).join(' · ');
+  // Mismo nombre que usa la página para cada club (ver csbCampeones.nombre)
+  const nom = c => (window.csbCampeones ? csbCampeones.nombre(c) : _rcxTitle(c));
+  const rankHtml = `<div class="chx-rank"><div class="chx-rank-h"><span>Club</span><span>Títulos</span></div>${rank.map(([c, n], i) => `<div class="chx-rank-r${/SANTA B/.test(c) ? ' csb' : ''}">
+      <span class="chx-rank-p">${i + 1}</span><span class="chx-rank-c"><b>${nom(c)}</b><small>${anios(c)}</small></span><span class="chx-rank-n">${'🏆'.repeat(Math.min(n, 4))}<b>${n}</b></span></div>`).join('')}</div>`;
+  return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span>
+      <button class="chx-palm-all" onclick="window.csbCampeones && csbCampeones.open()">Todos los campeones de AIFA →</button></div>
+    ${rankHtml}
+    <div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
+      <span class="chx-palm-y">${f.anio}</span>
+      <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${nom(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
+      ${f.club && titulos[f.club] > 1 ? `<span class="chx-palm-n">${filas.filter(x => x.club === f.club && x.anio <= f.anio).length}° título</span>` : ''}
+    </div>`).join('')}</div></section>`;
+}
 function renderChallenger() {
   const m = _challengerMatch();
   const box = document.getElementById('torneo-copa-historico-content');
@@ -21318,7 +21558,8 @@ function renderChallenger() {
   const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(m.lugar))}&z=15&output=embed` : '';
   box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
     <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
-      <p>El campeón del Apertura contra el campeón del Clausura.</p></div>
+      <p>El campeón del Apertura contra el campeón del Clausura.</p>
+      ${!played && m.estadoVivo ? `<button class="chx-live" onclick="window.csbVivo && csbVivo.open()"><i class="vv-dot"></i>Se está jugando · Seguilo en vivo →</button>` : ''}</div>
     <div class="chx-match">${rvTeam}${center}${usTeam}</div>
     <div class="chx-info">
       <div><span>Cancha</span><b>${m.lugar || 'A confirmar'}${/neutral/i.test(m.local || '') ? ' <em>(neutral)</em>' : ''}</b>${maps ? `<a href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
@@ -21327,7 +21568,24 @@ function renderChallenger() {
     </div>
     ${mapEmbed ? `<iframe class="chx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de la cancha"></iframe>` : ''}
     <div class="chx-h2h" id="chx-h2h"><div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${_rcxTitle(rival)}…</div></div>
+    ${_challengerCampeonesHtml(m, played)}
   </section>`);
+  // El 11 probable / citados: la misma cancha + titulares/suplentes de la
+  // ficha de Fecha a Fecha de la liga, apenas haya citación cargada.
+  if (!played && (m.jugadores || []).some(j => j.citado || j.titular)) {
+    try {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = buildFechaDetailHTML((DATA_A_CHALLENGER2026.partidos || [])[0] || { rival: m.rival, local: m.local }, m);
+      const grid = tmp.querySelector('.ap-detail-grid');
+      const share = tmp.querySelector('.ap-fd-share-row');
+      if (grid) {
+        const tit = (m.jugadores || []).some(j => j.titular);
+        // Con el partido en marcha (o ya en la hora), el probable pasa a titular
+        const arranco = !!m.estadoVivo || (dt && Date.now() >= dt.getTime());
+        box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? (arranco ? 'El 11 titular' : 'El 11 probable') : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
+      }
+    } catch (e) { console.error('[Challenger] 11 probable:', e); }
+  }
   Promise.resolve(_loadPartidosCache()).then(all => {
     const el = document.getElementById('chx-h2h');
     if (!el) return;
@@ -22065,7 +22323,7 @@ function _paintNidoRotator() {
   if (bignumEl) _softSetHtml(bignumEl, `<span class="lc-bignum-val" style="color:${color}">${g.val}</span>`);
   if (captionEl) _softSetHtml(captionEl, `<span class="lc-nido-caption">${g.metricLabel} · ${g.catLabel}</span>`);
   if (playerEl) _softSetHtml(playerEl, `<span class="lc-nido-player-row">
-    <span class="lc-nido-avatar" style="background:${color}26;color:${color}">${initials}</span>
+    <span class="lc-nido-avatar" style="background:${color}26;color:${color}">${_playerAvatarInner(g.top.nombre, initials)}</span>
     <span class="lc-nido-name">${g.top.nombre}</span>
   </span>`);
   // Puntitos de rotación (3, el activo más largo) — puramente decorativos,
@@ -22106,7 +22364,28 @@ setInterval(() => {
 
 function refreshCurrentView() {
   if (!currentData) return;
-  const map = { 'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
+  // Actualización automática (cada 60s / al volver a la pestaña): nunca tiene
+  // que cambiarte de lugar. En la home el plantel está oculto — se dibuja de
+  // nuevo al entrar, así que no se toca nada. Y si hay algo abierto encima
+  // (perfil, partido en vivo), lo de abajo se actualiza pero el link queda
+  // donde estás: antes pasaba a #a/tab/posiciones y, si el celular recargaba
+  // la página, volvías a En Vivo en vez del perfil.
+  const app = document.getElementById('app');
+  if (app && app.style.display === 'none') return;
+  const h0 = location.hash;
+  const pp = document.getElementById('player-profile-overlay');
+  const encima = (pp && pp.style.display !== 'none' && pp.offsetParent !== null) || !!document.getElementById('vv') || !/^#(a|b)\//.test(h0);
+  try { _refreshCurrentViewInner(); }
+  finally { if (encima && location.hash !== h0) history.replaceState(null, '', h0 || (location.pathname + location.search)); }
+}
+function _refreshCurrentViewInner() {
+  // "En Vivo" decide qué mostrar según lo que se esté jugando (ver
+  // showEnVivo): se vuelve a evaluar con cada carga, así pasa solo de
+  // "Cargando…" a la Challenger y, cuando termina, al aviso de temporada.
+  const enVivoNav = () => { const b = document.querySelectorAll('#main-nav button')[1]; return b && b.classList.contains('active'); };
+  const map = { 'tab-envivo-off': showEnVivo,
+                'tab-torneo-copa-historico': () => { if (enVivoNav() && /\/challenger$/.test(location.hash)) showEnVivo(); },
+                'tab-resumen':renderResumen, 'tab-torneo-apertura':renderTorneoApertura,
                 'tab-historial':renderHistorial, 'tab-jugadores':renderJugadoresMenu,
                 'tab-graficos':renderGraficos };
   for (const [id, fn] of Object.entries(map)) {
@@ -22696,6 +22975,7 @@ async function loadLiveData() {
   if (aHist.status === 'fulfilled' && aHist.value?.length > 3) {
     const p = parseEstHistSheet(aHist.value);
     if (p.historico?.pj > 0) DATA_A.historico = p.historico;
+    if (p.torneos?.length)   DATA_A.graficosHoja = p.torneos;
   }
   if (bHist.status === 'fulfilled' && bHist.value?.length > 3) {
     const p = parseEstHistSheetB(bHist.value);
@@ -22871,6 +23151,12 @@ async function loadLiveData() {
       if (!v) return;
       m.marcadorVivo = v.marcadorVivo || '';
       m.estadoVivo = v.estadoVivo || '';
+      // gviz a veces devuelve la celda Lugar vacía en esta pestaña (la
+      // cancha quedaba "A confirmar" aunque estuviera cargada) — el proxy
+      // la trae bien, igual que la formación.
+      if (!m.lugar && v.lugar) m.lugar = v.lugar;
+      if (!m.formacionCSB && v.formacionCSB) m.formacionCSB = v.formacionCSB;
+      if (!m.formacionRival && v.formacionRival) m.formacionRival = v.formacionRival;
       // Durante el partido la planilla se va llenando más rápido de lo que
       // gviz refresca su caché: el plantel del proxy es el más fresco.
       if (v.jugadores && v.jugadores.length >= (m.jugadores || []).length) m.jugadores = v.jugadores;
@@ -23289,7 +23575,7 @@ async function loadLiveData() {
     return (p.teams || []).map(t => `<span class="nv3-team nv3-team-${t}">${t === 'a' ? 'A' : 'B'}</span>`).join('');
   }
   function nv3Avatar(p, cls = '') {
-    return `<span class="nv3-av ${cls}" style="--pc:${nv3PosC(p.pos)}">${nv3Esc(nv3Ini(p.nombre))}</span>`;
+    return `<span class="nv3-av ${cls}" style="--pc:${nv3PosC(p.pos)}">${_playerAvatarInner(p.nombre, nv3Esc(nv3Ini(p.nombre)))}</span>`;
   }
   function nv3PosPill(p) {
     const pos = normPos(p.pos);
@@ -23827,12 +24113,12 @@ function _jxBody(team) {
   const podium = (!st.asc && !q && list.length >= 3 && (list[0][k] || 0) > 0) ? `<div class="nv3-podium">${[1, 0, 2].map(i => {
     const p = list[i];
     return `<button class="nv3-pod nv3-pod-${i + 1}" onclick="goToPlayer('${_jxJs(p.nombre)}')"><span class="nv3-pod-place">${i + 1}º</span>
-      <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span>
+      <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span>
       <span class="nv3-pod-name">${_jxEsc(p.nombre)}</span><span class="nv3-pod-val">${fmt(p[k], k)}</span><span class="nv3-pod-lbl">${_jxEsc(m.l)}</span></button>`;
   }).join('')}</div>` : '';
   const rows = list.map((p, i) => `<tr onclick="goToPlayer('${_jxJs(p.nombre)}')">
     <td class="jx-rk${!st.asc && i < 3 ? ' m' + (i + 1) : ''}">${i + 1}</td>
-    <td class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></td>
+    <td class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></td>
     ${cols.map(c => {
       const on = c === k, v = p[c] || 0, mm = _JX_META[c] || {};
       return `<td class="jx-num${on ? ' on' : ''}" style="${on ? `--c:${mm.c}` : ''}"><span style="${v ? `color:${mm.c}` : ''}">${v ? fmt(v, c) : '<i>0</i>'}</span>${on ? `<u><s style="width:${Math.max(3, Math.round(v / max * 100))}%;background:${mm.c}"></s></u>` : ''}</td>`;
@@ -23895,7 +24181,7 @@ function renderDebuts() {
       <div class="jxd-cards">${grouped[yr].map(p => {
         const r = res(p.resultado);
         return `<div class="jxd-card" onclick="goToPlayer('${_jxJs(p.nombre)}')">
-          <div class="jxd-card-top"><span class="nv3-av">${_jxEsc(_jxIni(p.nombre))}</span><div class="jxd-card-id"><b>${_jxEsc(p.nombre)}</b>${p.edad ? `<small>${p.edad} años en su debut</small>` : ''}</div></div>
+          <div class="jxd-card-top"><span class="nv3-av">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><div class="jxd-card-id"><b>${_jxEsc(p.nombre)}</b>${p.edad ? `<small>${p.edad} años en su debut</small>` : ''}</div></div>
           ${p.rival ? `<div class="jxd-match"><span class="jxd-crest">${crest(p.rival)}</span><span class="jxd-vs">vs ${_jxEsc(p.rival)}</span>${p.resultado ? `<span class="jxd-res ${r || ''}">${_jxEsc(p.resultado)}</span>` : ''}</div>` : ''}
           ${(p.gol || p.asist) ? `<div class="jxd-badges">${p.gol ? '<span class="g">⚽ Gol en el debut</span>' : ''}${p.asist ? '<span class="a">👟 Asistencia</span>' : ''}</div>` : ''}
         </div>`;
@@ -24074,7 +24360,7 @@ function _jxyRankingsHtml(players) {
     return `<div class="jxyp-rank" style="--rc:${c}">
       <div class="jxyp-rank-h">${title}</div>
       <div class="jxyp-rank-lead" onclick="goToPlayer('${_jxJs(lead.nombre)}')">
-        <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(lead.pos)}">${_jxEsc(_jxIni(lead.nombre))}</span>
+        <span class="nv3-av nv3-av-lg" style="--pc:${_plantelPosColor(lead.pos)}">${_playerAvatarInner(lead.nombre, _jxEsc(_jxIni(lead.nombre)))}</span>
         <span class="jxyp-rank-id"><b>${_jxEsc(lead.nombre)}</b>${lead.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(lead.pos)}">${_jxEsc(lead.pos)}</span>` : ''}</span>
         <span class="jxyp-rank-v">${lead[k]}<small>${sfx}</small></span>
       </div>
@@ -24105,7 +24391,7 @@ function _jxyTableHtml(players, sortCol, asc, query, sortFn) {
   const ths = _JXY_COLS.map((c, i) => `<th class="${i ? 'jx-num' : ''} ${sortCol === i ? 'on' : ''}" onclick="${sortFn}(${i})" style="cursor:pointer">${c.label}${sortCol === i ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('');
   const trs = rows.map((p, i) => `<tr onclick="goToPlayer('${_jxJs(p.nombre)}')">
     <td class="jx-rk ${i < 3 && !query ? 'm' + (i + 1) : ''}">${i + 1}</td>
-    <td><div class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(_jxIni(p.nombre))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></div></td>
+    <td><div class="jx-pl"><span class="nv3-av" style="--pc:${_plantelPosColor(p.pos)}">${_playerAvatarInner(p.nombre, _jxEsc(_jxIni(p.nombre)))}</span><span class="jx-pl-id"><b>${_jxEsc(p.nombre)}</b>${p.pos ? `<span class="nv3-pos" style="--pc:${_plantelPosColor(p.pos)}">${_jxEsc(p.pos)}</span>` : ''}</span></div></td>
     ${_JXY_COLS.slice(1).map((c, j) => {
       const v = p[c.key] || 0, on = sortCol === j + 1;
       const txt = c.dec ? v.toFixed(2).replace('.', ',') : v;
@@ -24346,7 +24632,15 @@ if (window.__OG_BUILD__) {
   // sí) y se restaura una sola vez después de que la sección real ya se haya
   // reconstruido (mismo timing que el resto de los _tryRestore*/_tryOpen* de
   // abajo), nunca contra el landing en blanco de un instante antes.
-  const _saveScrollForReload = () => { try { sessionStorage.setItem('_csbScrollY', String(window.scrollY)); } catch (e) {} };
+  // En el celular el perfil scrollea adentro de su propio panel (no la
+  // ventana) y tiene pestañas (Resumen/Temporadas/Partidos): también se
+  // guardan, así si el teléfono recarga la página volvés al mismo lugar.
+  const _saveScrollForReload = () => { try {
+    sessionStorage.setItem('_csbScrollY', String(window.scrollY));
+    const ov = document.getElementById('player-profile-overlay');
+    if (ov && ov.style.display !== 'none' && /^#jugador\//.test(location.hash)) sessionStorage.setItem('_csbPP', JSON.stringify({ h: location.hash, y: ov.scrollTop, pane: window._ppPane || 'res' }));
+    else sessionStorage.removeItem('_csbPP');
+  } catch (e) {} };
   window.addEventListener('pagehide', _saveScrollForReload);
   window.addEventListener('beforeunload', _saveScrollForReload);
   function _restoreScrollAfterReload() {
@@ -24358,6 +24652,21 @@ if (window.__OG_BUILD__) {
     if (saved == null) return;
     const y = parseInt(saved, 10);
     if (Number.isFinite(y) && y > 0) setTimeout(() => window.scrollTo(0, y), 0);
+    let pp = null;
+    try { pp = JSON.parse(sessionStorage.getItem('_csbPP') || 'null'); sessionStorage.removeItem('_csbPP'); } catch (e) {}
+    if (pp && pp.h === location.hash) {
+      // El historial del jugador llega un toque después (su JSON) y agranda
+      // el perfil: se reintenta un par de veces, salvo que ya hayas tocado.
+      let toco = false;
+      const ov = document.getElementById('player-profile-overlay');
+      const stop = () => { toco = true; };
+      if (ov) ['touchstart', 'wheel', 'mousedown'].forEach(ev => ov.addEventListener(ev, stop, { once: true, passive: true }));
+      [60, 500, 1500].forEach((ms, i) => setTimeout(() => {
+        if (toco || !ov || ov.style.display === 'none') return;
+        if (i === 0 && pp.pane && pp.pane !== 'res' && typeof _ppSetPane === 'function') _ppSetPane(pp.pane);
+        if (pp.y > 0 && Math.abs(ov.scrollTop - pp.y) > 4) ov.scrollTop = pp.y;
+      }, ms));
+    }
   }
   if (location.hash) {
     // Resuelve la sección/pestaña ANTES de esperar el fetch (ver comentario
@@ -24432,9 +24741,10 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261203c" defer></script>
+<script src="/redesign/csb-v3.js?v=20261204d" defer></script>
+<script src="/redesign/campeones.js?v=2" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
-<link rel="stylesheet" href="/redesign/vivo.css?v=2">
-<script src="/redesign/vivo.js?v=1" defer></script>
+<link rel="stylesheet" href="/redesign/vivo.css?v=4">
+<script src="/redesign/vivo.js?v=2" defer></script>
 </body>
 </html>
