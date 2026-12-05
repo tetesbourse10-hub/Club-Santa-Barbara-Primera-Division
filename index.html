@@ -5470,6 +5470,8 @@ const DATA_A = {
     // array es solo el palmarés general del plantel (Resumen/Historia y
     // Récords), no toca el conteo por jugador.
     { nombre:'Campeón Clausura AIFA A',        anio:'2026' },
+    // Final 5/12/2026 vs Regatas: 1-1, penales 4-3.
+    { nombre:'Campeón Copa Challenger',        anio:'2026' },
   ],
 };
 
@@ -19914,13 +19916,14 @@ function _grafSource(isB) {
     // Copa Challenger 2026: la tarjeta aparece sola recién cuando el
     // partido ya tiene resultado (criterio del club), con Campeón/Subcampeón.
     const ch = _challengerMatch();
-    if (ch && ch.resultado != null && ch.resultado !== '' && !source.some(t => t.anio === 2026 && t.competencia === 'Copa Challenger')) {
-      const gf = Number(ch.gf) || 0, gc = Number(ch.gc) || 0;
-      let gano = gf > gc;
-      if (gf === gc && ch.penales) { const [a, b] = String(ch.penales).split('-').map(Number); gano = a > b; }
+    // (antes no daba vuelta el orden de cancha neutral: con los penales
+    // 3-4 a favor nuestro figuraba "Subcampeón")
+    const R = _challengerResultadoCSB();
+    if (ch && R && !source.some(t => t.anio === 2026 && t.competencia === 'Copa Challenger')) {
+      const gf = R.csb, gc = R.riv;
       source = [...source, {
         competencia: 'Copa Challenger', anio: 2026, pj: 1, pg: gf > gc ? 1 : 0, pe: gf === gc ? 1 : 0, pp: gf < gc ? 1 : 0,
-        gf, gc, vi: gc === 0 ? 1 : 0, pts: null, pos: gano ? 'Campeón' : 'Subcampeón',
+        gf, gc, vi: gc === 0 ? 1 : 0, pts: null, pos: R.gano ? 'Campeón' : 'Subcampeón',
       }];
     }
   }
@@ -21501,6 +21504,21 @@ function _csbProximoTorneo(nombre) {
 // Clausura, partido único. Datos de su propia pestaña del sheet
 // (DATA_A_CHALLENGER2026, ver loadLiveData).
 function _challengerMatch() { return (DATA_A_CHALLENGER2026.apertura || [])[0] || null; }
+// Resultado de la final de la Challenger visto desde Santa Bárbara. La
+// planilla lo carga Local-Visitante y en cancha neutral CSB es el SEGUNDO
+// número (goles y penales). null si todavía no se jugó.
+function _challengerResultadoCSB() {
+  const m = _challengerMatch();
+  if (!m || m.resultado == null || m.resultado === '') return null;
+  const seg = /visit|neutral/i.test(m.local || 'NEUTRAL');
+  const gf = Number(m.gf) || 0, gc = Number(m.gc) || 0;
+  const csb = seg ? gc : gf, riv = seg ? gf : gc;
+  const p = m.penales ? /(\d+)\D+(\d+)/.exec(String(m.penales)) : null;
+  const pen = p ? { csb: +(seg ? p[2] : p[1]), riv: +(seg ? p[1] : p[2]) } : null;
+  const gano = csb > riv || (csb === riv && !!pen && pen.csb > pen.riv);
+  return { m, csb, riv, pen, gano, rival: m.rival };
+}
+window._challengerResultadoCSB = _challengerResultadoCSB;
 function _challengerANextMatch() {
   const m = _challengerMatch();
   if (!m || (m.resultado != null && m.resultado !== '')) return null;
@@ -21542,11 +21560,14 @@ function _csbFinTorneoBanner(isA, d, nombre) {
   const sub = est && est.estado === 'campeon' ? `${own.pts} pts · ${own.pg}G ${own.pe}E ${own.pp}P · ${own.gf}:${own.gc}`
     : campeon && !campeon.csb ? `Campeón: ${_rcxTitle(campeon.equipo)} (${campeon.pts} pts)` : '';
   const ch = isA ? _challengerANextMatch() : null;
+  const chR = isA ? _challengerResultadoCSB() : null;
   const prox = _csbProximoTorneo(nombre);
   const chMeta = ch ? _fmtProximoMeta(ch) : null;
   return `<section class="ftx${est && est.estado === 'campeon' ? ' champ' : est && est.estado === 'descendido' ? ' down' : ''}">
     <div class="ftx-main"><span class="ftx-kicker">🏁 Torneo finalizado</span><h3>${titulo}</h3>${sub ? `<small>${sub}</small>` : ''}</div>
     <div class="ftx-next">
+      ${isA && chR && chR.gano ? `<button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">🏆 También campeones</span>
+        <b>Copa Challenger 2026</b><small>Final vs ${_rcxTitle(chR.rival)} · ${chR.csb}-${chR.riv}${chR.pen ? ` (pen. ${chR.pen.csb}-${chR.pen.riv})` : ''}</small><em>Ver la final →</em></button>` : ''}
       ${ch ? `<button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">Lo que viene · Copa Challenger</span>
         <b>vs ${_rcxTitle(ch.rival)}</b><small>${[chMeta.weekday, chMeta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}${ch.hora ? ' · ' + ch.hora : ''} · Final</small><em>Ver la previa →</em></button>` : ''}
       <div class="ftx-card"><span class="ftx-lbl">Próximo torneo de liga</span><b>${prox.nombre}</b><small>Arranca en ${prox.cuando}</small></div>
@@ -24853,7 +24874,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261205a" defer></script>
+<script src="/redesign/csb-v3.js?v=20261205b" defer></script>
 <script src="/redesign/campeones.js?v=2" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">

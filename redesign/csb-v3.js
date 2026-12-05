@@ -498,9 +498,34 @@
         <div class="v3-champ-act"><button class="v3-btn" data-nav="liga" data-sq-target="${k}">Ver el torneo</button><button class="v3-btn-ghost" data-nav="graficos" data-sq-target="${k}">Palmarés</button></div>
       </div>`);
     });
+    // Copa Challenger (final única): cartel propio cuando Santa Bárbara la gana
+    const R = g('_challengerResultadoCSB') ? safe(() => window._challengerResultadoCSB()) : null;
+    if (R && R.gano) {
+      const rv = esc(safe(() => _rcxTitle(R.rival)) || R.rival);
+      const det = R.pen && R.csb === R.riv ? `${R.csb}-${R.riv} en los 90' y ${R.pen.csb}-${R.pen.riv} por penales` : `${R.csb}-${R.riv}`;
+      out.unshift(`<div class="v3-champ">
+        <div class="v3-champ-cup">🏆</div>
+        <div class="v3-champ-id"><span class="v3-champ-k">Primera A · ¡Campeones!</span><h2>Copa Challenger 2026</h2>
+          <p>Santa Bárbara le ganó la final a ${rv} ${det}: campeón del Clausura y de la Challenger en el mismo año.</p></div>
+        <div class="v3-champ-nums">
+          <div><b>${R.csb}-${R.riv}</b><span>Final</span></div>
+          ${R.pen ? `<div><b>${R.pen.csb}-${R.pen.riv}</b><span>Penales</span></div>` : ''}
+          <div><b>${rv}</b><span>Rival</span></div>
+        </div>
+        <div class="v3-champ-act"><button class="v3-btn" data-act="challenger">Ver la final</button><button class="v3-btn-ghost" data-act="campeones">Campeones AIFA</button></div>
+      </div>`);
+    }
     const html = out.join('');
     if (box.__last !== html) { box.innerHTML = html; box.__last = html; }
   }
+  // Botones del cartel de la Challenger
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#v3-champ [data-act], .mh-champ[data-act]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (b.dataset.act === 'challenger') { if (g('openChallenger')) g('openChallenger')(); }
+    if (b.dataset.act === 'campeones' && window.csbCampeones) window.csbCampeones.open();
+  }, true);
 
   // ── El club en números (A + B, todos los torneos) ──
   function renderClubNums() {
@@ -1281,6 +1306,7 @@
     const tit = ['a', 'b'].reduce((n, k) => n + ((getData(k) || {}).titulos || []).length, 0);
     const champs = ['a', 'b'].filter(k => { const d = getData(k); const e = d && ownRow(k) ? safe(() => _csbEstadoTorneo(d.tabla)) : null; return e && e.estado === 'campeon'; });
     const html = `
+      ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
       ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
       <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
       <div class="mh-qa">
