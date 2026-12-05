@@ -10753,6 +10753,7 @@ function formatISOHora(raw) {
 // 'ET' = entretiempo, '2T' = segundo tiempo en curso.
 function _vivoClockLabel(dia, hora, estadoVivo, segundoTiempoTs) {
   if (!estadoVivo) return null;
+  if (estadoVivo === '1T' || estadoVivo === 'ET') _vivoMarkPre2T(dia, hora);
   if (estadoVivo === 'ET') return 'Entretiempo';
   // Tiempo de descuento: en vez de quedarse pegado en "45'"/"90'" mientras
   // el primer/segundo tiempo sigue en curso de verdad, pasa a "45+X'"/
@@ -10780,7 +10781,7 @@ function _vivoClockLabel(dia, hora, estadoVivo, segundoTiempoTs) {
       const kickoff = _parseFechaHora(dia, hora);
       if (!kickoff) return '2T';
       const minutosDesdeKickoff = Math.floor((Date.now() - kickoff.getTime()) / 60000);
-      minuto2T = Math.max(46, minutosDesdeKickoff - 10);
+      minuto2T = Math.max(46, minutosDesdeKickoff - 15);
     }
     return minuto2T > 90 ? `90+${minuto2T - 90}'` : `${minuto2T}'`;
   }
@@ -10792,17 +10793,46 @@ function _vivoClockLabel(dia, hora, estadoVivo, segundoTiempoTs) {
   const minuto1T = Math.max(minutosDesdeKickoff, 0);
   return minuto1T > 45 ? `45+${minuto1T - 45}'` : `${minuto1T}'`;
 }
-// Ancla real (timestamp) de cuándo ESTE cliente vio por primera vez que el
-// partido pasó a '2T' — sessionStorage sobrevive mientras la pestaña siga
-// abierta (ver _vivoClockLabel de arriba), clave por dia+hora del partido
-// para no mezclar el ancla de un partido con la del siguiente.
+// Ancla (timestamp) del arranque del 2T, para que el reloj cuente desde ahí.
+// BUG REAL (final de la Challenger): antes se guardaba en sessionStorage el
+// momento en que ESTE cliente veía el 2T por primera vez — si el celular
+// recargaba la página o la abrías de nuevo, el ancla pasaba a ser "ahora" y
+// el reloj volvía a 45'. Ahora, en orden:
+//   1. la hora del evento '2t' que registra el servidor (push-scheduler-vivo,
+//      cada 1 min; /.netlify/functions/vivo-eventos) — igual para todos;
+//   2. la que este dispositivo ya guardó (localStorage, sobrevive recargas);
+//   3. "ahora", solo si este dispositivo vio el partido en 1T/ET (o sea,
+//      está viendo el cambio en vivo);
+//   4. si no, null → _vivoClockLabel estima desde la hora de inicio.
+const _vivo2TSrv = { at: 0, ts: null, busy: false };
+function _vivo2TFetchServer() {
+  if (_vivo2TSrv.busy || Date.now() - _vivo2TSrv.at < 60000) return;
+  _vivo2TSrv.busy = true; _vivo2TSrv.at = Date.now();
+  Promise.all(['a', 'b', 'ch'].map(t => fetch(`/.netlify/functions/vivo-eventos?t=${t}`, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null).catch(() => null)))
+    .then(list => {
+      const ts = list.filter(j => j && String(j.estadoVivo || '').toUpperCase() === '2T')
+        .map(j => (j.eventos || []).filter(e => e.t === '2t' && e.ts).map(e => e.ts).pop())
+        .filter(Boolean);
+      if (ts.length === 1) _vivo2TSrv.ts = ts[0];
+    })
+    .finally(() => { _vivo2TSrv.busy = false; });
+}
+function _vivoMarkPre2T(dia, hora) {
+  try { localStorage.setItem(`_csbVivoPre_${dia || ''}_${hora || ''}`, '1'); } catch (e) {}
+}
 function _vivo2TAnchorTs(dia, hora) {
   const key = `_csbVivo2Tts_${dia || ''}_${hora || ''}`;
+  _vivo2TFetchServer();
   try {
-    let ts = sessionStorage.getItem(key);
-    if (!ts) { ts = String(Date.now()); sessionStorage.setItem(key, ts); }
-    return parseInt(ts, 10);
-  } catch (e) { return Date.now(); }
+    if (_vivo2TSrv.ts) { localStorage.setItem(key, String(_vivo2TSrv.ts)); return _vivo2TSrv.ts; }
+    const ts = localStorage.getItem(key);
+    if (ts) return parseInt(ts, 10);
+    if (localStorage.getItem(`_csbVivoPre_${dia || ''}_${hora || ''}`)) {
+      const now = Date.now(); localStorage.setItem(key, String(now)); return now;
+    }
+  } catch (e) {}
+  return null;
 }
 // Sección "EN VIVO" de Fecha a Fecha — clock + marcador + goles/cambios/
 // rojas ya cargados hasta el momento (mismo agrupamiento que ya usa
