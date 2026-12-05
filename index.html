@@ -21861,6 +21861,11 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   const footHtml = m.rival ? `<div class="nmb-foot relative z-10">${posLine}<span class="nmb-foot-hist" id="${histTargetId}" data-rival="${String(m.rival || '').replace(/"/g, '&quot;')}"></span></div>` : '';
   // ── Diseño v3: enfrentamiento + ubicación visible con mapa y "Cómo llegar" ──
   const isVisitante = /visit/i.test(m.local || '');
+  // El marcador viene Local-Visitante y en cancha neutral Santa Bárbara va
+  // segundo (convención de la planilla): Santa Bárbara a la derecha también
+  // en neutral, igual que en la ficha del partido — si no, el resultado se
+  // leía al revés.
+  const csbDer = isVisitante || /neutral/i.test(m.local || '');
   const usT = `<div class="nmx-team"><span class="nmx-crest nmx-us"><img src="logo-csb.webp" alt=""></span><b>Santa Bárbara</b></div>`;
   const rivT = `<div class="nmx-team"><span class="nmx-crest">${_crestImgHtml(m.rival)}</span><b>${m.rival}</b></div>`;
   const mapsUrl = _mapsUrlFor(m);
@@ -21882,7 +21887,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
         ${meta.localTxt ? `<span class="nmx-loc">${meta.localTxt}</span>` : ''}
         ${m.isLive ? '' : (cd ? `<span class="nmx-cd"><i></i>Faltan <b>${cdVal}</b></span>` : '')}
       </div>
-      <div class="nmx-match">${isVisitante ? rivT : usT}${center}${isVisitante ? usT : rivT}</div>
+      <div class="nmx-match">${csbDer ? rivT : usT}${center}${csbDer ? usT : rivT}</div>
       ${mapQ ? `<div class="nmx-place" onclick="event.stopPropagation()">
         ${mapEmbed ? `<iframe class="nmx-map" src="${mapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de ${mapQ.replace(/"/g, '&quot;')}"></iframe>` : ''}
         <div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha</small><b>${m.lugar || mapQ}</b></span>
@@ -22067,15 +22072,18 @@ function _pmCard(label, labelClass, m, navKey) {
   // mostraba "Santa Bárbara vs Rival" fijo, sin importar la localía real).
   const isVisitante = /visit/i.test(m.local || '');
   const rivalCrest = _pmCrestHtml(m.rival);
-  const leftCrest  = isVisitante ? rivalCrest : PM_CSB_CREST_HTML;
-  const rightCrest = isVisitante ? PM_CSB_CREST_HTML : rivalCrest;
-  const leftName  = isVisitante ? m.rival : 'Santa Bárbara';
-  const rightName = isVisitante ? 'Santa Bárbara' : m.rival;
+  // Neutral: Santa Bárbara a la derecha (el marcador viene Local-Visitante y
+  // en neutral CSB va segundo), igual que en la ficha del partido.
+  const _csbDerPm = isVisitante || /neutral/i.test(m.local || '');
+  const leftCrest  = _csbDerPm ? rivalCrest : PM_CSB_CREST_HTML;
+  const rightCrest = _csbDerPm ? PM_CSB_CREST_HTML : rivalCrest;
+  const leftName  = _csbDerPm ? m.rival : 'Santa Bárbara';
+  const rightName = _csbDerPm ? 'Santa Bárbara' : m.rival;
   // Nuestro propio nombre ("Santa Bárbara") se omite del todo de ese lado
   // — el escudo ya identifica que somos nosotros, y antes quedaba cortado
   // a la mitad ("Santa Bárb...") por el ancho fijo de 60px, leyéndose como
   // bug. El rival sí conserva su nombre debajo del escudo.
-  const leftIsUs = !isVisitante, rightIsUs = isVisitante;
+  const leftIsUs = !_csbDerPm, rightIsUs = _csbDerPm;
   // Fila única: Escudo Local (izquierda) | Contador (centro) | Escudo
   // Visita (derecha) — antes iba todo apilado en columna (label/avatares/
   // nombres/meta/countdown).
@@ -24775,7 +24783,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261204d" defer></script>
+<script src="/redesign/csb-v3.js?v=20261205a" defer></script>
 <script src="/redesign/campeones.js?v=2" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">

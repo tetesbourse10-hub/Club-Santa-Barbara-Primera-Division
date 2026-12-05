@@ -1244,6 +1244,9 @@
     const cd = (!m.isLive && m.dt) ? safe(() => _countdownParts(m.dt)) : null;
     const cdVal = cd ? (cd.days > 0 ? `${cd.days}d ${cd.hours}h` : `${cd.hours}h ${cd.minutes}m`) : '';
     const vis = /visit/i.test(m.local || '');
+    // Neutral: Santa Bárbara a la derecha, como en la ficha del partido (el
+    // marcador viene Local-Visitante y en neutral CSB va segundo).
+    const csbDer = vis || /neutral/i.test(m.local || '');
     const us = `<span class="mh-m-t"><span class="mh-m-c us"><img src="logo-csb.webp" alt=""></span><b>Santa Bárbara</b></span>`;
     const rv = `<span class="mh-m-t"><span class="mh-m-c">${safe(() => _crestImgHtml(m.rival)) || ''}</span><b>${esc(m.rival)}</b></span>`;
     const loc = m.locator != null ? m.locator : m.fecha;
@@ -1253,7 +1256,7 @@
       : `<span class="mh-m-vs"><b>${esc(meta.horaTxt || 'VS')}</b><small>${esc([meta.weekday ? meta.weekday.slice(0, 3) : '', meta.diaMes].filter(Boolean).join(' ') || 'A confirmar')}</small></span>`;
     return `<div class="mh-m" ${loc != null ? `data-fecha-nav="${esc(nk)}" data-fecha-loc="${esc(String(loc))}"` : ''}>
       <div class="mh-m-h"><span class="mh-chip">Primera ${k.toUpperCase()}</span>${m.etiqueta ? `<span>${esc(m.etiqueta)}</span>` : m.fecha ? `<span>Fecha ${esc(m.fecha)}</span>` : ''}<span class="mh-m-lv">${vis ? 'Visitante' : /neutral/i.test(m.local || '') ? 'Neutral' : 'Local'}</span>${cdVal ? `<span class="mh-m-cd">${esc(cdVal)}</span>` : ''}</div>
-      <div class="mh-m-row">${vis ? rv : us}${center}${vis ? us : rv}</div>
+      <div class="mh-m-row">${csbDer ? rv : us}${center}${csbDer ? us : rv}</div>
       ${!vis && /neutral/i.test(m.local || '') && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)} · cancha neutral</span></div>` : ''}
       ${vis && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)}</span>${maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>` : ''}
     </div>`;
