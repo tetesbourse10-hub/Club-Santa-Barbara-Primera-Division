@@ -274,8 +274,15 @@
     const sc_ = sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`;
     return `<span class="vv-dot"></span><span class="t">${sc.final ? 'FINAL' : 'EN VIVO'} · ${esc(title(L))}${sc.final ? '' : ` · ${esc(clock(L, sc))}`}</span><b>CSB ${esc(sc_)} ${esc(String(riv).slice(0, 12))}</b>`;
   }
+  // Corre cada 1 s al entrar y después cada 20 s: solo se toca la página (y se
+  // protege el scroll) si la franja tiene que aparecer o desaparecer. Antes se
+  // corría la protección de scroll en cada pasada y, en el celular, peleaba
+  // con el dedo: la página se trababa y saltaba arriba/abajo.
   function syncStrip() {
-    if (window._csbKeepScroll) return window._csbKeepScroll(syncStripRaw);
+    const L = findLive();
+    const homes = [document.querySelector('.v3-home'), document.getElementById('v3-mhome')].filter(Boolean);
+    const cambia = homes.some(h => !!h.querySelector(':scope > .vv-strip') !== !!L);
+    if (cambia && window._csbKeepScroll) return window._csbKeepScroll(syncStripRaw);
     return syncStripRaw();
   }
   function syncStripRaw() {
