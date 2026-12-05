@@ -49,7 +49,11 @@
     if (!x) return { final, csb: null, riv: null };
     const n1 = +x[1], n2 = +x[2];
     const vis = L.local === 'VISITANTE' || L.local === 'NEUTRAL';
-    return { final, csb: vis ? n2 : n1, riv: vis ? n1 : n2 };
+    // Penales (mismo orden Local-Visitante que el resultado): se dan vuelta
+    // igual que los goles para mostrarlos CSB-Rival.
+    const p = final && L.m.penales ? /(\d+)\D+(\d+)/.exec(String(L.m.penales)) : null;
+    const pen = p ? { csb: vis ? +p[2] : +p[1], riv: vis ? +p[1] : +p[2] } : null;
+    return { final, csb: vis ? n2 : n1, riv: vis ? n1 : n2, pen };
   }
   function clock(L, sc) {
     if (sc.final) return 'Final';
@@ -66,14 +70,15 @@
     return Math.max(2, Math.min(100, Math.round(n / 90 * 100)));
   }
   const estadoTxt = (L, sc) => sc.final ? 'Final' : ({ '1T': '1er tiempo', ET: 'Entretiempo', '2T': '2do tiempo' }[String(L.m.estadoVivo).toUpperCase()] || 'En juego');
-  const color = sc => sc.csb == null ? '#eef6f1' : sc.csb > sc.riv ? '#8fe03a' : sc.csb < sc.riv ? '#ff5f5f' : '#ffc83d';
+  const color = sc => sc.csb == null ? '#eef6f1' : sc.csb > sc.riv ? '#8fe03a' : sc.csb < sc.riv ? '#ff5f5f'
+    : sc.pen ? (sc.pen.csb > sc.pen.riv ? '#8fe03a' : '#ff5f5f') : '#ffc83d';
   const title = L => L.src.copa ? `${L.m.posCSB || 'Final'} · ${L.src.label}` : `${L.src.label} · Fecha ${L.m.fecha}`;
 
   function stakes(L, sc) {
     if (!L.src.copa || sc.csb == null) return '';
     const fin = String(L.m.posCSB || 'Final') === 'Final';
     if (!fin) return '';
-    if (sc.final) return sc.csb > sc.riv ? '¡Campeones de la Copa Challenger!' : '';
+    if (sc.final) return (sc.csb > sc.riv || (sc.csb === sc.riv && sc.pen && sc.pen.csb > sc.pen.riv)) ? '¡Campeones de la Copa Challenger!' : '';
     if (sc.csb > sc.riv) return 'Si termina así: ¡campeones de la Challenger!';
     if (sc.csb === sc.riv) return 'Si termina así, se define por penales';
     return 'Hay que dar vuelta el partido';
@@ -225,7 +230,7 @@
         ${champ ? `<div class="vv-champ">${I.cup}<b>¡Campeones!</b></div>` : ''}
         <div class="vv-score">
           <div class="vv-team">${crestCsb()}<span>Santa Bárbara</span></div>
-          <div class="vv-mid"><strong style="color:${color(sc)}">${sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`}</strong>${sc.final ? (L.m.penales ? `<em>Penales ${esc(L.m.penales)}</em>` : '') : `<em id="vv-clock">${esc(lbl)}</em>`}</div>
+          <div class="vv-mid"><strong style="color:${color(sc)}">${sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`}</strong>${sc.final ? (sc.pen ? `<em>Penales ${sc.pen.csb}-${sc.pen.riv}</em>` : '') : `<em id="vv-clock">${esc(lbl)}</em>`}</div>
           <div class="vv-team">${crestRiv(L.m.rival)}<span>${esc(nice(L.m.rival))}</span></div>
         </div>
         <div class="vv-prog"><i style="width:${pct}%"></i></div>

@@ -20633,6 +20633,12 @@ function _parseResultado(raw) {
   if (m) {
     return { resultado: `${m[2]}-${m[3]}`, gf: Number(m[2]), gc: Number(m[3]), penales: `${m[1]}-${m[4]}` };
   }
+  // Otro formato con penales: cada número de penales pegado a su gol,
+  // "1(4)-1 (3)" (final de la Challenger 2026). Mismo orden que el resultado.
+  const m2 = s.match(/^(\d+)\s*\(\s*(\d+)\s*\)\s*-\s*(\d+)\s*\(\s*(\d+)\s*\)$/);
+  if (m2) {
+    return { resultado: `${m2[1]}-${m2[3]}`, gf: Number(m2[1]), gc: Number(m2[3]), penales: `${m2[2]}-${m2[4]}` };
+  }
   // Fallback: some results carry an extra note/decoration around the real
   // scoreline (e.g. "2-0 (2-3)*" — a walkover/overturned result where the
   // official score comes first) that doesn't match either exact format
@@ -21631,13 +21637,19 @@ function renderChallenger() {
   const dt = _parseFechaHora(m.dia, m.hora);
   const meta = _fmtProximoMeta({ ...m, dt });
   const cd = !played && dt ? _countdownParts(dt) : null;
+  // gf/gc y los penales vienen Local-Visitante: en cancha neutral Santa
+  // Bárbara es el segundo número (y se dibuja a la derecha).
+  const csbSeg = /visit|neutral/i.test(m.local || 'NEUTRAL');
   const gf = Number(m.gf), gc = Number(m.gc);
-  const res = played ? (gf > gc ? 'w' : gf < gc ? 'l' : (m.penales ? null : 'd')) : null;
+  const gCsb = csbSeg ? gc : gf, gRiv = csbSeg ? gf : gc;
+  const penM = m.penales ? /(\d+)\D+(\d+)/.exec(String(m.penales)) : null;
+  const pCsb = penM ? +(csbSeg ? penM[2] : penM[1]) : null, pRiv = penM ? +(csbSeg ? penM[1] : penM[2]) : null;
+  const res = played ? (gCsb > gRiv ? 'w' : gCsb < gRiv ? 'l' : penM ? (pCsb > pRiv ? 'w' : 'l') : 'd') : null;
   const camp = (t, lbl) => t ? `<div class="chx-camp"><span>${lbl}</span><b>${String(t.pos || '1°')} · ${t.pts} pts</b><small>${t.pg}G ${t.pe}E ${t.pp}P · ${t.gf}:${t.gc}</small></div>` : `<div class="chx-camp"><span>${lbl}</span><b>Campeón</b></div>`;
   const usTeam = `<div class="chx-team"><span class="chx-crest us"><img src="logo-csb.webp" alt=""></span><b>Santa Bárbara</b>${camp(usRow, 'Campeón Clausura 2026')}</div>`;
   const rvTeam = `<div class="chx-team"><span class="chx-crest">${_crestImgHtml(rival)}</span><b>${_rcxTitle(rival)}</b>${camp(rivRow, 'Campeón Apertura 2026')}</div>`;
   const center = played
-    ? `<div class="chx-vs played r-${res || 'd'}"><b>${m.resultado}</b><span>${res === 'w' ? '¡Campeones!' : res === 'l' ? 'Subcampeón' : m.penales ? 'Penales ' + m.penales : 'Final'}</span></div>`
+    ? `<div class="chx-vs played r-${res || 'd'}"><b>${csbSeg ? `${gRiv}-${gCsb}` : `${gCsb}-${gRiv}`}</b>${penM ? `<em>Penales ${csbSeg ? `${pRiv}-${pCsb}` : `${pCsb}-${pRiv}`}</em>` : ''}<span>${res === 'w' ? '¡Campeones!' : res === 'l' ? 'Subcampeón' : 'Final'}</span></div>`
     : `<div class="chx-vs"><b>VS</b><span>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}</span><em>${m.hora ? m.hora : 'Hora a confirmar'}</em>
         ${cd ? `<i>Faltan ${cd.days > 0 ? cd.days + 'd ' + cd.hours + 'h' : cd.hours + 'h ' + cd.minutes + 'm'}</i>` : ''}</div>`;
   const maps = (m.lugarLink || _venueLink(m.lugar)) ? _mapsUrlFor(m) : null;
@@ -24841,6 +24853,6 @@ if (window.__OG_BUILD__) {
 <script src="/redesign/campeones.js?v=2" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
-<script src="/redesign/vivo.js?v=4" defer></script>
+<script src="/redesign/vivo.js?v=5" defer></script>
 </body>
 </html>
