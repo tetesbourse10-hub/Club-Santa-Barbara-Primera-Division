@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261204h">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261205a">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -21531,14 +21531,34 @@ function _challengerCampeonesHtml(m, played) {
   const nom = c => (window.csbCampeones ? csbCampeones.nombre(c) : _rcxTitle(c));
   const rankHtml = `<div class="chx-rank"><div class="chx-rank-h"><span>Club</span><span>Títulos</span></div>${rank.map(([c, n], i) => `<div class="chx-rank-r${/SANTA B/.test(c) ? ' csb' : ''}">
       <span class="chx-rank-p">${i + 1}</span><span class="chx-rank-c"><b>${nom(c)}</b><small>${anios(c)}</small></span><span class="chx-rank-n">${'🏆'.repeat(Math.min(n, 4))}<b>${n}</b></span></div>`).join('')}</div>`;
-  return `<section class="chx-palm"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span>
-      <button class="chx-palm-all" onclick="window.csbCampeones && csbCampeones.open()">Todos los campeones de AIFA →</button></div>
-    ${rankHtml}
-    <div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
+  // Compacta: en el celular la lista completa obligaba a bajar mucho para ver
+  // el 11. Se ve el podio de títulos; el año por año y la tabla entera van en
+  // una ficha aparte.
+  window._chxPalmFull = `<div class="cmp-ficha-ov" id="cmp-ficha"><div class="cmp-ficha" role="dialog" aria-label="Campeones de la Copa Challenger">
+      <button class="cmp-ficha-x" data-fx aria-label="Cerrar">×</button>
+      <div class="cmp-ficha-h"><div><span>Copa Challenger AIFA</span><h3>Campeones históricos</h3></div></div>
+      <div class="chx-palm-ftitle">Títulos por club</div>${rankHtml}
+      <div class="chx-palm-ftitle">Año por año</div><div class="chx-palm-list">${filas.slice().reverse().map(f => `<div class="chx-palm-r${f.csb ? ' csb' : ''}${f.final ? ' fin' : ''}${!f.club && !f.final ? ' off' : ''}">
       <span class="chx-palm-y">${f.anio}</span>
       <span class="chx-palm-c">${f.final ? '<b>Final ' + f.anio + '</b>' : f.club ? `<b>🏆 ${nom(f.club)}</b>` : '<b>Sin actividad</b>'}<small>${f.final ? f.via + ' · ¿quién se queda con la gloria?' : f.via}</small></span>
       ${f.club && titulos[f.club] > 1 ? `<span class="chx-palm-n">${filas.filter(x => x.club === f.club && x.anio <= f.anio).length}° título</span>` : ''}
-    </div>`).join('')}</div></section>`;
+    </div>`).join('')}</div>
+      <button class="cmp-ficha-go" data-fgo>Todos los campeones de AIFA →</button></div></div>`;
+  const top = rank.slice(0, 3);
+  return `<section class="chx-palm chx-palm-mini"><div class="chx-palm-h"><b>Campeones históricos</b><span>Copa Challenger AIFA</span></div>
+    <div class="chx-podio">${top.map(([c, n], i) => `<div class="chx-podio-i${/SANTA B/.test(c) ? ' csb' : ''}"><span>${i + 1}°</span><b>${nom(c)}</b><i>🏆 ${n}</i></div>`).join('')}</div>
+    <div class="chx-palm-btns"><button onclick="_chxPalmOpen()">Ver campeones año por año</button><button onclick="window.csbCampeones && csbCampeones.open()">Todos los de AIFA →</button></div>
+  </section>`;
+}
+function _chxPalmOpen() {
+  document.getElementById('cmp-ficha')?.remove();
+  const w = document.createElement('div'); w.innerHTML = window._chxPalmFull || '';
+  const ov = w.firstElementChild; if (!ov) return;
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.closest('[data-fx]')) return ov.remove();
+    if (e.target.closest('[data-fgo]')) { ov.remove(); window.csbCampeones && csbCampeones.open(); }
+  });
+  document.body.appendChild(ov);
 }
 function renderChallenger() {
   const m = _challengerMatch();
@@ -21593,6 +21613,8 @@ function renderChallenger() {
         // Con el partido en marcha (o ya en la hora), el probable pasa a titular
         const arranco = !!m.estadoVivo || (dt && Date.now() >= dt.getTime());
         box.insertAdjacentHTML('beforeend', `<section class="chx-xi"><div class="chx-xi-h"><b>${tit ? (arranco ? 'El 11 titular' : 'El 11 probable') : 'Los citados'}</b>${share ? share.outerHTML : ''}</div>${grid.outerHTML}</section>`);
+        // Los campeones históricos van después del 11
+        const palm = box.querySelector('.chx-palm'); if (palm) box.appendChild(palm);
       }
     } catch (e) { console.error('[Challenger] 11 probable:', e); }
   }
