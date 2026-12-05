@@ -21574,6 +21574,7 @@ const CHALLENGER_CAMPEONES = [
   { anio: 2023, club: 'MACABI', via: 'Macabi vs UBA' },
   { anio: 2024, club: 'LA NEGRA', via: 'Regatas "A" vs La Negra' },
   { anio: 2025, club: 'REGATAS "A"', via: 'Apertura y Clausura' },
+  { anio: 2026, club: 'SANTA BÁRBARA "A"', via: 'Regatas vs Santa Bárbara · 1-1, penales 4-3', csb: true },
 ];
 function _challengerCampeonesHtml(m, played) {
   const gf = Number(m && m.gf), gc = Number(m && m.gc);
@@ -21583,7 +21584,10 @@ function _challengerCampeonesHtml(m, played) {
     else if (m.penales) { const p = String(m.penales).match(/(\d+)\D+(\d+)/); if (p) gano = (/visit|neutral/i.test(m.local || '') ? +p[2] > +p[1] : +p[1] > +p[2]); }
   }
   const rival = (m && m.rival) || 'Regatas "A"';
-  const filas = [...CHALLENGER_CAMPEONES, { anio: 2026, club: gano == null ? null : gano ? 'SANTA BÁRBARA "A"' : String(rival).toUpperCase(), via: `${_rcxTitle(rival)} vs Santa Bárbara`, final: gano == null, csb: gano === true }];
+  // 2026 ya está cargado arriba (Santa Bárbara campeón); la fila "Final" que
+  // se completa sola queda solo para un año que todavía no esté en la lista.
+  const yaEsta = CHALLENGER_CAMPEONES.some(f => f.anio === 2026);
+  const filas = yaEsta ? [...CHALLENGER_CAMPEONES] : [...CHALLENGER_CAMPEONES, { anio: 2026, club: gano == null ? null : gano ? 'SANTA BÁRBARA "A"' : String(rival).toUpperCase(), via: `${_rcxTitle(rival)} vs Santa Bárbara`, final: gano == null, csb: gano === true }];
   const titulos = {};
   filas.forEach(f => { if (f.club) titulos[f.club] = (titulos[f.club] || 0) + 1; });
   // Títulos por club (no desparramados por año)
