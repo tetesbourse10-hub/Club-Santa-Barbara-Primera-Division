@@ -23352,6 +23352,8 @@ async function loadLiveData() {
       // cancha quedaba "A confirmar" aunque estuviera cargada) — el proxy
       // la trae bien, igual que la formación.
       if (!m.lugar && v.lugar) m.lugar = v.lugar;
+      if (!m.hora && v.hora) m.hora = v.hora;
+      if (!m.dia && v.dia) m.dia = v.dia;
       if (!m.formacionCSB && v.formacionCSB) m.formacionCSB = v.formacionCSB;
       if (!m.formacionRival && v.formacionRival) m.formacionRival = v.formacionRival;
       // Durante el partido la planilla se va llenando más rápido de lo que
