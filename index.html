@@ -4407,7 +4407,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261205a">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261206a">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5738,6 +5738,9 @@ function normName(s) {
 // año, Clausura va primero (más reciente) y Apertura después; cualquier otro
 // torneo (Recopa/Supercopa/Copa) queda al final del año.
 function _ppTorneoRank(torneo) {
+  // La Challenger se juega al cerrar el año, DESPUÉS del Clausura: va
+  // primero (antes quedaba al fondo del año, debajo del Apertura).
+  if (/challenger/i.test(torneo)) return -1;
   if (/clausura/i.test(torneo)) return 0;
   if (/apertura/i.test(torneo)) return 1;
   return 2;
@@ -6491,6 +6494,19 @@ function _csbVallasPatchRows() {
 }
 window._csbVallasPatchRows = _csbVallasPatchRows;
 function _invalidatePlayerPartidosCache() { _playerPartidosCache = {}; _playerLivePartidosCache = {}; }
+function _ppRefreshIfPartidosChanged() {
+  const ov = document.getElementById('player-profile-overlay');
+  const nombre = window._ppCurrentNombre;
+  if (!ov || ov.style.display !== 'block' || !nombre || !window._pp2State) return;
+  const antes = (window._pp2State.partidosSource || []).length;
+  const hist = (_ppStaticRecordCache[normName(nombre)] || {}).partidos;
+  const ahora = hist ? _ppMergePartidos(hist, _buildPlayerLivePartidos(nombre)).length : _buildPlayerPartidos(nombre).length;
+  if (ahora === antes) return;
+  const y = ov.scrollTop, pane = window._ppPane;
+  renderPlayerProfile(nombre);
+  if (pane && pane !== 'res' && typeof _ppSetPane === 'function') _ppSetPane(pane);
+  ov.scrollTop = y;
+}
 
 // Historial de Torneos Antiguos (2016-2025, incluida Apertura AIFA D 2024)
 // ya calculado en build time (ver scripts/generate-og.js) para cada jugador
@@ -6598,7 +6614,7 @@ function _buildPlayerPartidosRaw(nombre, filterEntry) {
         torneo, anio, equipo, navKey, categoria: cat === 'b' ? 'Primera B' : 'Primera A',
         rival: m.rival, fecha: m.fecha, posCSB: m.posCSB || '',
         esCopa: /recopa|supercopa|copa/i.test(torneo), resultado: m.resultado,
-        gf: m.gf, gc: m.gc, local: localNorm,
+        gf: m.gf, gc: m.gc, local: localNorm, penales: m.penales || null,
         condicion, condCorta, goles: j.goles || 0, asist: j.asist || 0, rojas: j.rojas || 0,
         esCapitan: /\(c\)/i.test(j.nombre),
       };
@@ -8699,6 +8715,10 @@ function _ppV3MatchRow(p) {
   const { csb, riv } = played ? _csbGoles(p) : { csb: null, riv: null };
   const res = !played ? 'next' : csb > riv ? 'win' : csb < riv ? 'loss' : 'draw';
   const resTxt = { win: 'G', draw: 'E', loss: 'P', next: '–' }[res];
+  // Penales (vienen Local-Visitante como el resultado; neutral = CSB 2°)
+  const penM = played && p.penales ? /(\d+)\D+(\d+)/.exec(String(p.penales)) : null;
+  const seg = isVis || p.local === 'NEUTRAL';
+  const pen = penM ? { csb: +(seg ? penM[2] : penM[1]), riv: +(seg ? penM[1] : penM[2]) } : null;
   const team = (isCsb) => isCsb
     ? `<span class="ppv3-team ppv3-team-csb"><span class="ppv3-crest"><img src="logo-csb.webp" alt=""></span><span class="ppv3-team-name">Santa Bárbara</span></span>`
     : `<span class="ppv3-team"><span class="ppv3-crest">${_crestImgHtml(p.rival)}</span><span class="ppv3-team-name">${_ppv3Esc(p.rival)}</span></span>`;
@@ -8716,7 +8736,7 @@ function _ppV3MatchRow(p) {
     </div>
     <div class="ppv3-match-game">
       ${left}
-      <span class="ppv3-score">${played ? (isVis ? `${riv}<i>-</i>${csb}` : `${csb}<i>-</i>${riv}`) : 'Próx.'}</span>
+      <span class="ppv3-score">${played ? (isVis ? `${riv}<i>-</i>${csb}` : `${csb}<i>-</i>${riv}`) : 'Próx.'}${pen ? `<small class="ppv3-pen">pen. ${isVis ? `${pen.riv}-${pen.csb}` : `${pen.csb}-${pen.riv}`}</small>` : ''}</span>
       ${right}
     </div>
     <div class="ppv3-match-me">
@@ -11326,6 +11346,21 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
         ${cambios.length ? cambios.map(c => `<div class="fdx-change"><span class="in">▲ ${pl(c.inp.nombre)}</span><span class="out">▼ ${c.out ? pl(c.out.nombre) : '?'}</span></div>`).join('') : '<div class="fdx-empty">Sin cambios en este partido.</div>'}</div>
     </div>`;
 
+  // Tanda de penales: quiénes patearon por Santa Bárbara (columna "Penales"
+  // del plantel) y el resultado de la tanda visto desde CSB.
+  const penalesHtml = (() => {
+    const pats = jugadores.filter(j => j.penal);
+    if (!penales && !pats.length) return '';
+    const pm = penales ? /(\d+)\D+(\d+)/.exec(String(penales)) : null;
+    const seg = /^(VISITANTE|NEUTRAL)$/i.test(localNorm);
+    const pc = pm ? +(seg ? pm[2] : pm[1]) : null, pr = pm ? +(seg ? pm[1] : pm[2]) : null;
+    const gano = pm ? pc > pr : null;
+    return `<div class="fdx-pen${gano === true ? ' w' : gano === false ? ' l' : ''}">
+      <div class="fdx-pen-h"><b>Tanda de penales</b>${pm ? `<span>Santa Bárbara ${pc} - ${pr} ${_rcxTitle(rival)}</span>` : ''}</div>
+      ${pats.length ? `<div class="fdx-pen-list">${pats.map(j => `<span class="${j.penal === 'gol' ? 'ok' : 'no'}">${j.penal === 'gol' ? '✅' : '❌'} ${pl(j.nombre)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  })();
+
   const pitchSection = `
     <div class="ap-detail-grid">
       <div class="ap-pitch-outer">
@@ -11333,6 +11368,7 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
         ${buildPitch(titulares.length > 0 ? titulares : null)}
       </div>
       <div class="ap-right-col">
+        ${penalesHtml}
         ${incidenciasHtml}
         ${squadTabsDesktop}
         ${squadTabsMobile}
@@ -11998,7 +12034,15 @@ function renderCopaHistorico(matches, name, jugadoresOverride) {
     // Primera B's Supercopa gives us its own "Plantel acumulado" range straight
     // from the sheet; Primera A's centralized "SB en Copas" sheet has no such
     // range, so its Plantel is aggregated from the parsed matches instead.
-    const jugs = (jugadoresOverride && jugadoresOverride.length) ? jugadoresOverride : _aggregatePlayerStats(matches);
+    let jugs = (jugadoresOverride && jugadoresOverride.length) ? jugadoresOverride : _aggregatePlayerStats(matches);
+    // El plantel acumulado que viene de la planilla (ej. Copa Challenger) no
+    // trae la posición: se completa con la del partido (columna Posición).
+    if (jugadoresOverride && jugadoresOverride.length && jugs.some(j => !j.pos)) {
+      const posDe = {};
+      _aggregatePlayerStats(matches).forEach(a => { if (a.pos) posDe[normName(a.nombre)] = a.pos; });
+      (matches || []).forEach(m => (m.jugadores || []).forEach(j => { const k = normName(String(j.nombre).replace(/\s*\(c\)/i, '')); if (j.pos && !posDe[k]) posDe[k] = j.pos; }));
+      jugs = jugs.map(j => j.pos ? j : { ...j, pos: posDe[normName(String(j.nombre).replace(/\s*\(c\)/i, ''))] || '' });
+    }
     if (!jugs.length) return `<div style="color:#496758;padding:40px;text-align:center">Sin datos de plantel para esta copa.</div>`;
     const numVal = v => (v === null || v === undefined || v === '' || v === '-') ? 0 : Number(v) || 0;
     const byGoles = [...jugs].sort((a,b) => numVal(b.goles) - numVal(a.goles));
@@ -21026,6 +21070,8 @@ function parseDetailedMatches(rows, startInSection = false) {
         rojas:    h.findIndex(c => c.includes('roja')),
         pos:      h.findIndex(c => /posici/i.test(c)),
         porQuien: h.findIndex(c => /por.*qui[eé]n|porquien/i.test(c)),
+        // "Penales": pateadores de la tanda (1 = lo convirtió, 0/X = lo erró)
+        penal:    h.findIndex(c => /^penal/.test(c.trim())),
       };
       continue;
     }
@@ -21109,8 +21155,12 @@ function parseDetailedMatches(rows, startInSection = false) {
     const pos      = String(row[pi] ??'').trim();
     const porQuien = String(row[pqi]??'').trim();
 
+    // Tanda de penales: '1' convirtió, '0'/'x'/'errado' lo erró, vacío = no pateó
+    const penRaw   = pCols && pCols.penal >= 0 ? String(row[pCols.penal] ?? '').trim().toLowerCase() : '';
+    const penal    = penRaw === '' ? null : /^(1|si|sí|gol|ok|✓|✔)$/.test(penRaw) ? 'gol' : 'errado';
+
     if (citado || titular || entro || pos) {
-      current.jugadores.push({ nombre:c0, citado, titular, entro, salio, goles, asist, rojas, pos, porQuien });
+      current.jugadores.push({ nombre:c0, citado, titular, entro, salio, goles, asist, rojas, pos, porQuien, ...(penal ? { penal } : {}) });
     }
   }
   // BUG REAL encontrado (Próximo Partido de Primera B en el home mostraba
@@ -23360,6 +23410,11 @@ async function loadLiveData() {
       refreshCurrentView();
       renderLandingWidgets();
     });
+    // Perfil abierto: si se armó ANTES de que terminaran de cargar las copas
+    // (entrar directo a #jugador/…), su listado quedaba sin la Challenger ni
+    // las Recopas ("Copas (0)") hasta cerrar y volver a abrir. Si ahora hay
+    // otra cantidad de partidos, se vuelve a dibujar en el mismo lugar.
+    try { _ppRefreshIfPartidosChanged(); } catch (e) {}
   }
   } catch (e) {
     // Ver el comentario grande más arriba (justo después del

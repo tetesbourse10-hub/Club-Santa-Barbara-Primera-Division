@@ -3784,3 +3784,16 @@ html.cmp-lock { overflow: hidden; }
 .chx-palm-btns button:last-child { color: #34d17b; border-color: rgba(52,209,123,.45); }
 .cmp-ficha .chx-palm-list { grid-template-columns: 1fr; }
 .chx-palm-ftitle { margin: 14px 0 6px; font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--v3-gold, #e8c15a); }
+.ppv3-score { position: relative; }
+.ppv3-pen { display: block; font-size: .58rem; font-weight: 700; color: #ffc83d; letter-spacing: .02em; text-align: center; margin-top: 1px; white-space: nowrap; }
+/* Ficha del partido: tanda de penales */
+.fdx-pen { margin-bottom: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,200,61,.07); border: 1px solid rgba(255,200,61,.3); }
+.fdx-pen.w { background: rgba(143,224,58,.08); border-color: rgba(143,224,58,.4); }
+.fdx-pen.l { background: rgba(255,95,95,.07); border-color: rgba(255,95,95,.35); }
+.fdx-pen-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fdx-pen-h b { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: #ffc83d; }
+.fdx-pen.w .fdx-pen-h b { color: #8fe03a; }
+.fdx-pen-h span { font-weight: 800; color: #fff; font-size: .9rem; }
+.fdx-pen-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fdx-pen-list span { font-size: .78rem; padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,.05); color: #e8f3ec; }
+.fdx-pen-list span.no { opacity: .75; }
