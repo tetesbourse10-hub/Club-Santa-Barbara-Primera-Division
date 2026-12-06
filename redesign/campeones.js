@@ -218,7 +218,11 @@
   }
   const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DIV_ORD = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-  const COPA_ORD = ['Copa Challenger', 'Supercopa', 'Recopa', 'Copa Eduardo Ravano'];
+  const COPA_ORD = ['Supercopa', 'Copa Challenger', 'Recopa', 'Copa Eduardo Ravano'];
+  // Importancia de cada título (para ordenar clubes y categorías)
+  const JERARQUIA = ['Primera A', 'Supercopa', 'Copa Challenger', 'Recopa', 'Copa Eduardo Ravano',
+    'Primera B', 'Primera C', 'Primera D', 'Primera E', 'Primera F', 'Primera G'];
+  const rankCat = c => { const i = JERARQUIA.indexOf(c); return i < 0 ? 99 : i; };
 
   function todos() {
     return [
@@ -240,9 +244,16 @@
       const r = m.get(k);
       r.tot++; r[x.tipo]++; r.cats[x.cat] = (r.cats[x.cat] || 0) + 1;
     }
-    return [...m.values()].sort((a, b) => b.tot - a.tot || b.liga - a.liga || a.nombre.localeCompare(b.nombre));
+    // Orden por jerarquía (criterio del club), no por cantidad total: primero
+    // los títulos de Primera A, después Supercopa, Challenger, Recopa, Copa
+    // Eduardo Ravano y recién ahí Primera B, C, D… — se compara categoría por
+    // categoría en ese orden; el total solo desempata al final.
+    return [...m.values()].sort((a, b) => {
+      for (const c of JERARQUIA) { const d = (b.cats[c] || 0) - (a.cats[c] || 0); if (d) return d; }
+      return b.tot - a.tot || a.nombre.localeCompare(b.nombre);
+    });
   }
-  const catsTxt = cats => Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c}${n > 1 ? ' ×' + n : ''}`).join(' · ');
+  const catsTxt = cats => Object.entries(cats).sort((a, b) => rankCat(a[0]) - rankCat(b[0])).map(([c, n]) => `${c}${n > 1 ? ' ×' + n : ''}`).join(' · ');
 
   // ── Historial vs Clubes ──
   function chipHtml(rival) {
@@ -256,11 +267,7 @@
     if (!t.length) return `<div class="v3-card cmp-card"><div class="hdx-card-h">Títulos en AIFA</div><div class="cmp-none">Sin títulos registrados en AIFA desde 2009.</div></div>`;
     const cats = {};
     t.forEach(x => { (cats[x.cat] = cats[x.cat] || []).push(x); });
-    const order = Object.keys(cats).sort((a, b) => {
-      const ia = a.startsWith('Primera') ? DIV_ORD.indexOf(a.slice(-1)) : 10 + COPA_ORD.indexOf(a);
-      const ib = b.startsWith('Primera') ? DIV_ORD.indexOf(b.slice(-1)) : 10 + COPA_ORD.indexOf(b);
-      return ia - ib;
-    });
+    const order = Object.keys(cats).sort((a, b) => rankCat(a) - rankCat(b));
     return `<div class="v3-card cmp-card"><div class="hdx-card-h">Títulos en AIFA <small>${t.length} desde 2009</small></div>
       ${order.map(c => `<div class="cmp-cat"><span>${esc(c)}</span><b>${cats[c].length}</b>
         <small>${cats[c].map(x => (x.t === 'Anual' || x.tipo === 'copa' ? '' : x.t.slice(0, 3) + '. ') + x.y).join(' · ')}</small></div>`).join('')}
@@ -268,11 +275,7 @@
   }
 
   // ── Ficha de títulos de un club (ventanita) ──
-  function catOrder(a, b) {
-    const ia = a.startsWith('Primera') ? DIV_ORD.indexOf(a.slice(-1)) : 10 + COPA_ORD.indexOf(a);
-    const ib = b.startsWith('Primera') ? DIV_ORD.indexOf(b.slice(-1)) : 10 + COPA_ORD.indexOf(b);
-    return ia - ib;
-  }
+  const catOrder = (a, b) => rankCat(a) - rankCat(b);
   function ficha(rival) {
     const k = famKey(rival);
     const t = titulosDe(rival);
