@@ -16822,8 +16822,22 @@ function _histRivalMatches(rival, isB) {
 // null when that match has no ficha loaded yet (nothing to click into, and
 // nothing to count towards the leaders card).
 function _histResolveLineupMatch(m, navMatches) {
+  // Partido de copa cargado DENTRO de la sección de un torneo de liga en
+  // "Partidos Historial" (Fecha = "COPA", "Copa Challenger", "Final"…). BUG
+  // REAL: la final de la Challenger vs Regatas está en la sección Clausura
+  // 2026 con Fecha "Copa Challenger"; como era el único partido de Clausura
+  // 2026 vs Regatas con ficha, llevaba a la Fecha 2 (el 1-1 de liga). Ahora
+  // se busca entre las copas de ese año (y si la fecha nombra la copa, esa).
+  const fTxt = String(m.fecha || '');
+  if (/copa|challenger|recopa|supercopa|final|semi|cuartos|octavos/i.test(fTxt) && !/^\d+$/.test(fTxt.trim())) {
+    const copas = navMatches.filter(c => c.anio === m.anio && c.esCopa);
+    const nombre = (fTxt.match(/challenger|recopa|supercopa|maradona/i) || [])[0];
+    const porNombre = nombre ? copas.filter(c => new RegExp(nombre, 'i').test(c.torneo || '')) : copas;
+    return porNombre[0] || copas[0] || null;
+  }
   const tipo = _histTorneoTipo(m.torneo);
-  const candidates = navMatches.filter(c => c.anio === m.anio && _histTorneoTipo(c.torneo) === tipo);
+  // Una fecha de liga nunca resuelve a un partido de copa (y viceversa arriba)
+  const candidates = navMatches.filter(c => c.anio === m.anio && _histTorneoTipo(c.torneo) === tipo && !(c.esCopa && tipo !== 'recopa' && tipo !== 'supercopa' && tipo !== 'copa'));
   if (!candidates.length) return null;
   if (candidates.length === 1) return candidates[0];
   const byFecha = candidates.find(c => String(c.fecha) === String(m.fecha));
