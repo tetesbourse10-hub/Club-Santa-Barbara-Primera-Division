@@ -1282,8 +1282,8 @@
     return `<div class="mh-m" ${loc != null ? `data-fecha-nav="${esc(nk)}" data-fecha-loc="${esc(String(loc))}"` : ''}>
       <div class="mh-m-h"><span class="mh-chip">Primera ${k.toUpperCase()}</span>${m.etiqueta ? `<span>${esc(m.etiqueta)}</span>` : m.fecha ? `<span>Fecha ${esc(m.fecha)}</span>` : ''}<span class="mh-m-lv">${vis ? 'Visitante' : /neutral/i.test(m.local || '') ? 'Neutral' : 'Local'}</span>${cdVal ? `<span class="mh-m-cd">${esc(cdVal)}</span>` : ''}</div>
       <div class="mh-m-row">${csbDer ? rv : us}${center}${csbDer ? us : rv}</div>
-      ${!vis && /neutral/i.test(m.local || '') && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)} · cancha neutral</span></div>` : ''}
-      ${vis && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)}</span>${maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>` : ''}
+      ${!m.final && !vis && /neutral/i.test(m.local || '') && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)} · cancha neutral</span></div>` : ''}
+      ${!m.final && vis && m.lugar ? `<div class="mh-m-place"><span>📍 ${esc(m.lugar)}</span>${maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>` : ''}
     </div>`;
   }
   function mhLeaders() {

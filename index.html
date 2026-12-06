@@ -21742,14 +21742,16 @@ function renderChallenger() {
     : `<div class="chx-vs"><b>VS</b><span>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}</span><em>${m.hora ? m.hora : 'Hora a confirmar'}</em>
         ${cd ? `<i>Faltan ${cd.days > 0 ? cd.days + 'd ' + cd.hours + 'h' : cd.hours + 'h ' + cd.minutes + 'm'}</i>` : ''}</div>`;
   const maps = (m.lugarLink || _venueLink(m.lugar)) ? _mapsUrlFor(m) : null;
-  const mapEmbed = maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(m.lugar))}&z=15&output=embed` : '';
+  // Ya jugado: no hace falta saber cómo llegar — sin mapa ni link (queda
+  // solo el nombre de la cancha como dato del partido).
+  const mapEmbed = !played && maps && m.lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(m.lugar))}&z=15&output=embed` : '';
   box.insertAdjacentHTML(played ? 'afterbegin' : 'beforeend', `<section class="chx">
     <div class="chx-head"><span class="chx-kicker">Primera A · Partido único · Final</span><h2>Copa Challenger 2026</h2>
       <p>El campeón del Apertura contra el campeón del Clausura.</p>
       ${!played && m.estadoVivo ? `<button class="chx-live" onclick="window.csbVivo && csbVivo.open()"><i class="vv-dot"></i>Se está jugando · Seguilo en vivo →</button>` : ''}</div>
     <div class="chx-match">${rvTeam}${center}${usTeam}</div>
     <div class="chx-info">
-      <div><span>Cancha</span><b>${m.lugar || 'A confirmar'}${/neutral/i.test(m.local || '') ? ' <em>(neutral)</em>' : ''}</b>${maps ? `<a href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
+      <div><span>Cancha</span><b>${m.lugar || 'A confirmar'}${/neutral/i.test(m.local || '') ? ' <em>(neutral)</em>' : ''}</b>${maps && !played ? `<a href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
       <div><span>Día</span><b>${[meta.weekday, meta.diaMes].filter(Boolean).join(' ') || 'A confirmar'}</b></div>
       <div><span>Hora</span><b>${m.hora || 'A confirmar'}</b></div>
     </div>
@@ -22029,7 +22031,9 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
   // Cancha neutral sin link cargado: solo el nombre (un "Lasalle" suelto en
   // Google Maps puede llevar a cualquier lado).
   const neutralSinLink = /neutral/i.test(m.local || '') && !m.lugarLink;
-  const mapQ = esLocal || neutralSinLink ? '' : (m.lugar || m.estadio || '').trim();
+  // Partido terminado (resultado cargado): ya no hace falta la ubicación.
+  const yaTermino = !!m.final;
+  const mapQ = esLocal || neutralSinLink || yaTermino ? '' : (m.lugar || m.estadio || '').trim();
   const mapEmbed = mapQ ? `https://maps.google.com/maps?q=${encodeURIComponent(_venueMapQ(mapQ))}&z=15&output=embed` : '';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   const center = m.isLive
@@ -22048,7 +22052,7 @@ function _renderNextMatchBox(elId, boxClass, label, m, navKey) {
         <div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha</small><b>${m.lugar || mapQ}</b></span>
           ${mapsUrl ? `<a class="nmx-go" href="${mapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${pin}Cómo llegar</a>` : ''}</div>
       </div>` : ''}
-      ${neutralSinLink && m.lugar ? `<div class="nmx-place"><div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha neutral</small><b>${m.lugar}</b></span></div></div>` : ''}
+      ${neutralSinLink && !yaTermino && m.lugar ? `<div class="nmx-place"><div class="nmx-place-row"><span class="nmx-pin">${pin}</span><span class="nmx-place-n"><small>Cancha neutral</small><b>${m.lugar}</b></span></div></div>` : ''}
       ${footHtml}
     </div>`);
   if (footHtml) requestAnimationFrame(() => _nmbHistLineHtml(navKey, m.rival, histTargetId));
@@ -24945,7 +24949,7 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261205b" defer></script>
+<script src="/redesign/csb-v3.js?v=20261206a" defer></script>
 <script src="/redesign/campeones.js?v=4" defer></script>
 <script src="/redesign/wrapped.js?v=25" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
