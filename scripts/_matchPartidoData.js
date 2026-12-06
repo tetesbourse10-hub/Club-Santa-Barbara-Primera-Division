@@ -115,7 +115,7 @@ const POSICIONES_RANGE = 'A1:K17';
 const VIVO_EXTRA_CFG = {
   ch: {
     tab: 'Copa Challenger', sheetKey: 'A_MAIN',
-    detRange: 'A6:J34', basicRange: 'A1:J2',
+    detRange: 'A6:K34', basicRange: 'A1:J2',
     badge: 'Copa Challenger 2026', color: '#f3c24f', control: 'a',
     local: 'NEUTRAL', url: '/#vivo',
   },

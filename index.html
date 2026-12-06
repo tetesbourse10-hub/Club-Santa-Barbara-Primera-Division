@@ -22897,7 +22897,7 @@ async function loadLiveData() {
     // Estado Vivo (col J) del encabezado del partido. Por proxy y no gviz
     // (igual que Fecha a Fecha de la liga): gviz infiere tipos por columna y
     // un "2-1" puede volver como fecha. Solo se usan esas 2 celdas.
-    fetchProxyConReintento('Copa Challenger', 'A6:J34', GS.A_MAIN),
+    fetchProxyConReintento('Copa Challenger', 'A6:K34', GS.A_MAIN),
   ];
   const _timedPromises = _DEBUG_TIMING ? _fetchPromises.map((p, i) => _timed(_fetchLabels[i], p)) : _fetchPromises;
   const [aSim, aBasic, aDet, bApBasic, bApDet, aHist, bHist, aGlobal, aTabla,
