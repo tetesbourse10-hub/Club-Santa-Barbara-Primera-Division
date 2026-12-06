@@ -244,13 +244,13 @@
       const r = m.get(k);
       r.tot++; r[x.tipo]++; r.cats[x.cat] = (r.cats[x.cat] || 0) + 1;
     }
-    // Orden por jerarquía (criterio del club), no por cantidad total: primero
-    // los títulos de Primera A, después Supercopa, Challenger, Recopa, Copa
-    // Eduardo Ravano y recién ahí Primera B, C, D… — se compara categoría por
-    // categoría en ese orden; el total solo desempata al final.
+    // Primero el total de títulos; entre clubes con el mismo total, desempata
+    // la jerarquía (criterio del club): Primera A, Supercopa, Challenger,
+    // Recopa, Copa Eduardo Ravano y recién ahí Primera B, C, D…
     return [...m.values()].sort((a, b) => {
+      if (b.tot !== a.tot) return b.tot - a.tot;
       for (const c of JERARQUIA) { const d = (b.cats[c] || 0) - (a.cats[c] || 0); if (d) return d; }
-      return b.tot - a.tot || a.nombre.localeCompare(b.nombre);
+      return a.nombre.localeCompare(b.nombre);
     });
   }
   const catsTxt = cats => Object.entries(cats).sort((a, b) => rankCat(a[0]) - rankCat(b[0])).map(([c, n]) => `${c}${n > 1 ? ' ×' + n : ''}`).join(' · ');
