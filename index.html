@@ -16586,8 +16586,24 @@ function _parsePartidosPorTorneos(rows) {
                    : looseMatch ? `${looseMatch[1]}-${looseMatch[2]}`
                    : null;
     const parts = resNorm ? resNorm.split('-').map(Number) : [];
-    const gf = parts.length === 2 ? parts[0] : null;
-    const gc = parts.length === 2 ? parts[1] : null;
+    let gf = parts.length === 2 ? parts[0] : null;
+    let gc = parts.length === 2 ? parts[1] : null;
+    let resFinal = resNorm;
+    let parcFinal = cells[5] || '';
+    // BUG REAL (reportado: Nordelta 2020, Copa Maradona, ganado 2-1 de
+    // visitante figuraba como derrota en Historial vs Clubes y en el perfil
+    // del rival, pero como victoria en el torneo 2020): en esta hoja, las
+    // temporadas 2016–2020 están cargadas como Local-Visitante (igual que
+    // las pestañas de cada torneo) y desde 2021 con Santa Bárbara primero.
+    // Verificado contra "Estadisticas Historicas" torneo por torneo: con esta
+    // lectura coinciden G/E/P de todos los torneos (salvo una fila dudosa
+    // del Apertura B 2018). Se pasa todo a "Santa Bárbara primero", que es
+    // como lo usa el resto del historial.
+    if (gf != null && anio && Number(anio) <= 2020 && /visit/i.test(localRaw)) {
+      [gf, gc] = [gc, gf];
+      resFinal = `${gf}-${gc}`;
+      parcFinal = parcFinal.replace(/(\d+)\s*-\s*(\d+)/g, (_, a, b) => `${b}-${a}`);
+    }
 
     // A Copa round name in PosCSB (Octavos/Cuartos/Semifinal/Final) means this
     // row is really a cup match, even when it physically sits under a Liga
@@ -16607,9 +16623,9 @@ function _parsePartidosPorTorneos(rows) {
       rival:     c1.toUpperCase().trim(),
       fecha:     fechaRaw,
       local:     localRaw,
-      resultado: resNorm,
+      resultado: resFinal,
       gf, gc,
-      parciales: cells[5] || '',
+      parciales: parcFinal,
       posCSB:    cells[6] || '',
       posRival:  cells[7] || '',
       obs:       cells[8] || '',
