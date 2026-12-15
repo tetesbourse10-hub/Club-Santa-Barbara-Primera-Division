@@ -10070,6 +10070,7 @@ function volverAtras() {
     return;
   }
   if (entry && typeof entry.restore === 'function') {
+    if (!entry.pp) _ppAnchor = null;
     entry.restore();
     _navRestoreHash(entry.hash);
     if (typeof entry.scrollY === 'number') _ppRestoreScrollY(entry.scrollY);
