@@ -3727,7 +3727,7 @@
       width:14px; height:14px; border-radius:50%; background:var(--dorado); color:#1a1206;
       font-size:0.55rem; font-weight:900; line-height:1; vertical-align:middle; margin-left:2px;
     }
-    .pp-overlay { display:none; position:fixed; inset:0; z-index:600; background:var(--azul); overflow-y:auto; }
+    .pp-overlay { display:none; position:fixed; inset:0; z-index:600; background:var(--azul); overflow-y:auto; overscroll-behavior:contain; }
     .pp-wrap { max-width: 1400px; margin: 0 auto; padding: 24px 24px 60px; background:#0B1410; color:#fff; }
     .pp-header { display:flex; align-items:center; gap:16px; margin-bottom: 18px; }
     .pp-avatar { width:64px; height:64px; border-radius:50%; background:rgba(245,158,11,0.12); border:2px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:900; color:var(--dorado); flex-shrink:0; }
@@ -5933,6 +5933,29 @@ function _rivalAvatarColor(nombre) {
 }
 
 let _ppReturnHash = '';
+// Volver de un perfil sin perder el lugar en la lista: el perfil es un
+// overlay fijo encima de la página, así que si mientras estuvo abierto no
+// se navegó a otro lado (partido, otra pestaña), lo de abajo sigue intacto
+// y alcanza con cerrarlo — antes "Volver" (y el atrás del navegador)
+// volvían a dibujar El Nido / Estadísticas desde cero y te dejaban arriba
+// de todo. _ppPageGen sube con cada navegación hecha con el perfil cerrado
+// o saliendo desde él (goToMatchFecha); si cambió, se usa el camino viejo.
+let _ppPageGen = 0, _ppOpenGen = -1, _ppOpenY = 0;
+function _ppBumpGen() {
+  const ov = document.getElementById('player-profile-overlay');
+  if (!ov || ov.style.display !== 'block') _ppPageGen++;
+}
+function _ppUnderIntact() { return _ppOpenGen === _ppPageGen; }
+function _ppRestoreScrollY(y) {
+  if (!(y > 0)) return;
+  // Varios intentos: la lista puede terminar de dibujarse un poco después.
+  // Si el usuario ya movió la página, no se le pelea.
+  let last = null;
+  [0, 60, 200, 500].forEach(ms => setTimeout(() => {
+    if (last != null && Math.abs(window.scrollY - last) > 4) return;
+    window.scrollTo(0, y); last = window.scrollY;
+  }, ms));
+}
 function goToPlayer(nombre) {
   window._ppPane = 'res';
   if (!nombre) return;
@@ -5977,7 +6000,9 @@ function goToPlayer(nombre) {
     if (activeIdx === 4) { showTab('graficos', btn); return; }
     goBack();
   });
+  if (_navStack.length) _navStack[_navStack.length - 1].pp = true;
   _ppReturnHash = location.hash;
+  _ppOpenGen = _ppPageGen; _ppOpenY = window.scrollY;
   history.pushState(null, '', '#jugador/' + slugify(nombre));
   renderPlayerProfile(nombre);
 }
@@ -6037,6 +6062,7 @@ function goToMatchFecha(navKey, fecha) {
   // unguarded read used to throw here and silently abort the whole navigation.
   const _ppOverlayEl = document.getElementById('player-profile-overlay');
   if (_ppOverlayEl) _ppOverlayEl.style.display = 'none';
+  _ppPageGen++;
   history.pushState(null, '', '#partido');
   document.getElementById('landing').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
@@ -9880,6 +9906,18 @@ function _tryRestoreRouteFromHash() {
 }
 
 window.addEventListener('popstate', () => {
+  {
+    const ov = document.getElementById('player-profile-overlay');
+    if (ov && ov.style.display === 'block' && !/^#jugador\//.test(location.hash) &&
+        location.hash === _ppReturnHash && _ppUnderIntact()) {
+      ov.style.display = 'none';
+      const top = _navStack[_navStack.length - 1];
+      if (top && top.pp) { _navStack.pop(); _updateBackBtnVisibility(); }
+      _ppOpenGen = -1;
+      _ppRestoreScrollY(_ppOpenY);
+      return;
+    }
+  }
   if (_tryOpenPlayerFromHash()) return;
   if (_tryOpenPartidoFromHash()) return;
   if (_tryRestoreRouteFromHash()) return;
@@ -9892,6 +9930,7 @@ window.addEventListener('popstate', () => {
 // ──────────────────────────────────────────────
 
 function openSection(section) {
+  _ppBumpGen();
   document.getElementById('landing').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
   // Entrada fresca desde la landing — cualquier historial de drill-down
@@ -9994,10 +10033,20 @@ function _navRestoreHash(h) {
 function volverAtras() {
   const entry = _navStack.pop();
   _updateBackBtnVisibility();
+  if (entry && entry.pp && _ppUnderIntact()) {
+    // Salir de un perfil abierto encima de una lista que no cambió: se
+    // cierra y listo, la lista queda donde estaba.
+    const ov = document.getElementById('player-profile-overlay');
+    if (ov) ov.style.display = 'none';
+    _navRestoreHash(entry.hash);
+    _ppOpenGen = -1;
+    if (Math.abs(window.scrollY - entry.scrollY) > 4) _ppRestoreScrollY(entry.scrollY);
+    return;
+  }
   if (entry && typeof entry.restore === 'function') {
     entry.restore();
     _navRestoreHash(entry.hash);
-    if (typeof entry.scrollY === 'number') setTimeout(() => window.scrollTo(0, entry.scrollY), 0);
+    if (typeof entry.scrollY === 'number') _ppRestoreScrollY(entry.scrollY);
     return;
   }
   // Fallback seguro: sin historial propio (enlace directo, recarga a mitad
@@ -10075,6 +10124,7 @@ function _syncBottomNavFromMainNav() {
   document.querySelectorAll('#mobile-bottom-nav button').forEach((b, i) => b.classList.toggle('active', i === idx));
 }
 function showTab(name, btn) {
+  _ppBumpGen();
   _routeSetTorneoBase([currentData === DATA_B ? 'b' : 'a', 'tab', name]);
   document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
