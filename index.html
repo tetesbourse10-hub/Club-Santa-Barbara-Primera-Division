@@ -9914,6 +9914,10 @@ window.addEventListener('popstate', () => {
       const top = _navStack[_navStack.length - 1];
       if (top && top.pp) { _navStack.pop(); _updateBackBtnVisibility(); }
       _ppOpenGen = -1;
+      // El 'hashchange' que viene justo después (ver listener al final) no
+      // tiene que volver a dibujar la sección: ya está como estaba.
+      window._ppSkipHash = location.hash;
+      setTimeout(() => { window._ppSkipHash = null; }, 500);
       _ppRestoreScrollY(_ppOpenY);
       return;
     }
@@ -25051,6 +25055,7 @@ if (window.__OG_BUILD__) {
   // OneSignal de arriba en el <head> como cualquier otro deep link futuro).
   window.addEventListener('hashchange', () => {
     if (!location.hash) return;
+    if (window._ppSkipHash && window._ppSkipHash === location.hash) { window._ppSkipHash = null; return; }
     if (/^#jugador\//.test(location.hash)) {
       (window._nidoEnsureLoaded ? window._nidoEnsureLoaded() : Promise.resolve()).then(_tryOpenPlayerFromHash);
     } else if (/^#partido\//.test(location.hash)) {
