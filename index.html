@@ -4691,9 +4691,41 @@
     if (!same.length) return null;
     return same[Math.min(Math.max(a.idx, 0), same.length - 1)];
   }
+  // Listas con scroll PROPIO (la tabla de El Nido, tablas anchas con scroll
+  // horizontal, etc.): al redibujarse en la actualización automática el
+  // contenedor nuevo arranca en 0 y la lista "saltaba" a las primeras
+  // posiciones. Se guarda el scroll de cada contenedor movido y se le
+  // devuelve al que lo reemplaza (mismo id, o misma clase y orden).
+  const innerKey = el => el.id ? '#' + el.id : el.tagName + '.' + (typeof el.className === 'string' ? el.className.trim() : '');
+  const sameAs = (k, el) => el.id ? [el] : [...document.getElementsByTagName(el.tagName)].filter(e => !e.id && innerKey(e) === k);
+  function captureInner() {
+    const out = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el.scrollTop < 2 && el.scrollLeft < 2) continue;
+      if (el.closest('#player-profile-overlay,#vv,#cmp,#cmp-ficha') && !document.getElementById('app')?.contains(el)) continue;
+      const k = innerKey(el);
+      out.push({ k, idx: sameAs(k, el).indexOf(el), tag: el.tagName, id: el.id, top: el.scrollTop, left: el.scrollLeft });
+    }
+    return out;
+  }
+  function restoreInner(list) {
+    for (const a of list) {
+      let el = a.id ? document.getElementById(a.id) : null;
+      if (!el) {
+        const same = [...document.getElementsByTagName(a.tag)].filter(e => !e.id && innerKey(e) === a.k);
+        el = same[a.idx] || null;
+      }
+      if (!el) continue;
+      selfScroll = Date.now();
+      if (Math.abs(el.scrollTop - a.top) > 1) el.scrollTop = a.top;
+      if (Math.abs(el.scrollLeft - a.left) > 1) el.scrollLeft = a.left;
+    }
+  }
   window._csbKeepScroll = function (fn) {
     if (depth > 0 || window.__OG_BUILD__ || !document.body) return fn();
     const y0 = window.scrollY, t0 = Date.now();
+    let inner = [];
+    try { inner = captureInner(); } catch (e) {}
     const anchors = y0 > 4 && lastUser <= t0 - 1500 ? capture() : [];
     const body = document.body;
     if (!locks++) origMin = body.style.minHeight;
@@ -4702,7 +4734,9 @@
     // inercia) o durante la actualización, no se corrige nada.
     const busy = () => lastUser > t0 - 1500;
     const fix = () => {
-      if (busy() || y0 <= 4) return;
+      if (busy()) return;
+      if (inner.length) { try { restoreInner(inner); } catch (e) {} }
+      if (y0 <= 4) return;
       for (const a of anchors) {
         const el = locate(a);
         if (!el) continue;
@@ -4715,6 +4749,9 @@
     depth++;
     let r;
     try { r = fn(); } finally { depth--; }
+    // Recién redibujado: devolver el scroll interno ya, aunque el usuario
+    // esté tocando (el contenedor es nuevo, no se le pelea a nadie).
+    if (inner.length) { try { restoreInner(inner); } catch (e) {} }
     fix();
     requestAnimationFrame(fix);
     [120, 400, 900].forEach(ms => setTimeout(fix, ms));
