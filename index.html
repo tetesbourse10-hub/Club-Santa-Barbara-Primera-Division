@@ -5946,7 +5946,24 @@ function _ppBumpGen() {
   if (!ov || ov.style.display !== 'block') _ppPageGen++;
 }
 function _ppUnderIntact() { return _ppOpenGen === _ppPageGen; }
+// Fila que se tocó para abrir el perfil + dónde estaba en pantalla: al
+// volver se alinea esa misma fila al mismo lugar (más preciso que el
+// scrollY, que se corre si algo de arriba cambia de alto mientras tanto).
+let _ppLastTap = null, _ppAnchor = null;
+document.addEventListener('click', e => { _ppLastTap = { el: e.target, t: Date.now() }; }, true);
 function _ppRestoreScrollY(y) {
+  const an = _ppAnchor; _ppAnchor = null;
+  if (an && an.el && an.el.isConnected) {
+    let last = null;
+    [0, 60, 200, 500].forEach(ms => setTimeout(() => {
+      if (!an.el.isConnected || !an.el.offsetParent) return;
+      if (last != null && Math.abs(window.scrollY - last) > 4) return;
+      const d = an.el.getBoundingClientRect().top - an.top;
+      if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d);
+      last = window.scrollY;
+    }, ms));
+    return;
+  }
   if (!(y > 0)) return;
   // Varios intentos: la lista puede terminar de dibujarse un poco después.
   // Si el usuario ya movió la página, no se le pelea.
@@ -6003,6 +6020,11 @@ function goToPlayer(nombre) {
   if (_navStack.length) _navStack[_navStack.length - 1].pp = true;
   _ppReturnHash = location.hash;
   _ppOpenGen = _ppPageGen; _ppOpenY = window.scrollY;
+  _ppAnchor = null;
+  if (_ppLastTap && Date.now() - _ppLastTap.t < 1500 && _ppLastTap.el && _ppLastTap.el.isConnected) {
+    const row = _ppLastTap.el.closest('[onclick]') || _ppLastTap.el;
+    if (!row.closest('.pp-overlay')) _ppAnchor = { el: row, top: row.getBoundingClientRect().top };
+  }
   history.pushState(null, '', '#jugador/' + slugify(nombre));
   renderPlayerProfile(nombre);
 }
@@ -10044,7 +10066,7 @@ function volverAtras() {
     if (ov) ov.style.display = 'none';
     _navRestoreHash(entry.hash);
     _ppOpenGen = -1;
-    if (Math.abs(window.scrollY - entry.scrollY) > 4) _ppRestoreScrollY(entry.scrollY);
+    _ppRestoreScrollY(entry.scrollY);
     return;
   }
   if (entry && typeof entry.restore === 'function') {
