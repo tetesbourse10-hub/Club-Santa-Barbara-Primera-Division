@@ -6495,14 +6495,14 @@ function _csbVallasPatchRows() {
   return changed;
 }
 window._csbVallasPatchRows = _csbVallasPatchRows;
-function _invalidatePlayerPartidosCache() { _playerPartidosCache = {}; _playerLivePartidosCache = {}; }
+function _invalidatePlayerPartidosCache() { _playerPartidosCache = {}; _playerLivePartidosCache = {}; try { _playerFreshPartidosCache = {}; } catch (e) {} }
 function _ppRefreshIfPartidosChanged() {
   const ov = document.getElementById('player-profile-overlay');
   const nombre = window._ppCurrentNombre;
   if (!ov || ov.style.display !== 'block' || !nombre || !window._pp2State) return;
   const antes = (window._pp2State.partidosSource || []).length;
   const hist = (_ppStaticRecordCache[normName(nombre)] || {}).partidos;
-  const ahora = hist ? _ppMergePartidos(hist, _buildPlayerLivePartidos(nombre)).length : _buildPlayerPartidos(nombre).length;
+  const ahora = hist ? _ppMergePartidos(hist, _buildPlayerFreshPartidos(nombre)).length : _buildPlayerPartidos(nombre).length;
   if (ahora === antes) return;
   const y = ov.scrollTop, pane = window._ppPane;
   renderPlayerProfile(nombre);
@@ -6655,7 +6655,13 @@ function _ppSortPartidos(a, b) {
 // Apertura 2025 A) — ninguna de las dos mitades dispara un fetch nuevo acá,
 // así que esto siempre es instantáneo.
 function _ppMergePartidos(historicPartidos, livePartidos) {
-  return [...(historicPartidos || []), ...(livePartidos || [])].sort(_ppSortPartidos);
+  // Si un torneo "cerrado" ya está cargado en memoria en esta visita (ver
+  // _buildPlayerLivePartidos), manda esa versión fresca de la planilla y se
+  // descarta la del JSON del último build para ese torneo.
+  const live = livePartidos || [];
+  const enVivo = new Set(live.map(p => p.torneo));
+  const hist = (historicPartidos || []).filter(p => !enVivo.has(p.torneo));
+  return [...hist, ...live].sort(_ppSortPartidos);
 }
 
 function _buildPlayerPartidos(nombre) {
@@ -6678,9 +6684,27 @@ let _playerLivePartidosCache = {};
 window._csbPlayerMatches = async function (nombre) {
   let hist = null;
   try { const r = await _ppFetchStaticRecord(nombre); hist = r && r.data ? r.data.partidos : null; } catch (e) {}
-  const live = _buildPlayerLivePartidos(nombre) || [];
+  const live = _buildPlayerFreshPartidos(nombre) || [];
   return hist ? _ppMergePartidos(hist, live) : _buildPlayerPartidos(nombre);
 };
+// Para el LISTADO del perfil (no para los totales de El Nido/records.json,
+// que suman histórico + vivo y contarían doble):
+  // BUG REAL (reportado: "agrego una roja en el sheet y no se suma al
+  // listado de partidos del perfil"): la mitad histórica del perfil sale del
+  // JSON que arma el build (data/jugador/<slug>.json) y no se entera de un
+  // cambio en la planilla hasta el próximo deploy publicado. Los torneos
+  // cerrados que IGUAL se cargan en cada visita (Apertura 2026 A/B, Apertura
+  // 2025 A, Apertura D 2024, y cualquier temporada vieja que ya se haya
+  // abierto) se leen de la planilla recién cargada y pisan al JSON.
+  // (_collectAllMatchesForPlayer solo recorre lo que ya está en memoria, así
+  // que alcanza con no filtrar; _ppMergePartidos saca del JSON los torneos
+  // que vinieron acá.)
+let _playerFreshPartidosCache = {};
+function _buildPlayerFreshPartidos(nombre) {
+  const target = normName(nombre);
+  if (_playerFreshPartidosCache[target]) return _playerFreshPartidosCache[target];
+  return (_playerFreshPartidosCache[target] = _buildPlayerPartidosRaw(nombre, () => true));
+}
 function _buildPlayerLivePartidos(nombre) {
   const target = normName(nombre);
   if (_playerLivePartidosCache[target]) return _playerLivePartidosCache[target];
@@ -9111,7 +9135,7 @@ function renderPlayerProfile(nombre) {
   const _ppTarget = normName(nombre);
   const _ppStaticRecord = _ppStaticRecordCache[_ppTarget] || null;
   const _ppPartidosSource = _ppStaticRecord
-    ? _ppMergePartidos(_ppStaticRecord.partidos, _buildPlayerLivePartidos(nombre))
+    ? _ppMergePartidos(_ppStaticRecord.partidos, _buildPlayerFreshPartidos(nombre))
     : s.partidos;
 
   // Stash the 5 clickable-stat detail lists so ppShowDetail() can swap the
