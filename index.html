@@ -33,6 +33,9 @@
        el permiso de push exista siquiera. -->
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
+    // Hash con el que se abrió/recargó la página, antes de que el arranque lo
+    // simplifique (ver _restoreInitialRoute).
+    window.__csbHash0 = location.hash;
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function (OneSignal) {
       await OneSignal.init({ appId: "313bdf7f-d8ce-4ef4-868d-bfbe78d0ccee" });
@@ -4721,6 +4724,8 @@
       if (Math.abs(el.scrollLeft - a.left) > 1) el.scrollLeft = a.left;
     }
   }
+  window._csbCaptureInner = () => { try { return captureInner(); } catch (e) { return []; } };
+  window._csbRestoreInner = list => { try { restoreInner(list || []); } catch (e) {} };
   window._csbKeepScroll = function (fn) {
     if (depth > 0 || window.__OG_BUILD__ || !document.body) return fn();
     const y0 = window.scrollY, t0 = Date.now();
@@ -25036,6 +25041,8 @@ if (window.__OG_BUILD__) {
   // guardan, así si el teléfono recarga la página volvés al mismo lugar.
   const _saveScrollForReload = () => { try {
     sessionStorage.setItem('_csbScrollY', String(window.scrollY));
+    // Listas con scroll propio (tabla de El Nido, Estadísticas, etc.).
+    if (window._csbCaptureInner) sessionStorage.setItem('_csbInner', JSON.stringify({ h: location.hash, list: window._csbCaptureInner() }));
     const ov = document.getElementById('player-profile-overlay');
     if (ov && ov.style.display !== 'none' && /^#jugador\//.test(location.hash)) sessionStorage.setItem('_csbPP', JSON.stringify({ h: location.hash, y: ov.scrollTop, pane: window._ppPane || 'res' }));
     else sessionStorage.removeItem('_csbPP');
@@ -25050,7 +25057,19 @@ if (window.__OG_BUILD__) {
     } catch (e) { return; }
     if (saved == null) return;
     const y = parseInt(saved, 10);
-    if (Number.isFinite(y) && y > 0) setTimeout(() => window.scrollTo(0, y), 0);
+    let inner = null;
+    try { inner = JSON.parse(sessionStorage.getItem('_csbInner') || 'null'); sessionStorage.removeItem('_csbInner'); } catch (e) {}
+    if (inner && inner.h !== location.hash) inner = null;
+    // La lista puede terminar de dibujarse (o crecer) un rato después de
+    // los datos: se reintenta unas veces, salvo que el usuario ya se mueva.
+    let movido = false;
+    const parar = () => { movido = true; };
+    ['touchstart', 'wheel', 'mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, parar, { once: true, passive: true, capture: true }));
+    [0, 150, 500, 1000, 2000, 3500].forEach(ms => setTimeout(() => {
+      if (movido) return;
+      if (Number.isFinite(y) && y > 0 && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+      if (inner && inner.list && inner.list.length && window._csbRestoreInner) window._csbRestoreInner(inner.list);
+    }, ms));
     let pp = null;
     try { pp = JSON.parse(sessionStorage.getItem('_csbPP') || 'null'); sessionStorage.removeItem('_csbPP'); } catch (e) {}
     if (pp && pp.h === location.hash) {
@@ -25105,7 +25124,15 @@ if (window.__OG_BUILD__) {
       // loadLiveData() haya llenado DATA_A/DATA_B antes de reconstruir la
       // vista, para no mostrar Fecha a Fecha vacío por una carrera de
       // timing contra el primer fetch.
-      _initialLoadLiveDataPromise.then(_tryRestoreRouteFromHash).then(_restoreScrollAfterReload).catch(_tryRestoreRouteFromHash);
+      // El arranque a veces recorta el hash antes de llegar acá (p. ej.
+      // #a/tab/jugadores/sub/totales → #a/tab/jugadores) y recargar te
+      // dejaba en el menú en vez de en la lista: se vuelve al original.
+      const _restoreInitialRoute = () => {
+        const h0 = window.__csbHash0 || '';
+        if (h0 && h0 !== location.hash && h0.startsWith(location.hash || '#')) history.replaceState(null, '', h0);
+        return _tryRestoreRouteFromHash();
+      };
+      _initialLoadLiveDataPromise.then(_restoreInitialRoute).then(_restoreScrollAfterReload).catch(_tryRestoreRouteFromHash);
     }
   } else {
     // Reload sin hash (landing/home) — igual puede venir con scroll
