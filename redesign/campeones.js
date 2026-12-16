@@ -365,6 +365,10 @@
     if (!fromPop && pushed && location.hash === '#campeones') history.back();
     pushed = false;
   }
+  // Desktop: el menú lateral queda a la vista; tocar una sección cierra Campeones.
+  document.addEventListener('click', e => {
+    if (e.target.closest('#v3-sidebar') && document.querySelector('#cmp.open')) { try { close(true); } catch (er) {} }
+  }, true);
   document.addEventListener('click', e => {
     const el = e.target.closest('#cmp'); if (!el) return;
     if (e.target.closest('[data-close]')) return close();

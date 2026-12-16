@@ -3827,3 +3827,19 @@ html.cmp-lock { overflow: hidden; }
   .rv5-rec .rv5-rec-v b { font-size: 1.15rem; }
   .rv5-rec em { grid-area: sub; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Campeones AIFA en desktop: como una página más (al lado del menú lateral,
+   alineada a la izquierda como el resto), no una columna flotando en el medio
+   de toda la pantalla. */
+@media (min-width: 1025px) {
+  .cmp, .cmp-ficha-ov { left: var(--v3-sb-w); }
+  .cmp-top, .cmp-tabs, .cmp-body { max-width: 1180px; margin: 0; padding-left: 36px; padding-right: 36px; }
+  .cmp-top { padding-top: 26px; }
+  .cmp-top h2 { font-size: 2.4rem; }
+  .cmp-year { grid-template-columns: 76px 1fr; padding: 12px 16px; align-items: center; }
+  .cmp-year > div { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .cmp-y { font-size: 1.6rem; }
+  .cmp-row { padding: 8px 12px; }
+  .cmp-club summary { padding: 12px 16px; }
+  .cmp-club-list { padding-left: 54px; }
+}
