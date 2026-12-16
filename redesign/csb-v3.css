@@ -3856,3 +3856,20 @@ html.tax-ta-lock, html.tax-ta-lock body { overflow: hidden; }
   .tax-ta-sheet { padding: 0; }
   .tax-ta-sheet-in { border-radius: 0; min-height: 100%; padding: calc(16px + env(safe-area-inset-top, 0px)) 12px 30px; border: 0; }
 }
+
+/* Plantel: filtros a la vista (sin menús desplegables) */
+.plx-tools .plx-cnt { margin-left: auto; }
+.plx-filters { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 10px 14px 12px; border-bottom: 1px solid var(--v3-line); }
+.plx-fgrp { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.plx-flbl { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v3-dim); white-space: nowrap; }
+.plx-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(3, 14, 8, 0.45); border: 1px solid var(--v3-line-2); overflow-x: auto; scrollbar-width: none; }
+.plx-seg::-webkit-scrollbar { display: none; }
+.plx-seg button { --pc: #cfe3d7; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 9px; background: none; color: var(--v3-muted); font: 700 0.78rem 'Inter', sans-serif; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.plx-seg button:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+.plx-seg button i { width: 7px; height: 7px; border-radius: 50%; background: var(--pc); }
+.plx-seg button em { font-style: normal; font-size: 0.66rem; font-weight: 800; color: var(--v3-dim); padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }
+.plx-seg button.on { background: color-mix(in srgb, var(--pc) 16%, transparent); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 45%, transparent); }
+.plx-seg button.on em { color: var(--pc); }
+.plx-seg-sort button.on { --pc: #34d17b; }
+.plx-seg-sort button b { font-weight: 800; color: var(--v3-brand); }
+.plx-av { width: 26px; height: 26px; }

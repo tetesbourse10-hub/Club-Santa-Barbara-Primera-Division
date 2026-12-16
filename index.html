@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261216c">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261216d">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -10659,14 +10659,17 @@ function _plantelV3Parts(items, key) {
   const table = `<div class="plx-card">
     <div class="plx-tools">
       <label class="plx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Buscar jugador…" oninput="_plxSet('${key}','q', this.value)"></label>
-      <label class="plx-select"><span>Posición</span><select onchange="_plxSet('${key}','pos', this.value)">
-        <option value="todas">Todas (${rows.length})</option><option value="0">Arqueros (${posCount('0')})</option><option value="1">Defensores (${posCount('1')})</option><option value="2">Mediocampistas (${posCount('2')})</option><option value="3">Delanteros (${posCount('3')})</option>
-      </select></label>
-      <label class="plx-select"><span>Ordenar por</span><select onchange="_plxSortSel('${key}', this.value)">
-        <option value="">Posición</option>${COLS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
-      </select></label>
-      <button class="plx-chip on" id="${tid}-min" onclick="_plxSet('${key}','soloMin', !window._plxSt['${key}'].soloMin)">✓ Solo con minutos</button>
       <span class="plx-cnt" id="${tid}-cnt"></span>
+      <button class="plx-chip on" id="${tid}-min" onclick="_plxSet('${key}','soloMin', !window._plxSt['${key}'].soloMin)">✓ Solo con minutos</button>
+    </div>
+    <div class="plx-filters" id="${tid}-f">
+      <div class="plx-fgrp"><span class="plx-flbl">Posición</span><div class="plx-seg">
+        ${[['todas', 'Todos', rows.length, '#cfe3d7'], ['0', 'Arqueros', posCount('0'), _plantelPosColor('ARQ')], ['1', 'Defensores', posCount('1'), _plantelPosColor('DFC')], ['2', 'Medios', posCount('2'), _plantelPosColor('MC')], ['3', 'Delanteros', posCount('3'), _plantelPosColor('DC')]]
+          .map(([v, l, n, c]) => `<button class="plx-pp${v === 'todas' ? ' on' : ''}" data-v="${v}" style="--pc:${c}" onclick="_plxSet('${key}','pos','${v}')">${v === 'todas' ? '' : '<i></i>'}${l}<em>${n}</em></button>`).join('')}
+      </div></div>
+      <div class="plx-fgrp"><span class="plx-flbl">Ordenar por</span><div class="plx-seg plx-seg-sort">
+        <button class="plx-sp on" data-k="" onclick="_plxSortSel('${key}','')">Posición</button>${COLS.map(([k, l]) => `<button class="plx-sp" data-k="${k}" onclick="_plxSort('${key}','${k}')">${l}<b></b></button>`).join('')}
+      </div></div>
     </div>
     <div class="plx-scroll"><table class="plx-table" id="${tid}">
       <thead><tr><th>Jugador</th>${COLS.map(([k, l]) => `<th class="c" data-k="${k}" onclick="_plxSort('${key}','${k}')">${l}<em></em></th>`).join('')}</tr></thead>
@@ -10699,6 +10702,15 @@ window._plxRender = function (key) {
   document.querySelectorAll('#' + tid + ' th[data-k]').forEach(th => { const on = st.sort.col === th.dataset.k; th.classList.toggle('on', on); th.querySelector('em').textContent = on ? (st.sort.dir === 'desc' ? '▼' : '▲') : ''; });
   const chip = document.getElementById(tid + '-min'); if (chip) chip.classList.toggle('on', st.soloMin);
   const cnt = document.getElementById(tid + '-cnt'); if (cnt) cnt.textContent = rows.length + ' jugador' + (rows.length === 1 ? '' : 'es');
+  const fb = document.getElementById(tid + '-f');
+  if (fb) {
+    fb.querySelectorAll('.plx-pp').forEach(b => b.classList.toggle('on', b.dataset.v === String(st.pos)));
+    fb.querySelectorAll('.plx-sp').forEach(b => {
+      const on = (b.dataset.k || null) === (st.sort.col || null);
+      b.classList.toggle('on', on);
+      const ar = b.querySelector('b'); if (ar) ar.textContent = on ? (st.sort.dir === 'asc' ? ' ↑' : ' ↓') : '';
+    });
+  }
 };
 window._plxSet = function (key, k, v) { const st = window._plxSt[key]; if (!st) return; st[k] = v; window._plxRender(key); };
 window._plxSort = function (key, k) { const st = window._plxSt[key]; if (!st) return; st.sort = st.sort.col === k ? { col: k, dir: st.sort.dir === 'desc' ? 'asc' : 'desc' } : { col: k, dir: 'desc' }; window._plxRender(key); };
