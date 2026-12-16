@@ -3807,3 +3807,23 @@ html.cmp-lock { overflow: hidden; }
 .rv4-top-av { overflow: hidden; flex: 0 0 auto; }
 .rv4-top-av:has(.csb-ph) { padding: 0; }
 .rv4-top-row.first .rv4-top-av { width: 40px; height: 40px; }
+
+/* Resumen › Historia del club (desktop): el Palmarés con las fichas grandes
+   (2×2 + récords) quedaba mucho más alto que Totales históricos. Títulos
+   y récords pasan a filas compactas en 2 columnas. */
+@media (min-width: 769px) {
+  .rv5-titles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rv5-title { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "cup y n" "cup y k"; column-gap: 10px; row-gap: 1px; align-items: center; padding: 9px 12px; border-radius: 13px; }
+  .rv5-title .rv5-cup { grid-area: cup; margin: 0; width: 30px; height: 30px; }
+  .rv5-title .rv5-cup svg { width: 17px; height: 17px; }
+  .rv5-title-y { grid-area: y; font-size: 1.3rem; }
+  .rv5-title-n { grid-area: n; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv5-title-k { grid-area: k; margin: 0; font-size: 0.62rem; }
+  .rv5-records { gap: 8px; margin-top: 10px; }
+  .rv5-records > .rv5-rec { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico lbl" "ico val" "ico sub"; column-gap: 10px; row-gap: 0; align-items: center; padding: 9px 12px; border-radius: 13px; }
+  .rv5-rec .rv5-rec-ico { grid-area: ico; margin: 0; width: 30px; height: 30px; }
+  .rv5-rec small { grid-area: lbl; }
+  .rv5-rec .rv5-rec-v { grid-area: val; }
+  .rv5-rec .rv5-rec-v b { font-size: 1.15rem; }
+  .rv5-rec em { grid-area: sub; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

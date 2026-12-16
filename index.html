@@ -10671,7 +10671,7 @@ window._plxRender = function (key) {
   else rows = [...rows].sort((x, y) => x.grp - y.grp || y.pj - x.pj);
   const z = v => v > 0 ? v : '<span class="plx-zero">0</span>';
   const body = rows.map(r => `<tr>
-      <td class="plx-name-td"><span class="plx-pos" style="--pc:${_plantelPosColor(r.pos)}">${esc(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
+      <td class="plx-name-td"><span class="plx-pos" style="--pc:${_plantelPosColor(r.pos)}">${esc(r.pos || '–')}</span><span class="fdx-av plx-av" style="--pc:${_plantelPosColor(r.pos)}">${_playerAvatarInner(r.nombre, _rivalInitials(r.nombre))}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
       <td class="c">${z(r.pj)}</td><td class="c">${z(r.tit)}</td><td class="c">${z(r.sup)}</td>
       <td class="c plx-g">${z(r.g)}</td><td class="c plx-a">${z(r.a)}</td><td class="c plx-ga">${z(r.ga)}</td>
       <td class="c">${z(r.cit)}</td><td class="c">${r.pga > 0 ? r.pga.toFixed(2).replace('.', ',') : '<span class="plx-zero">—</span>'}</td>
@@ -11524,7 +11524,6 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
     const pc = _plantelPosColor(j.pos);
     return `<div class="fdx-row">
       <span class="fdx-pos" style="--pc:${pc}">${j.pos || '–'}</span>
-      <span class="fdx-av" style="--pc:${pc}">${_playerAvatarInner(j.nombre, _rivalInitials(j.nombre))}</span>
       <span class="fdx-name">${pl(j.nombre)}</span>
       <span class="fdx-stats">${j.goles > 0 ? `<i class="g">⚽${j.goles > 1 ? ' ' + j.goles : ''}</i>` : ''}${j.asist > 0 ? `<i class="a">👟${j.asist > 1 ? ' ' + j.asist : ''}</i>` : ''}${j.rojas > 0 ? '<i class="r">🟥</i>' : ''}${extra || ''}</span>
     </div>`;
@@ -25186,9 +25185,9 @@ if (window.__OG_BUILD__) {
   window.addEventListener('focus', loadLiveData);
 }
 </script>
-<script src="/redesign/csb-v3.js?v=20261206a" defer></script>
+<script src="/redesign/csb-v3.js?v=20261216a" defer></script>
 <script src="/redesign/campeones.js?v=4" defer></script>
-<script src="/redesign/wrapped.js?v=25" defer></script>
+<script src="/redesign/wrapped.js?v=26" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
 <script src="/redesign/vivo.js?v=5" defer></script>
 </body>

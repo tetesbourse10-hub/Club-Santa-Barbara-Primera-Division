@@ -465,6 +465,15 @@
   function closeTitles() { const w = $('#v3-titles'); if (w) w.remove(); document.removeEventListener('keydown', titlesEsc); }
 
   // ── Banner de campeón (torneo en curso) ──
+  // El cartel de la Copa Challenger queda en el inicio hasta que arranque el
+  // próximo torneo de Primera A: mientras el torneo cargado sea el que se
+  // ganó (estado 'campeon') o el nuevo todavía no tenga partidos jugados.
+  function challengerVigente() {
+    const d = getData('a'), own = ownRow('a');
+    if (!d || !own) return true;
+    const est = g('_csbEstadoTorneo') ? safe(() => _csbEstadoTorneo(d.tabla)) : null;
+    return (est && est.estado === 'campeon') || !(Number(own.pj) > 0);
+  }
   function renderChamp() {
     const box = $('#v3-champ');
     if (!box) return;
@@ -500,7 +509,7 @@
     });
     // Copa Challenger (final única): cartel propio cuando Santa Bárbara la gana
     const R = g('_challengerResultadoCSB') ? safe(() => window._challengerResultadoCSB()) : null;
-    if (R && R.gano) {
+    if (R && R.gano && challengerVigente()) {
       const rv = esc(safe(() => _rcxTitle(R.rival)) || R.rival);
       const det = R.pen && R.csb === R.riv ? `${R.csb}-${R.riv} en los 90' y ${R.pen.csb}-${R.pen.riv} por penales` : `${R.csb}-${R.riv}`;
       out.unshift(`<div class="v3-champ">
@@ -1306,7 +1315,7 @@
     const tit = ['a', 'b'].reduce((n, k) => n + ((getData(k) || {}).titulos || []).length, 0);
     const champs = ['a', 'b'].filter(k => { const d = getData(k); const e = d && ownRow(k) ? safe(() => _csbEstadoTorneo(d.tabla)) : null; return e && e.estado === 'campeon'; });
     const html = `
-      ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
+      ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
       ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
       <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
       <div class="mh-qa">
