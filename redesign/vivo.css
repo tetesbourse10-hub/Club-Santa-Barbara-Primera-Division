@@ -93,3 +93,11 @@ body.vv-open { overflow: hidden; }
 .evx-btn { cursor: pointer; }
 .evx-btn:hover { border-color: rgba(52, 209, 123, 0.45); }
 .evx-card em { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; font-weight: 800; color: #34d17b; }
+
+/* Copa Challenger: 11 probable debajo de la previa (index.html → renderChallenger) */
+.chx-xi { margin-top: 16px; }
+.chx-xi-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
+.chx-xi-h b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 22px; text-transform: uppercase; color: #eef6f1; }
+.chx-xi-h .ap-fd-share-row { margin: 0; }
+.chx-live { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 999px; background: #ff6b6b; color: #2a0505; font: 800 13px 'Inter', system-ui, sans-serif; cursor: pointer; }
+.chx-live .vv-dot { background: #2a0505; }

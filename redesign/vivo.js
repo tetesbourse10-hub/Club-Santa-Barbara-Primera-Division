@@ -49,7 +49,11 @@
     if (!x) return { final, csb: null, riv: null };
     const n1 = +x[1], n2 = +x[2];
     const vis = L.local === 'VISITANTE' || L.local === 'NEUTRAL';
-    return { final, csb: vis ? n2 : n1, riv: vis ? n1 : n2 };
+    // Penales (mismo orden Local-Visitante que el resultado): se dan vuelta
+    // igual que los goles para mostrarlos CSB-Rival.
+    const p = final && L.m.penales ? /(\d+)\D+(\d+)/.exec(String(L.m.penales)) : null;
+    const pen = p ? { csb: vis ? +p[2] : +p[1], riv: vis ? +p[1] : +p[2] } : null;
+    return { final, csb: vis ? n2 : n1, riv: vis ? n1 : n2, pen };
   }
   function clock(L, sc) {
     if (sc.final) return 'Final';
@@ -66,14 +70,15 @@
     return Math.max(2, Math.min(100, Math.round(n / 90 * 100)));
   }
   const estadoTxt = (L, sc) => sc.final ? 'Final' : ({ '1T': '1er tiempo', ET: 'Entretiempo', '2T': '2do tiempo' }[String(L.m.estadoVivo).toUpperCase()] || 'En juego');
-  const color = sc => sc.csb == null ? '#eef6f1' : sc.csb > sc.riv ? '#8fe03a' : sc.csb < sc.riv ? '#ff5f5f' : '#ffc83d';
+  const color = sc => sc.csb == null ? '#eef6f1' : sc.csb > sc.riv ? '#8fe03a' : sc.csb < sc.riv ? '#ff5f5f'
+    : sc.pen ? (sc.pen.csb > sc.pen.riv ? '#8fe03a' : '#ff5f5f') : '#ffc83d';
   const title = L => L.src.copa ? `${L.m.posCSB || 'Final'} · ${L.src.label}` : `${L.src.label} · Fecha ${L.m.fecha}`;
 
   function stakes(L, sc) {
     if (!L.src.copa || sc.csb == null) return '';
     const fin = String(L.m.posCSB || 'Final') === 'Final';
     if (!fin) return '';
-    if (sc.final) return sc.csb > sc.riv ? '¡Campeones de la Copa Challenger!' : '';
+    if (sc.final) return (sc.csb > sc.riv || (sc.csb === sc.riv && sc.pen && sc.pen.csb > sc.pen.riv)) ? '¡Campeones de la Copa Challenger!' : '';
     if (sc.csb > sc.riv) return 'Si termina así: ¡campeones de la Challenger!';
     if (sc.csb === sc.riv) return 'Si termina así, se define por penales';
     return 'Hay que dar vuelta el partido';
@@ -104,7 +109,10 @@
   function relatoHtml(L, sc) {
     const evs = st.ev.k === L.src.k ? st.ev.list : [];
     const riv = esc(nice(L.m.rival));
-    const row = (tag, cls, main, sub, right) => `<div class="vv-ev"><em class="${cls}">${tag}</em><div><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right ? `<strong>${esc(right)}</strong>` : ''}</div>`;
+    // Marcadores viejos que quedaron mal guardados (ej. "1-2026" cuando la
+    // planilla convirtió "1-1" en fecha): no se muestran.
+    const okM = v => /^\d{1,2}\s*-\s*\d{1,2}$/.test(String(v || '').trim()) ? v : '';
+    const row = (tag, cls, main, sub, right) => { right = okM(right); return `<div class="vv-ev"><em class="${cls}">${tag}</em><div><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right ? `<strong>${esc(right)}</strong>` : ''}</div>`; };
     const jug = (L.m.jugadores || []);
     const asist = jug.filter(j => j.asist > 0);
     if (evs.length) {
@@ -114,7 +122,7 @@
         if (e.t === 'golRival') return row('GOL', 'r', `Gol de ${riv}`, min.replace(/ · $/, ''), e.marcador);
         if (e.t === 'cambio') return row('CAM', 'c', `Entró ${esc(e.nombre)}`, `${min}${e.porQuien ? `Por ${esc(e.porQuien)}` : 'Cambio'}`.replace(/ · $/, ''));
         if (e.t === 'roja') return row('ROJA', 'r', esc(e.nombre), `${min}Expulsado`.replace(/ · $/, ''));
-        if (e.t === 'et') return row('ET', 'n', 'Entretiempo', e.marcador ? `${esc(e.marcador)} al descanso` : '');
+        if (e.t === 'et') return row('ET', 'n', 'Entretiempo', okM(e.marcador) ? `${esc(e.marcador)} al descanso` : '');
         if (e.t === '2t') return row('2T', 'n', 'Arrancó el segundo tiempo', '');
         return '';
       }).join('');
@@ -187,8 +195,17 @@
     return el;
   }
 
+  // Se vuelve a dibujar cada 20s (y cuando llegan eventos): sin esto el
+  // relato volvía arriba de todo mientras lo estabas leyendo.
   function render() {
     const el = root();
+    const b0 = el.querySelector('.vv-body');
+    const y0 = b0 ? b0.scrollTop : 0;
+    paint(el);
+    const b1 = el.querySelector('.vv-body');
+    if (b1 && y0) b1.scrollTop = y0;
+  }
+  function paint(el) {
     const L = findLive();
     if (!L) {
       el.innerHTML = `<div class="vv-top"><div class="vv-bar"><button class="vv-ic" data-vv="close" aria-label="Volver">${I.back}</button><div class="vv-t"><b>Partido en vivo</b></div><span class="vv-ic ghost"></span></div></div>
@@ -213,7 +230,7 @@
         ${champ ? `<div class="vv-champ">${I.cup}<b>¡Campeones!</b></div>` : ''}
         <div class="vv-score">
           <div class="vv-team">${crestCsb()}<span>Santa Bárbara</span></div>
-          <div class="vv-mid"><strong style="color:${color(sc)}">${sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`}</strong>${sc.final ? (L.m.penales ? `<em>Penales ${esc(L.m.penales)}</em>` : '') : `<em id="vv-clock">${esc(lbl)}</em>`}</div>
+          <div class="vv-mid"><strong style="color:${color(sc)}">${sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`}</strong>${sc.final ? (sc.pen ? `<em>Penales ${sc.pen.csb}-${sc.pen.riv}</em>` : '') : `<em id="vv-clock">${esc(lbl)}</em>`}</div>
           <div class="vv-team">${crestRiv(L.m.rival)}<span>${esc(nice(L.m.rival))}</span></div>
         </div>
         <div class="vv-prog"><i style="width:${pct}%"></i></div>
@@ -265,7 +282,18 @@
     const sc_ = sc.csb == null ? 'VS' : `${sc.csb}-${sc.riv}`;
     return `<span class="vv-dot"></span><span class="t">${sc.final ? 'FINAL' : 'EN VIVO'} · ${esc(title(L))}${sc.final ? '' : ` · ${esc(clock(L, sc))}`}</span><b>CSB ${esc(sc_)} ${esc(String(riv).slice(0, 12))}</b>`;
   }
+  // Corre cada 1 s al entrar y después cada 20 s: solo se toca la página (y se
+  // protege el scroll) si la franja tiene que aparecer o desaparecer. Antes se
+  // corría la protección de scroll en cada pasada y, en el celular, peleaba
+  // con el dedo: la página se trababa y saltaba arriba/abajo.
   function syncStrip() {
+    const L = findLive();
+    const homes = [document.querySelector('.v3-home'), document.getElementById('v3-mhome')].filter(Boolean);
+    const cambia = homes.some(h => !!h.querySelector(':scope > .vv-strip') !== !!L);
+    if (cambia && window._csbKeepScroll) return window._csbKeepScroll(syncStripRaw);
+    return syncStripRaw();
+  }
+  function syncStripRaw() {
     const L = findLive();
     const homes = [document.querySelector('.v3-home'), document.getElementById('v3-mhome')].filter(Boolean);
     homes.forEach(h => {
@@ -278,7 +306,8 @@
         h.prepend(s);
       }
       s.classList.toggle('fin', score(L).final);
-      s.innerHTML = stripHtml(L);
+      const html = stripHtml(L);
+      if (s.innerHTML !== html) s.innerHTML = html;
     });
   }
 

@@ -88,7 +88,11 @@ const ROOT = path.join(__dirname, '..');
 // En Netlify, URL/DEPLOY_PRIME_URL están seteadas en cada build (esta última
 // es la del Deploy Preview de la rama, justo lo que hace falta para poder
 // probar esto en una rama separada antes de mergear a producción).
-const SITE_URL = (process.env.DEPLOY_PRIME_URL || process.env.URL || 'https://clubsantabarbara.netlify.app').replace(/\/$/, '');
+// Siempre la dirección real del sitio (process.env.URL en Netlify), nunca la
+// del deploy preview (DEPLOY_PRIME_URL): un preview publicado a mano como
+// producción dejaba los links compartidos y los avisos apuntando a
+// deploy-preview-NN--… en vez de club-santa-barbara.netlify.app.
+const SITE_URL = (process.env.URL || 'https://club-santa-barbara.netlify.app').replace(/\/$/, '');
 
 function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({
@@ -128,6 +132,18 @@ function buildPlayerPageHtml({ title, description, image, imageWidth, imageHeigh
   <p>Redirigiendo a <a href="${escapeHtml(redirectTarget)}">${escapeHtml(title)}</a>…</p>
 </body>
 </html>`;
+}
+
+// Foto de perfil (fotos/…, ver PLAYER_PHOTOS en index.html) como data URI
+// PNG para embeberla en la ficha; sin foto, la ficha usa las iniciales.
+async function _photoDataUri(window, nombre) {
+  try {
+    const rel = window._playerPhotoUrl && window._playerPhotoUrl(nombre);
+    if (!rel) return null;
+    const file = path.join(ROOT, String(rel).split('?')[0]);
+    if (!fs.existsSync(file)) return null;
+    return `data:image/png;base64,${(await sharp(file).resize(420, 420).png().toBuffer()).toString('base64')}`;
+  } catch (e) { return null; }
 }
 
 async function main() {
@@ -395,6 +411,7 @@ async function main() {
         pg: ved.v, pe: ved.e, pp: ved.d,
         hasA: s.hasA, hasB: s.hasB, logros,
         logoDataUri,
+        photoDataUri: await _photoDataUri(window, s.nombre),
       });
 
       // El SVG nace a 1080 de ancho fijo, pero el alto es DINÁMICO (crece
@@ -405,7 +422,7 @@ async function main() {
       // depender de qué fuentes tenga ese runner en particular.
       const png = new Resvg(svg, {
         font: {
-          fontFiles: [fontFiles.regular, fontFiles.bold, fontFiles.black],
+          fontFiles: Object.values(fontFiles),
           loadSystemFonts: false,
           defaultFontFamily: 'Inter',
         },

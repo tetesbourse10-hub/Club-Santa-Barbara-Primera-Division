@@ -373,4 +373,18 @@ ${parts.map(p => '  ' + p).join('\n')}
 </svg>`;
 }
 
-module.exports = { buildMatchCardSvg };
+// Desde dic 2026 la ficha de partido es la v3 (horizontal, diseño actual
+// del sitio) — ver scripts/og-cards-v3.js. Se mantiene el nombre para no
+// tocar a quien la llama; el resultado (Victoria/Empate/Derrota) se deduce
+// del marcador y de qué lado juega Santa Bárbara.
+function buildMatchCardSvgV3(data) {
+  const m = /(\d+)\s*-\s*(\d+)/.exec(String(data.scoreText || ''));
+  let csbGoles = null, rivalGoles = null;
+  if (data.played && m) {
+    const csbLeft = data.leftName === 'Santa Bárbara';
+    csbGoles = csbLeft ? +m[1] : +m[2];
+    rivalGoles = csbLeft ? +m[2] : +m[1];
+  }
+  return require('./og-cards-v3').buildMatchCardV3({ ...data, csbGoles, rivalGoles });
+}
+module.exports = { buildMatchCardSvg: buildMatchCardSvgV3, buildMatchCardSvgLegacy: buildMatchCardSvg };
