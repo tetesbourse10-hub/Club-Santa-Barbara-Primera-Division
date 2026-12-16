@@ -10372,6 +10372,7 @@ function _torneoActualTerminado(isA) {
 }
 function showTorneoTerminado() {
   showTorneo('apertura');
+  try { apSwitchTab('datos'); } catch (e) {}
   const sq = currentData === DATA_B ? 'b' : 'a';
   _routeSetTorneoBase([sq, 'tab', 'graficos', 'torneo', 'actual']);
   document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 4));
