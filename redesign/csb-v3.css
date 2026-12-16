@@ -3873,3 +3873,12 @@ html.tax-ta-lock, html.tax-ta-lock body { overflow: hidden; }
 .plx-seg-sort button.on { --pc: #34d17b; }
 .plx-seg-sort button b { font-weight: 800; color: var(--v3-brand); }
 .plx-av { width: 26px; height: 26px; }
+@media (min-width: 769px) {
+  .rv5-title { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "y n" "y k"; column-gap: 10px; padding: 9px 12px; }
+  .rv5-title .rv5-cup { display: none; }
+  .rv5-title-n { white-space: normal; overflow: visible; line-height: 1.15; }
+  .rv5-records > .rv5-rec { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lbl" "val" "sub"; }
+  .rv5-rec .rv5-rec-ico { display: none; }
+  .rv5-rec .rv5-rec-v { flex-wrap: nowrap; gap: 6px; }
+  .rv5-rec .rv5-rec-v i { font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
