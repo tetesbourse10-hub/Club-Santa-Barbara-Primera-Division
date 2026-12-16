@@ -3797,3 +3797,13 @@ html.cmp-lock { overflow: hidden; }
 .fdx-pen-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .fdx-pen-list span { font-size: .78rem; padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,.05); color: #e8f3ec; }
 .fdx-pen-list span.no { opacity: .75; }
+
+/* Fotos en la ficha del partido (cancha + listas) y en el Top 5 histórico */
+.ap-pdot > .csb-ph { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.ap-pdot:has(> .csb-ph) { overflow: visible; }
+.ap-pdot-badge, .ap-pdot-roja, .ap-pdot-sub, .ap-pdot-cap { z-index: 1; }
+.fdx-av { --pc: #34d17b; flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; background: #163a27; color: var(--v3-brand, #34d17b); font: 800 0.58rem 'Inter', sans-serif; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pc) 55%, transparent); }
+.fdx-av .csb-ph, .rv4-top-av .csb-ph { object-position: 50% 20%; }
+.rv4-top-av { overflow: hidden; flex: 0 0 auto; }
+.rv4-top-av:has(.csb-ph) { padding: 0; }
+.rv4-top-row.first .rv4-top-av { width: 40px; height: 40px; }

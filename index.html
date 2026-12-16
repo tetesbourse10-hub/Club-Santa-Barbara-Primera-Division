@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261206a">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261216a">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -10860,7 +10860,7 @@ function buildPitch(titulares) {
       // veía el nombre corto, sin indicar en qué posición jugó ese partido.
       const posLabel = (!isPlaceholder && jug.pos) ? `<div class="ap-ppos">${jug.pos}</div>` : '';
       const playerInner = `<div class="ap-player-wrap">
-          <div class="ap-pdot${isPlaceholder?' placeholder':isHat?' hat-trick':' csb'}">${initials}${topBadge}${rojaBadge}${subBadge}${capBadge}</div>
+          <div class="ap-pdot${isPlaceholder?' placeholder':isHat?' hat-trick':' csb'}">${isPlaceholder ? initials : _playerAvatarInner(jug.nombre, initials)}${topBadge}${rojaBadge}${subBadge}${capBadge}</div>
         </div>
         <div class="ap-pname${isPlaceholder?' ph':''}"${nameHl}>${displayName}</div>
         ${posLabel}`;
@@ -11524,6 +11524,7 @@ function buildFechaDetailHTML(basic, detail, fechaLabelOverride) {
     const pc = _plantelPosColor(j.pos);
     return `<div class="fdx-row">
       <span class="fdx-pos" style="--pc:${pc}">${j.pos || '–'}</span>
+      <span class="fdx-av" style="--pc:${pc}">${_playerAvatarInner(j.nombre, _rivalInitials(j.nombre))}</span>
       <span class="fdx-name">${pl(j.nombre)}</span>
       <span class="fdx-stats">${j.goles > 0 ? `<i class="g">⚽${j.goles > 1 ? ' ' + j.goles : ''}</i>` : ''}${j.asist > 0 ? `<i class="a">👟${j.asist > 1 ? ' ' + j.asist : ''}</i>` : ''}${j.rojas > 0 ? '<i class="r">🟥</i>' : ''}${extra || ''}</span>
     </div>`;
@@ -16087,7 +16088,7 @@ function renderResumen() {
       <div class="rv4-top-h"><span>${icon}</span>${title}</div>
       ${list.map((j, i) => `<div class="rv4-top-row${ranks[i] === 1 ? ' first' : ''}" onclick="goToPlayer('${_q(j.nombre)}')">
         <span class="rv4-top-rk${ranks[i] <= 3 ? ' m' + ranks[i] : ''}">${ranks[i]}</span>
-        <span class="rv4-top-av">${_e(_rivalInitials(j.nombre))}</span>
+        <span class="rv4-top-av">${_playerAvatarInner(j.nombre, _e(_rivalInitials(j.nombre)))}</span>
         <span class="rv4-top-nm"><b>${_e(j.nombre)}</b><i><u style="width:${Math.round((Number(j.valor) || 0) / max * 100)}%;background:${color}"></u></i></span>
         <span class="rv4-top-v" style="color:${color}">${_e(j.valor)}</span>
       </div>`).join('')}
