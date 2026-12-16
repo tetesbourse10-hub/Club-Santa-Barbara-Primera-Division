@@ -10347,7 +10347,7 @@ function renderEnVivoOff(isA) {
     <div class="evx-lbl">Cómo terminó el año</div>
     <div class="evx-list">
       ${ch && chPlayed ? `<button class="evx-card evx-btn" onclick="showHistoricoTorneo('challenger-2026a')"><span class="evx-tag gold">Copa</span><b>Copa Challenger · Final</b><small>${chG && chG.csb > chG.riv ? '¡Campeones!' : chG && chG.csb < chG.riv ? 'Subcampeones' : 'Final'} · ${chG ? chG.csb + '-' + chG.riv : ch.resultado} vs ${_rcxTitle(ch.rival)}</small><em>Ver →</em></button>` : ''}
-      <button class="evx-card evx-btn" onclick="showTorneo('apertura')"><span class="evx-tag">Liga</span><b>${nombre}</b><small>${cierre}${own ? ` · ${own.pts} pts` : ''}</small><em>Ver →</em></button>
+      <button class="evx-card evx-btn" onclick="_navPush('En Vivo', () => showEnVivo()); showTorneoTerminado()"><span class="evx-tag">Liga</span><b>${nombre}</b><small>${cierre}${own ? ` · ${own.pts} pts` : ''}</small><em>Ver →</em></button>
     </div>
   </section>`;
 }
@@ -10363,8 +10363,24 @@ function showTorneo(key) {
   else                    renderRecopa();
 }
 
+// El torneo de liga "actual" ya terminado (ej. Clausura 2026 después de la
+// última fecha): se abre su Centro de Datos como uno histórico — marcado en
+// "Todos los torneos", no en "En Vivo · Torneo" (ahí no hay nada en juego) —
+// y desde arriba de todo, no a la altura en que venía la página.
+function _torneoActualTerminado(isA) {
+  try { return _matchDataReadyOnce && _enVivoModo(isA) !== 'liga'; } catch (e) { return false; }
+}
+function showTorneoTerminado() {
+  showTorneo('apertura');
+  const sq = currentData === DATA_B ? 'b' : 'a';
+  _routeSetTorneoBase([sq, 'tab', 'graficos', 'torneo', 'actual']);
+  document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 4));
+  const top = () => { window.scrollTo(0, 0); document.querySelectorAll('#tab-torneo-apertura .ap-tab-panel, #tab-torneo-apertura [class*="scroll"]').forEach(el => { if (el.scrollTop) el.scrollTop = 0; }); };
+  top(); requestAnimationFrame(top); setTimeout(top, 120);
+}
 // Navigate to a historical tournament from Torneos Antiguos context
 function showHistoricoTorneo(key) {
+  if (key === 'actual') { showTorneoTerminado(); return; }
   _routeSetTorneoBase([currentData === DATA_B ? 'b' : 'a', 'tab', 'graficos', 'torneo', key]);
   document.querySelectorAll('#main-nav button').forEach((b, i) => {
     b.classList.toggle('active', i === 4); // "Torneos Antiguos"
@@ -20055,12 +20071,12 @@ const TORNEO_NAV_MAP = {
   // mismo fix ya aplicado en showHistoricoTorneo — sin él, el sub-panel de
   // Estadísticas Anuales (de donde se hace este click) queda con
   // display:block y el torneo se ve incrustado arriba en vez de reemplazarlo.
-  '2026|Clausura AIFA B': { fn: "JUG_SUB_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; }); showTorneo('apertura')" },
+  '2026|Clausura AIFA B': { fn: "JUG_SUB_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; }); (_torneoActualTerminado(currentData !== DATA_B) ? showTorneoTerminado() : showTorneo('apertura'))" },
   // Clausura AIFA A 2026 — mismo patrón que Clausura AIFA B 2026 arriba
   // (temporada EN CURSO, no Torneos Antiguos): la entrada de "Palmarés
   // Oficial" que agrega este título en el Resumen de Primera A linkea
   // directo al Centro de Datos del torneo en curso.
-  '2026|Clausura AIFA A': { fn: "JUG_SUB_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; }); showTorneo('apertura')" },
+  '2026|Clausura AIFA A': { fn: "JUG_SUB_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; }); (_torneoActualTerminado(currentData !== DATA_B) ? showTorneoTerminado() : showTorneo('apertura'))" },
   // Copa Challenger 2026 (Primera A) — se juega el 5/12. Esta entrada queda
   // lista pero INERTE: nada la lista todavía en ningún picker/tarjeta de
   // Torneos Antiguos (solo showHistoricoTorneo('challenger-2026a') la usa,
@@ -20305,7 +20321,8 @@ function renderGraficos() {
     const firstYear = byYear.length ? byYear[byYear.length - 1].anio : '';
 
     const card = t => {
-      const rich = t.live ? { fn: "showTorneo('apertura')" } : (TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`]);
+      const liveOn = t.live && !_torneoActualTerminado(!isBv);
+      const rich = t.live ? { fn: liveOn ? "showTorneo('apertura')" : 'showTorneoTerminado()' } : (TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`]);
       const esCopa = /recopa|copa/i.test(t.competencia);
       const k = kind(t);
       const clickFn = rich
@@ -20313,7 +20330,7 @@ function renderGraficos() {
         : `_navPush('Todos los torneos', () => renderGraficos()); grafDetalle(${JSON.stringify(t).replace(/"/g, '&quot;')})`;
       const n = Math.max(1, (t.pg || 0) + (t.pe || 0) + (t.pp || 0));
       return `<div class="tax-card k-${k || (t.descenso ? 'down' : 'n')}" onclick="${clickFn}">
-        <div class="tax-card-h"><span class="tax-ic">${cardIcon(t)}</span><span class="tax-card-n"><b>${esc(t.competencia)}</b><small>${esCopa ? 'Copa' : 'Liga'} · ${t.anio}</small></span>${t.live ? '<span class="tax-live">Actual</span>' : ''}</div>
+        <div class="tax-card-h"><span class="tax-ic">${cardIcon(t)}</span><span class="tax-card-n"><b>${esc(t.competencia)}</b><small>${esCopa ? 'Copa' : 'Liga'} · ${t.anio}</small></span>${liveOn ? '<span class="tax-live">Actual</span>' : ''}</div>
         <div class="tax-pos"><b>${esc(shortPos(t))}</b>${k === 'asc' && !/campe/i.test(t.pos) ? '<span class="tax-asc">⬆ Ascenso</span>' : ''}</div>
         <div class="jxyp-t-rec">
           ${t.pts != null ? `<div><b>${t.pts}</b><span>Pts</span></div>` : `<div><b>${t.pj}</b><span>PJ</span></div>`}
@@ -20321,7 +20338,7 @@ function renderGraficos() {
           <div><b>${t.gf}:${t.gc}</b><span>Goles</span></div>
         </div>
         <div class="jxy-bar"><i class="w" style="width:${(t.pg / n * 100).toFixed(1)}%"></i><i class="d" style="width:${(t.pe / n * 100).toFixed(1)}%"></i><i class="l" style="width:${(t.pp / n * 100).toFixed(1)}%"></i></div>
-        <span class="tax-go">${t.live ? 'Ver torneo en vivo →' : rich ? 'Estadísticas completas →' : 'Ver resumen →'}</span>
+        <span class="tax-go">${liveOn ? 'Ver torneo en vivo →' : rich ? 'Estadísticas completas →' : 'Ver resumen →'}</span>
       </div>`;
     };
 
