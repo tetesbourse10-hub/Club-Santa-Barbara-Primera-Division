@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261216b">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261216c">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -24923,16 +24923,37 @@ function _taxTablaAnualCard(year, isB) {
       if (i >= 0) resumen = `Santa Bárbara ${i + 1}° de ${rows.length} · ${rows[i].pts} pts`;
     }
   } catch (e) {}
-  const open = !!window._taxTaOpen[k];
-  return `<div class="tax-ta${open ? ' open' : ''}">
-    <button class="tax-ta-card" onclick="window._taxTaOpen['${k}']=!window._taxTaOpen['${k}'];this.parentElement.classList.toggle('open')">
+  // Se abre en una hoja aparte (encima de la página) en vez de desplegarse
+  // acá adentro: desplegada alargaba muchísimo Todos los torneos.
+  return `<div class="tax-ta">
+    <button class="tax-ta-card" onclick="_taxTablaAnualSheet('${year}', ${!!isB})">
       <span class="tax-ta-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg></span>
       <span class="tax-ta-txt"><b>Tabla anual ${year}</b><small>${resumen}</small></span>
-      <span class="tax-ta-go"><em class="o">Ver tabla</em><em class="c">Ocultar</em> <i>▾</i></span>
+      <span class="tax-ta-go"><em class="o">Ver tabla completa</em> <i>→</i></span>
     </button>
-    <div class="tax-tabla">${_jxtTablaAnualView(year, isB, true)}</div>
   </div>`;
 }
+function _taxTablaAnualSheet(year, isB) {
+  let ov = document.getElementById('tax-ta-sheet');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'tax-ta-sheet'; ov.className = 'tax-ta-sheet';
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-ta-close]')) _taxTablaAnualSheetClose(); });
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = `<div class="tax-ta-sheet-in" role="dialog" aria-label="Tabla anual ${year}">
+    <button class="tax-ta-sheet-x" data-ta-close title="Cerrar">✕</button>
+    ${_jxtTablaAnualView(String(year), isB)}
+  </div>`;
+  ov.classList.add('open');
+  document.documentElement.classList.add('tax-ta-lock');
+  if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
+}
+function _taxTablaAnualSheetClose() {
+  const ov = document.getElementById('tax-ta-sheet');
+  if (ov) ov.classList.remove('open');
+  document.documentElement.classList.remove('tax-ta-lock');
+}
+window._taxTablaAnualSheet = _taxTablaAnualSheet;
 // Lugar de la tabla anual en Todos los torneos para CUALQUIER año que tenga
 // Apertura + Clausura con tabla (no solo el actual): si los torneos de ese
 // año todavía no se bajaron de la planilla, muestra un "cargando" y los pide;

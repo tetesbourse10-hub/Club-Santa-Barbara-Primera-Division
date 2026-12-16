@@ -3843,3 +3843,16 @@ html.cmp-lock { overflow: hidden; }
   .cmp-club summary { padding: 12px 16px; }
   .cmp-club-list { padding-left: 54px; }
 }
+
+/* Tabla anual (Todos los torneos): hoja aparte con la tabla entera */
+.tax-ta-sheet { position: fixed; inset: 0; z-index: 9050; display: none; align-items: flex-start; justify-content: center; padding: 28px 24px; background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(3px); overflow-y: auto; }
+.tax-ta-sheet.open { display: flex; }
+.tax-ta-sheet-in { position: relative; width: min(1180px, 100%); border-radius: 22px; background: #07160e; border: 1px solid var(--v3-line-2, rgba(255,255,255,.1)); box-shadow: 0 24px 70px rgba(0,0,0,.55); padding: 22px 24px 26px; }
+.tax-ta-sheet-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 11px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: #fff; font-size: 1rem; cursor: pointer; z-index: 2; }
+.tax-ta-sheet-in > *:nth-child(2) { margin-top: 0; padding-right: 44px; }
+html.tax-ta-lock, html.tax-ta-lock body { overflow: hidden; }
+@media (min-width: 1025px) { .tax-ta-sheet { left: var(--v3-sb-w); } }
+@media (max-width: 768px) {
+  .tax-ta-sheet { padding: 0; }
+  .tax-ta-sheet-in { border-radius: 0; min-height: 100%; padding: calc(16px + env(safe-area-inset-top, 0px)) 12px 30px; border: 0; }
+}
