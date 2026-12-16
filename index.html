@@ -13522,7 +13522,7 @@ function renderTorneoApertura() {
       const body = rows.map(r => {
         const pc = _plantelPosColor(r.pos);
         return `<tr>
-          <td class="plx-name-td"><span class="plx-pos" style="--pc:${pc}">${_escP(r.pos || '–')}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
+          <td class="plx-name-td"><span class="plx-pos" style="--pc:${pc}">${_escP(r.pos || '–')}</span><span class="fdx-av plx-av" style="--pc:${pc}">${_playerAvatarInner(r.nombre, _rivalInitials(r.nombre))}</span><span class="plx-name">${pl(r.nombre)}${_plPosAltHtml(r.nombre)}</span></td>
           <td class="c">${z(r.pj)}</td><td class="c">${z(r.tit)}</td><td class="c">${z(r.sup)}</td>
           <td class="c plx-g">${z(r.g)}</td><td class="c plx-a">${z(r.a)}</td><td class="c plx-ga">${z(r.ga)}</td>
           <td class="c">${z(r.cit)}</td><td class="c">${r.pga > 0 ? r.pga.toFixed(2).replace('.', ',') : '<span class="plx-zero">—</span>'}</td>
@@ -13541,6 +13541,15 @@ function renderTorneoApertura() {
       if (chip) chip.classList.toggle('on', st.soloMin);
       const cnt = document.getElementById(tableId + '-cnt');
       if (cnt) cnt.textContent = rows.length + ' jugador' + (rows.length === 1 ? '' : 'es');
+      const fb = document.getElementById(tableId + '-f');
+      if (fb) {
+        fb.querySelectorAll('.plx-pp').forEach(b => b.classList.toggle('on', b.dataset.v === String(st.pos)));
+        fb.querySelectorAll('.plx-sp').forEach(b => {
+          const on = (b.dataset.k || null) === (st.sort.col || null);
+          b.classList.toggle('on', on);
+          const ar = b.querySelector('b'); if (ar) ar.textContent = on ? (st.sort.dir === 'asc' ? ' ↑' : ' ↓') : '';
+        });
+      }
     };
     window._apPlSet = function (k, v) { if (!window._apPl) return; window._apPl[k] = v; window._apPlRender(); };
     window._apPlSort = function (k) {
@@ -13552,14 +13561,17 @@ function renderTorneoApertura() {
     const tableHtml = `<div class="mrow-desktop-only"><div class="plx-card">
       <div class="plx-tools">
         <label class="plx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Buscar jugador…" oninput="_apPlSet('q', this.value)"></label>
-        <label class="plx-select"><span>Posición</span><select onchange="_apPlSet('pos', this.value)">
-          <option value="todas">Todas (${allRows.length})</option><option value="0">Arqueros (${posCount('0')})</option><option value="1">Defensores (${posCount('1')})</option><option value="2">Mediocampistas (${posCount('2')})</option><option value="3">Delanteros (${posCount('3')})</option>
-        </select></label>
-        <label class="plx-select"><span>Ordenar por</span><select onchange="this.value ? (window._apPl.sort = { col: this.value, dir: 'desc' }, _apPlRender()) : (window._apPl.sort = { col: null, dir: 'desc' }, _apPlRender())">
-          <option value="">Posición</option>${COLS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
-        </select></label>
-        <button class="plx-chip on" id="${tableId}-min" onclick="_apPlSet('soloMin', !window._apPl.soloMin)">✓ Solo con minutos</button>
         <span class="plx-cnt" id="${tableId}-cnt"></span>
+        <button class="plx-chip on" id="${tableId}-min" onclick="_apPlSet('soloMin', !window._apPl.soloMin)">✓ Solo con minutos</button>
+      </div>
+      <div class="plx-filters" id="${tableId}-f">
+        <div class="plx-fgrp"><span class="plx-flbl">Posición</span><div class="plx-seg">
+          ${[['todas', 'Todos', allRows.length, '#cfe3d7'], ['0', 'Arqueros', posCount('0'), _plantelPosColor('ARQ')], ['1', 'Defensores', posCount('1'), _plantelPosColor('DFC')], ['2', 'Medios', posCount('2'), _plantelPosColor('MC')], ['3', 'Delanteros', posCount('3'), _plantelPosColor('DC')]]
+            .map(([v, l, n, c]) => `<button class="plx-pp${v === 'todas' ? ' on' : ''}" data-v="${v}" style="--pc:${c}" onclick="_apPlSet('pos','${v}')">${v === 'todas' ? '' : '<i></i>'}${l}<em>${n}</em></button>`).join('')}
+        </div></div>
+        <div class="plx-fgrp"><span class="plx-flbl">Ordenar por</span><div class="plx-seg plx-seg-sort">
+          <button class="plx-sp on" data-k="" onclick="window._apPl.sort = { col: null, dir: 'desc' }; _apPlRender()">Posición</button>${COLS.map(([k, l]) => `<button class="plx-sp" data-k="${k}" onclick="_apPlSort('${k}')">${l}<b></b></button>`).join('')}
+        </div></div>
       </div>
       <div class="plx-scroll">
         <table class="plx-table" id="${tableId}">
