@@ -10230,6 +10230,7 @@ function _syncBottomNavFromMainNav() {
 }
 function showTab(name, btn) {
   _ppBumpGen();
+  window._apVistaTerminado = false;
   _routeSetTorneoBase([currentData === DATA_B ? 'b' : 'a', 'tab', name]);
   document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
@@ -10360,6 +10361,7 @@ function renderEnVivoOff(isA) {
 }
 
 function showTorneo(key) {
+  window._apVistaTerminado = false;
   _routeSetTorneoBase([currentData === DATA_B ? 'b' : 'a', 'tab', 'posiciones', 'torneo', key]);
   document.querySelectorAll('#main-nav button').forEach((b, i) => {
     b.classList.toggle('active', i === 1);
@@ -10378,7 +10380,13 @@ function _torneoActualTerminado(isA) {
   try { return _matchDataReadyOnce && _enVivoModo(isA) !== 'liga'; } catch (e) { return false; }
 }
 function showTorneoTerminado() {
+  // Marca "Todos los torneos" en el menú, pero los datos son los del torneo
+  // actual (Clausura), no los de la Apertura archivada: renderTorneoApertura
+  // y selectFecha miran este flag además del menú.
+  window._apVistaTerminado = true;
+  document.querySelectorAll('#main-nav button').forEach((b, i) => b.classList.toggle('active', i === 4));
   showTorneo('apertura');
+  window._apVistaTerminado = true;
   try { apSwitchTab('datos'); } catch (e) {}
   const sq = currentData === DATA_B ? 'b' : 'a';
   _routeSetTorneoBase([sq, 'tab', 'graficos', 'torneo', 'actual']);
@@ -10389,6 +10397,7 @@ function showTorneoTerminado() {
 // Navigate to a historical tournament from Torneos Antiguos context
 function showHistoricoTorneo(key) {
   if (key === 'actual') { showTorneoTerminado(); return; }
+  window._apVistaTerminado = false;
   _routeSetTorneoBase([currentData === DATA_B ? 'b' : 'a', 'tab', 'graficos', 'torneo', key]);
   document.querySelectorAll('#main-nav button').forEach((b, i) => {
     b.classList.toggle('active', i === 4); // "Torneos Antiguos"
@@ -11848,7 +11857,7 @@ function selectFecha(n) {
   // silently showed the (empty) live season's Fecha a Fecha instead of the
   // archived one whenever "Torneos Antiguos" was open.
   const isA = currentData === DATA_A;
-  const fromAntiguos = document.querySelectorAll('#main-nav button')[4]?.classList.contains('active');
+  const fromAntiguos = document.querySelectorAll('#main-nav button')[4]?.classList.contains('active') && !window._apVistaTerminado;
   const d = fromAntiguos ? (isA ? DATA_A_APERTURA2026 : DATA_B_APERTURA2026) : currentData;
   const basic  = (d.partidos || []).find(m => String(m.fecha) === String(n));
   const detail = (d.apertura  || []).find(m => String(m.fecha) === String(n));
@@ -13400,7 +13409,7 @@ function renderTorneoApertura() {
   // DATA_A/DATA_B), while the finished Apertura 2026 season for each team
   // now lives in its own archived DATA_A_APERTURA2026/DATA_B_APERTURA2026 and
   // stays viewable historically from Torneos Antiguos.
-  const fromAntiguos = document.querySelectorAll('#main-nav button')[4]?.classList.contains('active');
+  const fromAntiguos = document.querySelectorAll('#main-nav button')[4]?.classList.contains('active') && !window._apVistaTerminado;
   const d = fromAntiguos
     ? (isA ? DATA_A_APERTURA2026 : DATA_B_APERTURA2026)
     : currentData;
