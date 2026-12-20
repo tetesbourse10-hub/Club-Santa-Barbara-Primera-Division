@@ -311,6 +311,7 @@
 
   window.csbFigura = { mountJuegos, vecesFigura, ganadoresTorneo, _partidoDe: partidoDe };
 
+  { const el = document.getElementById('v3-figura'); if (el) mountJuegos(el); }
   // Arranque: engancha la ficha cuando el motor ya definió renderFechaDetail
   let intentos = 0;
   (function intentar() { if (!enganchar() && intentos++ < 40) setTimeout(intentar, 250); })();

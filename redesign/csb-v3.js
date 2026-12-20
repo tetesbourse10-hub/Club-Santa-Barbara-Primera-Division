@@ -288,8 +288,8 @@
   function pageJuegos() {
     return `<div class="v3p">
       <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>${window.csbFigura ? 'Votá la figura de cada partido con tu cuenta. El Prode y el Gran DT arrancan con el Apertura 2027.' : 'Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.'}</p></div>
-      ${window.csbFigura ? '<h3 class="v3p-h3">Figura del partido</h3><div id="v3-figura"></div><h3 class="v3p-h3">Próximamente</h3>' : ''}
+        <p>Votá la figura de cada partido con tu cuenta. El Prode y el Gran DT arrancan con el Apertura 2027.</p></div>
+      <h3 class="v3p-h3">Figura del partido</h3><div id="v3-figura"><p class="fg-fine">Cargando…</p></div><h3 class="v3p-h3">Próximamente</h3>
       <div class="v3p-grid">
         <article class="v3p-card v3p-gold">
           <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
@@ -301,11 +301,7 @@
           <h2>Armá tu 11</h2>
           <p>Elegí jugadores de Primera A y B con un presupuesto. Suman puntos con lo que hacen en cada partido real: goles, asistencias, vallas invictas y tarjetas.</p>
         </article>
-        ${window.csbFigura ? '' : `<article class="v3p-card v3p-blue">
-          <div class="v3p-row"><span class="v3p-tag">Figura del partido</span>${soon('Con el Apertura 2027')}</div>
-          <h2>Votá al mejor</h2>
-          <p>Al terminar cada partido, elegí la figura de Santa Bárbara. El ganador queda en la ficha del partido y en el perfil del jugador.</p>
-        </article>`}
+
       </div>
       <h3 class="v3p-h3">Más adelante</h3>
       <div class="v3p-mini">
