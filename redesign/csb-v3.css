@@ -3991,3 +3991,49 @@ div.v3p-item { cursor: default; }
   .v3-nums-card .v3-nums { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) { .v3-games { display: none; } }
+
+/* ════════════════ Cuentas (Perfil) ════════════════ */
+.cu-wrap { display: flex; flex-direction: column; gap: 14px; max-width: 680px; }
+.cu-card { gap: 10px; }
+.cu-card p { margin: 0; }
+.cu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cu-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--v3-brand); color: var(--v3-brand-ink); font: 800 0.9rem 'Inter', sans-serif; cursor: pointer; }
+.cu-btn:disabled { opacity: .6; cursor: default; }
+.cu-btn.google { background: #fff; color: #1f1f1f; width: 100%; }
+.cu-btn.ghost { background: rgba(255,255,255,.06); color: var(--v3-text); border: 1px solid var(--v3-line-2); }
+.cu-btn.red { background: #ff5a5a; color: #fff; }
+.cu-btn.sm { min-height: 38px; padding: 0 12px; font-size: 0.78rem; border-radius: 11px; }
+.cu-or { display: flex; align-items: center; gap: 10px; color: var(--v3-dim); font-size: 0.72rem; font-weight: 700; }
+.cu-or::before, .cu-or::after { content: ''; flex: 1; height: 1px; background: var(--v3-line-2); }
+.cu-mail { display: flex; gap: 8px; flex-wrap: wrap; }
+.cu-mail input, .cu-name input, .cu-search input { flex: 1 1 200px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--v3-line-2); background: var(--v3-bg-2); color: var(--v3-text); font: 600 0.92rem 'Inter', sans-serif; box-sizing: border-box; }
+.cu-mail input:focus, .cu-name input:focus, .cu-search input:focus { outline: 2px solid var(--v3-brand); outline-offset: 1px; }
+.cu-fine { font-size: 0.74rem; color: var(--v3-muted); }
+.cu-fine a { color: var(--v3-brand); }
+.cu-ok { color: var(--v3-brand) !important; font-weight: 700; font-size: 0.84rem; }
+.cu-err { padding: 10px 14px; border-radius: 12px; background: rgba(255, 90, 90, .12); border: 1px solid rgba(255, 90, 90, .4); color: #ffb4b4; font-size: 0.82rem; font-weight: 600; }
+.cu-me { align-items: center; text-align: center; }
+.cu-me h2 { text-align: center !important; }
+.cu-ph { position: relative; }
+.cu-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--v3-brand), 0 0 0 7px rgba(52,209,123,.18); }
+.cu-avatar.ini, .cu-mini.ini { display: flex; align-items: center; justify-content: center; background: var(--v3-surface-3); color: var(--v3-brand); font: 800 1.8rem var(--v3-display); }
+.cu-cam { position: absolute; right: -4px; bottom: -2px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--v3-surface); background: #eef6f1; color: #03190c; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cu-link { border: 0; background: none; color: var(--v3-brand); font: 700 0.8rem 'Inter', sans-serif; cursor: pointer; padding: 6px; }
+.cu-name { display: flex; gap: 8px; width: 100%; max-width: 380px; }
+.cu-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(52,209,123,.16); color: var(--v3-brand); font: 800 0.76rem 'Inter', sans-serif; }
+.cu-badge.wait { background: rgba(243,194,79,.14); color: var(--v3-gold); }
+.cu-search { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 420px; text-align: left; }
+.cu-res { display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--v3-line-2); overflow: hidden; }
+.cu-res button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--v3-line); background: var(--v3-bg-2); color: var(--v3-text); font: 600 0.86rem 'Inter', sans-serif; text-align: left; cursor: pointer; }
+.cu-res button:last-child { border-bottom: 0; }
+.cu-res button:hover { background: var(--v3-surface-2); }
+.cu-res .cu-fine { padding: 10px 14px; }
+.cu-row { display: flex; gap: 6px; flex: 0 0 auto; }
+.cu-red { color: #ff8a8a; }
+.cu-danger { flex-wrap: wrap; }
+.cu-req { gap: 10px; }
+.cu-mini { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.cu-mini.ini { font-size: 0.9rem; }
+.cu-req-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.cu-req-t small { color: var(--v3-muted); font-size: 0.74rem; font-weight: 500; }
+#v3-bottomnav img.v3-me { width: 23px; height: 23px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px currentColor; }

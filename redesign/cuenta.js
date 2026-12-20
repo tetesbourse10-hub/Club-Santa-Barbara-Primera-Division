@@ -1,0 +1,301 @@
+/* ════════════════════════════════════════════════════════════════════
+   CLUB SANTA BÁRBARA — Cuentas (etapa 2): inicio de sesión, perfil,
+   vínculo con la ficha del plantel y panel de administrador.
+   Base de datos: Supabase (ver supabase/schema.sql). Archivo aparte por
+   la misma razón que csb-v3.js: no tiene que correr dentro del jsdom de
+   los scripts de build.
+   La pantalla vive dentro de la página Perfil del shell (csb-v3.js llama a
+   csbCuenta.mount(el) cada vez que la dibuja).
+   ════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.csbCuenta) return;
+  const CFG = window.CSB_SUPABASE || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = n => String(n || '').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+  let sb = null;
+  const st = { ready: false, session: null, perfil: null, admin: false, vinculo: null, pendientes: [], ui: {}, error: '' };
+  const listeners = new Set();
+  let mountEl = null;
+
+  function client() {
+    if (sb) return sb;
+    if (!CFG.url || !CFG.key || !window.supabase || !window.supabase.createClient) return null;
+    sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    return sb;
+  }
+  const uid = () => st.session && st.session.user ? st.session.user.id : null;
+  // Volver a la página (y a Perfil) después de entrar con Google o con el link del mail
+  const vuelta = () => location.origin + location.pathname + '#perfil';
+
+  // ── Datos ──
+  async function cargar() {
+    const c = client(); if (!c) return;
+    const id = uid();
+    if (!id) { st.perfil = null; st.admin = false; st.vinculo = null; st.pendientes = []; return; }
+    const [p, a, v] = await Promise.all([
+      c.from('perfiles').select('*').eq('id', id).maybeSingle(),
+      c.from('admins').select('user_id').eq('user_id', id).maybeSingle(),
+      c.from('vinculos').select('*').eq('user_id', id).order('creado', { ascending: false }).limit(1),
+    ]);
+    st.perfil = p.data || null;
+    st.admin = !!(a.data);
+    st.vinculo = (v.data && v.data[0]) || null;
+    if (st.admin) await cargarPendientes();
+  }
+  async function cargarPendientes() {
+    const c = client();
+    const r = await c.from('vinculos').select('*').eq('estado', 'pendiente').order('creado');
+    const lista = r.data || [];
+    const ids = [...new Set(lista.map(x => x.user_id))];
+    const perf = ids.length ? (await c.from('perfiles').select('id,nombre,foto_url').in('id', ids)).data || [] : [];
+    const by = Object.fromEntries(perf.map(p => [p.id, p]));
+    st.pendientes = lista.map(x => ({ ...x, perfil: by[x.user_id] || null }));
+  }
+  function avisar() {
+    listeners.forEach(fn => { try { fn(api.estado()); } catch (e) {} });
+    pintarBarra();
+    if (mountEl && mountEl.isConnected) dibujar();
+  }
+
+  // Foto del usuario en el botón Perfil de la barra de abajo
+  function pintarBarra() {
+    const b = document.querySelector('#v3-bottomnav [data-nav="perfil"]'); if (!b) return;
+    const svg = b.querySelector('svg'); let img = b.querySelector('img.v3-me');
+    const foto = st.perfil && st.perfil.foto_url;
+    if (foto) {
+      if (!img) { img = document.createElement('img'); img.className = 'v3-me'; img.alt = ''; b.insertBefore(img, b.firstChild); }
+      if (img.src !== foto) img.src = foto;
+      if (svg) svg.style.display = 'none';
+    } else { if (img) img.remove(); if (svg) svg.style.display = ''; }
+  }
+
+  // ── Acciones ──
+  async function entrarGoogle() {
+    const c = client(); if (!c) return;
+    const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: vuelta() } });
+    if (error) { st.error = 'No se pudo abrir Google: ' + error.message; dibujar(); }
+  }
+  async function entrarMail(mail) {
+    const c = client(); if (!c) return;
+    mail = String(mail || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { st.error = 'Revisá el mail.'; dibujar(); return; }
+    st.ui.enviando = true; st.error = ''; dibujar();
+    const { error } = await c.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: vuelta() } });
+    st.ui.enviando = false;
+    if (error) st.error = /rate|seconds/i.test(error.message) ? 'Esperá un minuto antes de pedir otro link.' : 'No se pudo mandar el link: ' + error.message;
+    else st.ui.enviado = mail;
+    dibujar();
+  }
+  async function salir() { const c = client(); if (c) await c.auth.signOut(); st.ui = {}; }
+  async function guardar(cambios) {
+    const c = client(); if (!c || !uid()) return false;
+    const { data, error } = await c.from('perfiles').update(cambios).eq('id', uid()).select().maybeSingle();
+    if (error) { st.error = 'No se pudo guardar: ' + error.message; dibujar(); return false; }
+    if (data) st.perfil = data;
+    return true;
+  }
+  // Recorta la foto al cuadrado del centro y la achica a 480 px antes de subirla
+  function recortar(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file); const im = new Image();
+      im.onload = () => {
+        const s = Math.min(im.naturalWidth, im.naturalHeight), out = Math.min(480, s);
+        const cv = document.createElement('canvas'); cv.width = cv.height = out;
+        cv.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, out, out);
+        URL.revokeObjectURL(url);
+        cv.toBlob(b => b ? res(b) : rej(new Error('No se pudo procesar la imagen')), 'image/jpeg', 0.86);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen')); };
+      im.src = url;
+    });
+  }
+  async function subirFoto(file) {
+    const c = client(); if (!c || !uid() || !file) return;
+    st.ui.subiendo = true; st.error = ''; dibujar();
+    try {
+      const blob = await recortar(file);
+      const path = `${uid()}/perfil-${Date.now()}.jpg`;
+      const up = await c.storage.from('fotos-perfil').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) throw up.error;
+      const pub = c.storage.from('fotos-perfil').getPublicUrl(path).data.publicUrl;
+      await guardar({ foto_url: pub });
+    } catch (e) { st.error = 'No se pudo subir la foto: ' + (e.message || e); }
+    st.ui.subiendo = false; avisar();
+  }
+  async function pedirVinculo(jugador) {
+    const c = client(); if (!c || !uid() || !jugador) return;
+    const { data, error } = await c.from('vinculos').insert({ user_id: uid(), jugador }).select().maybeSingle();
+    if (error) { st.error = /duplicate|unique/i.test(error.message) ? 'Ya tenés un pedido esperando aprobación.' : 'No se pudo enviar el pedido: ' + error.message; dibujar(); return; }
+    st.vinculo = data; st.ui.buscando = false; avisar();
+  }
+  async function resolver(id, aprobar) {
+    const c = client(); if (!c) return;
+    const { error } = await c.rpc('resolver_vinculo', { p_id: id, p_aprobar: aprobar });
+    if (error) { st.error = 'No se pudo resolver: ' + error.message; dibujar(); return; }
+    await cargarPendientes(); avisar();
+  }
+  async function borrarCuenta() {
+    const c = client(); if (!c) return;
+    const { error } = await c.rpc('borrar_mi_cuenta');
+    if (error) { st.error = 'No se pudo borrar la cuenta: ' + error.message; dibujar(); return; }
+    await c.auth.signOut(); st.ui = { borrada: true }; avisar();
+  }
+
+  // ── Pantalla ──
+  async function jugadoresDelClub() {
+    try { const l = window.v3 && window.v3.ensureNido ? await window.v3.ensureNido() : []; return (l || []).map(p => p.nombre).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')); } catch (e) { return []; }
+  }
+  function avatar(p, cls) {
+    return p && p.foto_url ? `<img class="${cls}" src="${esc(p.foto_url)}" alt="">` : `<span class="${cls} ini">${esc(initials(p && p.nombre))}</span>`;
+  }
+  function vistaEntrar() {
+    if (st.ui.enviado) return `<section class="v3p-card cu-card">
+        <h2>Revisá tu mail</h2>
+        <p>Te mandamos un link a <b>${esc(st.ui.enviado)}</b>. Abrilo desde este mismo celular o compu y vas a entrar directo. Si no lo ves, fijate en spam.</p>
+        <button class="cu-btn ghost" data-cu="otro-mail">Usar otro mail</button>
+      </section>`;
+    return `<section class="v3p-card cu-card">
+        ${st.ui.borrada ? '<p class="cu-ok">Tu cuenta se borró.</p>' : ''}
+        <h2>Entrá a tu cuenta</h2>
+        <p>Con tu cuenta vas a poder poner tu foto, elegir tu equipo y jugar al Prode y al Gran DT cuando arranque el Apertura 2027.</p>
+        <button class="cu-btn google" data-cu="google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continuar con Google</button>
+        <div class="cu-or"><span>o con tu mail</span></div>
+        <form class="cu-mail" data-cu-form="mail">
+          <label class="cu-sr" for="cu-mail-in">Tu mail</label>
+          <input id="cu-mail-in" type="email" inputmode="email" autocomplete="email" placeholder="tu@mail.com" required>
+          <button class="cu-btn" type="submit" ${st.ui.enviando ? 'disabled' : ''}>${st.ui.enviando ? 'Mandando…' : 'Mandarme el link'}</button>
+        </form>
+        <small class="cu-fine">Sin contraseña. Al entrar aceptás la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</small>
+      </section>`;
+  }
+  function vistaVinculo() {
+    const p = st.perfil || {};
+    if (p.jugador) return `<div class="cu-badge"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Jugador verificado · ${esc(p.jugador)}</div>`;
+    if (st.vinculo && st.vinculo.estado === 'pendiente') return `<div class="cu-badge wait">Pedido enviado · ${esc(st.vinculo.jugador)} · esperando aprobación</div>`;
+    const rech = st.vinculo && st.vinculo.estado === 'rechazado' ? `<p class="cu-fine">Tu pedido anterior (${esc(st.vinculo.jugador)}) no se aprobó.</p>` : '';
+    if (!st.ui.buscando) return `${rech}<button class="cu-btn ghost sm" data-cu="buscar">¿Sos jugador del club? Vinculá tu ficha</button>`;
+    const q = norm(st.ui.q || '');
+    const lista = (st.ui.jugadores || []).filter(n => !q || norm(n).includes(q)).slice(0, 8);
+    return `<div class="cu-search">
+        <label class="cu-sr" for="cu-q">Buscá tu nombre</label>
+        <input id="cu-q" data-cu-in="q" placeholder="Buscá tu nombre…" value="${esc(st.ui.q || '')}" autocomplete="off">
+        <div class="cu-res">${lista.map(n => `<button data-cu="vincular" data-n="${esc(n)}">${esc(n)}</button>`).join('') || '<span class="cu-fine">No encontramos ese nombre.</span>'}</div>
+        <button class="cu-link" data-cu="cancelar-buscar">Cancelar</button>
+      </div>`;
+  }
+  function vistaPerfil() {
+    const p = st.perfil || {};
+    const mail = st.session.user.email || '';
+    return `<section class="v3p-card cu-card cu-me">
+        <div class="cu-ph">
+          ${avatar(p, 'cu-avatar')}
+          <label class="cu-cam" title="Cambiar foto" aria-label="Cambiar foto"><input type="file" accept="image/*" data-cu-file hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
+        </div>
+        ${st.ui.subiendo ? '<span class="cu-fine">Subiendo foto…</span>' : ''}
+        ${st.ui.editNombre
+          ? `<form class="cu-name" data-cu-form="nombre"><label class="cu-sr" for="cu-nombre">Tu nombre</label><input id="cu-nombre" maxlength="60" value="${esc(p.nombre || '')}" required><button class="cu-btn sm" type="submit">Guardar</button></form>`
+          : `<h2>${esc(p.nombre || 'Sin nombre')}</h2><button class="cu-link" data-cu="editar-nombre">Editar nombre</button>`}
+        <span class="cu-fine">${esc(mail)}</span>
+        ${vistaVinculo()}
+      </section>
+      <h3 class="v3p-h3">Mi equipo</h3>
+      <section class="v3p-list">
+        <div class="v3p-item"><span>Equipo favorito</span>
+          <div class="v3p-seg" role="group" aria-label="Equipo favorito">
+            <button data-cu="equipo" data-v="a" class="${p.equipo !== 'b' ? 'on' : ''}">Primera A</button><button data-cu="equipo" data-v="b" class="${p.equipo === 'b' ? 'on' : ''}">Primera B</button>
+          </div></div>
+      </section>
+      ${st.admin ? vistaAdmin() : ''}
+      <h3 class="v3p-h3">Cuenta</h3>
+      <section class="v3p-list">
+        <button class="v3p-item" data-cu="salir"><span>Cerrar sesión</span></button>
+        ${st.ui.confirmarBorrar
+          ? `<div class="v3p-item cu-danger"><span>¿Seguro? Se borra tu perfil y tu foto, y no se puede deshacer.</span><span class="cu-row"><button class="cu-btn sm ghost" data-cu="no-borrar">No</button><button class="cu-btn sm red" data-cu="si-borrar">Sí, borrar</button></span></div>`
+          : `<button class="v3p-item" data-cu="borrar"><span class="cu-red">Borrar mi cuenta</span></button>`}
+      </section>`;
+  }
+  function vistaAdmin() {
+    return `<h3 class="v3p-h3">Administrador · Pedidos de jugadores</h3>
+      <section class="v3p-list">
+        ${st.pendientes.length ? st.pendientes.map(x => `<div class="v3p-item cu-req">
+            ${avatar(x.perfil, 'cu-mini')}
+            <span class="cu-req-t"><b>${esc((x.perfil && x.perfil.nombre) || 'Sin nombre')}</b><small>quiere vincularse con <b>${esc(x.jugador)}</b></small></span>
+            <span class="cu-row"><button class="cu-btn sm ghost" data-cu="rechazar" data-id="${x.id}">Rechazar</button><button class="cu-btn sm" data-cu="aprobar" data-id="${x.id}">Aprobar</button></span>
+          </div>`).join('') : '<div class="v3p-item"><span class="cu-fine">No hay pedidos pendientes.</span></div>'}
+      </section>`;
+  }
+  function dibujar() {
+    if (!mountEl || !mountEl.isConnected) return;
+    let html;
+    if (!client()) html = `<section class="v3p-card cu-card"><h2>Cuentas</h2><p>No se pudo conectar con el servidor de cuentas. Probá recargar la página.</p></section>`;
+    else if (!st.ready) html = `<section class="v3p-card cu-card"><div class="v3-skel"></div></section>`;
+    else html = st.session ? vistaPerfil() : vistaEntrar();
+    if (st.error) html = `<div class="cu-err" role="alert">${esc(st.error)}</div>` + html;
+    const foco = document.activeElement && mountEl.contains(document.activeElement) ? document.activeElement.id : null;
+    mountEl.innerHTML = html;
+    if (foco) { const f = document.getElementById(foco); if (f) { f.focus(); if (f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length); } }
+  }
+  function onClick(e) {
+    const b = e.target.closest('[data-cu]'); if (!b || !mountEl.contains(b)) return;
+    const a = b.dataset.cu; st.error = '';
+    if (a === 'google') entrarGoogle();
+    else if (a === 'otro-mail') { st.ui.enviado = null; dibujar(); }
+    else if (a === 'salir') salir();
+    else if (a === 'editar-nombre') { st.ui.editNombre = true; dibujar(); const i = document.getElementById('cu-nombre'); if (i) i.focus(); }
+    else if (a === 'equipo') guardar({ equipo: b.dataset.v }).then(ok => { if (ok) { try { localStorage.setItem('v3-sq', b.dataset.v); } catch (er) {} avisar(); } });
+    else if (a === 'buscar') { st.ui.buscando = true; st.ui.q = ''; dibujar(); jugadoresDelClub().then(l => { st.ui.jugadores = l; dibujar(); const i = document.getElementById('cu-q'); if (i) i.focus(); }); }
+    else if (a === 'cancelar-buscar') { st.ui.buscando = false; dibujar(); }
+    else if (a === 'vincular') pedirVinculo(b.dataset.n);
+    else if (a === 'aprobar' || a === 'rechazar') resolver(Number(b.dataset.id), a === 'aprobar');
+    else if (a === 'borrar') { st.ui.confirmarBorrar = true; dibujar(); }
+    else if (a === 'no-borrar') { st.ui.confirmarBorrar = false; dibujar(); }
+    else if (a === 'si-borrar') borrarCuenta();
+  }
+  function onSubmit(e) {
+    const f = e.target.closest('[data-cu-form]'); if (!f || !mountEl.contains(f)) return;
+    e.preventDefault(); st.error = '';
+    if (f.dataset.cuForm === 'mail') entrarMail(f.querySelector('input').value);
+    else if (f.dataset.cuForm === 'nombre') { const v = f.querySelector('input').value.trim(); if (v) guardar({ nombre: v.slice(0, 60) }).then(ok => { if (ok) { st.ui.editNombre = false; avisar(); } }); }
+  }
+  function onInput(e) {
+    const i = e.target.closest('[data-cu-in="q"]'); if (i && mountEl.contains(i)) { st.ui.q = i.value; dibujar(); }
+  }
+  function onChange(e) {
+    const f = e.target.closest('[data-cu-file]'); if (f && mountEl.contains(f) && f.files && f.files[0]) subirFoto(f.files[0]);
+  }
+
+  // ── API para el shell ──
+  const api = {
+    mount(el) {
+      if (!el) return;
+      if (mountEl !== el) {
+        mountEl = el;
+        el.addEventListener('click', onClick); el.addEventListener('submit', onSubmit);
+        el.addEventListener('input', onInput); el.addEventListener('change', onChange);
+      }
+      dibujar();
+    },
+    estado() { return { listo: st.ready, conectado: !!st.session, perfil: st.perfil, admin: st.admin }; },
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    client,
+  };
+  window.csbCuenta = api;
+
+  async function iniciar() {
+    const c = client();
+    if (!c) { st.ready = true; avisar(); return; }
+    c.auth.onAuthStateChange((ev, session) => {
+      st.session = session;
+      // Fuera del callback (recomendación de Supabase: no esperar consultas adentro)
+      setTimeout(() => { cargar().catch(() => {}).then(() => { st.ready = true; avisar(); }); }, 0);
+    });
+    const { data } = await c.auth.getSession();
+    st.session = data.session;
+    await cargar().catch(() => {});
+    st.ready = true; avisar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

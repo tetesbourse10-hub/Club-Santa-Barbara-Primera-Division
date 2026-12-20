@@ -282,6 +282,7 @@
   function renderPage(name) {
     const pg = $('#v3-page'); if (!pg) return;
     pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
+    if (name === 'perfil' && window.csbCuenta) window.csbCuenta.mount($('#v3-cuenta'));
   }
   function pageJuegos() {
     return `<div class="v3p">
@@ -316,18 +317,18 @@
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
     return `<div class="v3p">
       <div class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></div>
-      <section class="v3p-card v3p-acc">
+      ${window.csbCuenta ? '<div id="v3-cuenta" class="cu-wrap"></div>' : `<section class="v3p-card v3p-acc">
         <span class="v3p-avatar">${I.user}</span>
         <div><h2>Tu cuenta, muy pronto</h2>
         <p>Vas a poder entrar con Google o Apple, poner tu foto, elegir tu equipo y jugar al Prode y al Gran DT. Si sos jugador, vas a poder vincular tu cuenta con tu ficha del plantel.</p></div>
         ${soon('Próximamente')}
-      </section>
+      </section>`}
       <h3 class="v3p-h3">Preferencias</h3>
       <section class="v3p-list">
-        <div class="v3p-item"><span>Mi equipo</span>
+        ${window.csbCuenta && window.csbCuenta.estado().conectado ? '' : `<div class="v3p-item"><span>Mi equipo</span>
           <div class="v3p-seg" role="group" aria-label="Mi equipo">
             <button data-act="pref-sq" data-v="a" class="${prefSq !== 'b' ? 'on' : ''}">Primera A</button><button data-act="pref-sq" data-v="b" class="${prefSq === 'b' ? 'on' : ''}">Primera B</button>
-          </div></div>
+          </div></div>`}
         <button class="v3p-item" data-act="notif"><span>Notificaciones de goles y resultados</span><b class="${on ? 'ok' : ''}">${on ? 'Activadas' : 'Activar'}</b></button>
         <button class="v3p-item" data-act="search"><span>Buscar mi ficha de jugador</span><b>Buscar</b></button>
       </section>
@@ -1621,12 +1622,16 @@
     initApp();
     sync(); syncNotif(); syncUpdated();
     pageFromHash();
+    // Al entrar/salir de la cuenta se redibuja Perfil (lo de abajo depende de eso)
+    let cuSt = null;
+    const cuHook = () => { if (!window.csbCuenta || window.csbCuenta.__v3) return; window.csbCuenta.__v3 = true; window.csbCuenta.onChange(e => { const k = e.conectado + '|' + e.listo; if (k !== cuSt) { cuSt = k; if (pageOn === 'perfil') renderPage('perfil'); } }); if (pageOn === 'perfil') renderPage('perfil'); };
+    cuHook(); setTimeout(cuHook, 1500); setTimeout(cuHook, 5000);
     // El aviso VIVO depende de los datos que llegan cada minuto
     setInterval(queueSync, 20000);
     // Las cifras del hero dependen de la tabla en vivo — se refrescan cuando llega.
     let tries = 0;
     const iv = setInterval(() => { renderHeroStats(); if (++tries > 40 || (ownRow('a') && ownRow('b'))) clearInterval(iv); }, 1500);
-    window.v3 = { openSearch, openH2H, compareWith, goTab, goHome, goNido, switchSquad, sync };
+    window.v3 = { openSearch, openH2H, compareWith, goTab, goHome, goNido, switchSquad, sync, ensureNido };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
