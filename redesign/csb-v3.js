@@ -285,8 +285,8 @@
   }
   function pageJuegos() {
     return `<div class="v3p">
-      <header class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.</p></header>
+      <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
+        <p>Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.</p></div>
       <div class="v3p-grid">
         <article class="v3p-card v3p-gold">
           <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
@@ -315,7 +315,7 @@
   function pagePerfil() {
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
     return `<div class="v3p">
-      <header class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></header>
+      <div class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></div>
       <section class="v3p-card v3p-acc">
         <span class="v3p-avatar">${I.user}</span>
         <div><h2>Tu cuenta, muy pronto</h2>

@@ -3932,3 +3932,6 @@ div.v3p-item { cursor: default; }
 .v3p-seg { display: flex; padding: 3px; border-radius: 11px; background: var(--v3-bg-2); border: 1px solid var(--v3-line-2); }
 .v3p-seg button { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--v3-muted); font: 700 0.76rem 'Inter', sans-serif; cursor: pointer; }
 .v3p-seg button.on { background: var(--v3-brand); color: var(--v3-brand-ink); }
+.v3p-head { position: static; text-align: left; align-items: flex-start; }
+.v3p h1, .v3p h2, .v3p h3 { text-align: left; }
+@media (max-width: 1024px) { .v3p-head h1 { display: none; } .v3p { padding-top: 14px; } }
