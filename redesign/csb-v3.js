@@ -418,7 +418,7 @@
       'renderLandingCardStats'].forEach(name => {
       const orig = window[name];
       if (typeof orig !== 'function' || orig.__v3) return;
-      const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha'].includes(name);
+      const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha', 'goToPlayer'].includes(name);
       const wrapped = function () { if (leaves) leavePage(); const r = orig.apply(this, arguments); queueSync(); return r; };
       wrapped.__v3 = true;
       window[name] = wrapped;
