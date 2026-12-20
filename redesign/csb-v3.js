@@ -465,16 +465,25 @@
     hero.appendChild(stats);
     home.appendChild(hero);
 
-    const champ = document.createElement('section');
-    champ.id = 'v3-champ';
-    home.appendChild(champ);
-
+    // Inicio v2 (desktop), mismo orden que el celular: arriba el partido
+    // (en vivo / próximos / aviso de pretemporada), después campeones,
+    // Juegos, planteles, y El Nido + números lado a lado.
     const matches = document.createElement('section');
-    matches.innerHTML = `<div class="v3-sec-head"><span class="v3-sec-title" id="v3-matches-title">Próximos partidos</span><span class="v3-sec-sub">Tocá un partido para ver la ficha</span></div>`;
+    matches.id = 'v3-home-now';
+    matches.innerHTML = `<div class="v3-sec-head"><span class="v3-sec-title" id="v3-matches-title">Próximos partidos</span><span class="v3-sec-sub">Tocá un partido para ver la ficha</span></div>
+      <div class="v3-off" id="v3-off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido de Primera A y Primera B aparece acá.</span></div>`;
     const row = $('.next-match-row', landing), car = $('.pm-carousel-wrap', landing);
     if (row) matches.appendChild(row);
     if (car) matches.appendChild(car);
     home.appendChild(matches);
+    const champ = document.createElement('section');
+    champ.id = 'v3-champ';
+    home.appendChild(champ);
+    const games = document.createElement('button');
+    games.className = 'v3-games';
+    games.dataset.nav = 'juegos';
+    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b><em>Creá tu cuenta, pronosticá cada fecha, armá tu 11 y votá la figura de cada partido.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
+    home.appendChild(games);
     // Reusa el texto "Partidos en vivo"/"Próximos partidos" que ya calcula renderLandingNextMatch
     const lbl = $('#pm-carousel-label');
     if (lbl) new MutationObserver(() => { $('#v3-matches-title').textContent = lbl.textContent || 'Próximos partidos'; }).observe(lbl, { childList: true, characterData: true, subtree: true });
@@ -485,33 +494,17 @@
     if (cards) squads.appendChild(cards);
     home.appendChild(squads);
 
-    const nums = document.createElement('section');
-    nums.innerHTML = `<div class="v3-sec-head"><span class="v3-sec-title">El club en números</span><span class="v3-sec-sub">Todos los torneos oficiales, Primera A y Primera B</span><button class="v3-sec-link" data-nav="graficos">Ver todos los torneos ›</button></div><div id="v3-club-nums"></div>`;
-    home.appendChild(nums);
-
     const extra = document.createElement('section');
     extra.className = 'v3-grid-2';
     extra.innerHTML = `
       <div class="v3-card" id="v3-leaders">
-        <div class="v3-sec-head"><span class="v3-sec-title">Líderes históricos</span><span class="v3-sec-sub">Primera A + Primera B, toda la historia</span><button class="v3-sec-link" data-nav="nido">Ver El Nido ›</button></div>
+        <div class="v3-sec-head"><span class="v3-sec-title">Desde El Nido</span><span class="v3-sec-sub">Líderes históricos · Primera A + Primera B</span><button class="v3-sec-link" data-nav="nido">Ver El Nido ›</button></div>
         <div class="v3-tabs" id="v3-leader-tabs"></div>
         <div id="v3-leader-list"><div class="v3-skel"></div><div class="v3-skel"></div><div class="v3-skel"></div></div>
       </div>
-      <div class="v3-card v3-h2h-teaser">
-        <div class="v3-sec-head" style="margin:0"><span class="v3-sec-title">Cara a cara</span></div>
-        <p>Compará estadística por estadística: dos jugadores, un mismo jugador en dos temporadas o torneos, o dos campañas del equipo.</p>
-        <div class="v3-h2h-modes-teaser">
-          <button data-nav="h2h" data-h2h-mode="pp">${I.h2h}<span>Jugador vs jugador<small>Carrera, temporada o torneo</small></span></button>
-          <button data-nav="h2h" data-h2h-mode="self">${I.jugadores}<span>Un jugador, dos épocas<small>Por ejemplo 2024 vs 2026</small></span></button>
-          <button data-nav="h2h" data-h2h-mode="team">${I.torneos}<span>Equipo vs equipo<small>Cualquier torneo de la A o la B</small></span></button>
-        </div>
-        <div class="v3-quick-h">Accesos rápidos</div>
-        <div class="v3-quick">
-          <button data-act="search">${I.search.replace(' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"', '')}<span>Buscar jugador<small>Ir directo a su perfil</small></span></button>
-          <button data-nav="historial">${I.historial}<span>vs Clubes<small>Récord contra cada rival</small></span></button>
-          <button data-nav="graficos">${I.torneos}<span>Todos los torneos<small>Actual y anteriores</small></span></button>
-          <button data-nav="posiciones">${I.vivo}<span>En Vivo<small>Fecha a fecha</small></span></button>
-        </div>
+      <div class="v3-card v3-nums-card">
+        <div class="v3-sec-head"><span class="v3-sec-title">El club en números</span><span class="v3-sec-sub">Torneos oficiales, Primera A y B</span><button class="v3-sec-link" data-nav="graficos">Todos los torneos ›</button></div>
+        <div id="v3-club-nums"></div>
       </div>`;
     home.appendChild(extra);
 
@@ -520,11 +513,20 @@
     initLeaders();
   }
 
+  function homeHasMatch() {
+    return ['a', 'b'].some(k => !!safe(() => _liveMatchInfo(getData(k), k)))
+      || !!safe(() => _primeraANextMatch()) || !!safe(() => _teamNextMatch(getData('b'), 'b'));
+  }
+  function syncHomeNow() {
+    const now = $('#v3-home-now'); if (!now) return;
+    now.classList.toggle('off', !homeHasMatch());
+  }
   function ownRow(k) {
     const d = getData(k);
     return d && Array.isArray(d.tabla) ? d.tabla.find(t => t.csb) : null;
   }
   function renderHeroStats() {
+    safe(syncHomeNow);
     const box = $('#v3-hero-stats');
     if (!box) return;
     const items = [];
