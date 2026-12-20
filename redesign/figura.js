@@ -253,6 +253,10 @@
   function mountJuegos(el) {
     if (!el) return; juegosEl = el;
     const ultimos = ['a', 'b'].map(eq => { const l = partidosTorneo(eq); return l[l.length - 1]; }).filter(Boolean);
+    if (!ultimos.length && (mountJuegos.reintentos = (mountJuegos.reintentos || 0) + 1) < 30) {
+      el.innerHTML = '<p class="fg-fine">Cargando…</p>';
+      setTimeout(() => { if (el.isConnected) mountJuegos(el); }, 1000); return;
+    }
     const abiertos = ultimos.filter(abierta);
     el.innerHTML = `<div data-fg-juegos>
         ${abiertos.length ? '' : `<p class="fg-fine fg-pad">La votación se abre el día de cada partido y queda abierta hasta las 23:59 del tercer día. ${ultimos.length ? 'Acá abajo están las últimas.' : ''}</p>`}
