@@ -1311,9 +1311,11 @@
     }
     const mh = document.getElementById('v3-mhome');
     if (mh && !mh.querySelector('.wr-banner')) {
-      const champ = mh.querySelector('.mh-champ');
+      // Después de los carteles de campeones (todos), o del partido de arriba
+      const champs = mh.querySelectorAll('.mh-champ');
+      const ref = champs.length ? champs[champs.length - 1] : mh.querySelector('.mh-hero');
       const b = makeBanner(); b.classList.add('m');
-      if (champ) champ.insertAdjacentElement('afterend', b); else mh.prepend(b);
+      if (ref) ref.insertAdjacentElement('afterend', b); else mh.prepend(b);
     }
   }
   function fromHash() {
