@@ -142,7 +142,7 @@
       </div>
       <div class="v3-nav-label">Comunidad</div>
       <div class="v3-nav">
-        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">PRONTO</span>')}
+        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">NUEVO</span>')}
         ${navItem('perfil', 'Perfil', I.user)}
       </div>
       <div class="v3-sb-foot">
@@ -283,11 +283,13 @@
     const pg = $('#v3-page'); if (!pg) return;
     pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
     if (name === 'perfil' && window.csbCuenta) window.csbCuenta.mount($('#v3-cuenta'));
+    if (name === 'juegos' && window.csbFigura) window.csbFigura.mountJuegos($('#v3-figura'));
   }
   function pageJuegos() {
     return `<div class="v3p">
       <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.</p></div>
+        <p>${window.csbFigura ? 'Votá la figura de cada partido con tu cuenta. El Prode y el Gran DT arrancan con el Apertura 2027.' : 'Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.'}</p></div>
+      ${window.csbFigura ? '<h3 class="v3p-h3">Figura del partido</h3><div id="v3-figura"></div><h3 class="v3p-h3">Próximamente</h3>' : ''}
       <div class="v3p-grid">
         <article class="v3p-card v3p-gold">
           <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
@@ -299,11 +301,11 @@
           <h2>Armá tu 11</h2>
           <p>Elegí jugadores de Primera A y B con un presupuesto. Suman puntos con lo que hacen en cada partido real: goles, asistencias, vallas invictas y tarjetas.</p>
         </article>
-        <article class="v3p-card v3p-blue">
+        ${window.csbFigura ? '' : `<article class="v3p-card v3p-blue">
           <div class="v3p-row"><span class="v3p-tag">Figura del partido</span>${soon('Con el Apertura 2027')}</div>
           <h2>Votá al mejor</h2>
           <p>Al terminar cada partido, elegí la figura de Santa Bárbara. El ganador queda en la ficha del partido y en el perfil del jugador.</p>
-        </article>
+        </article>`}
       </div>
       <h3 class="v3p-h3">Más adelante</h3>
       <div class="v3p-mini">
@@ -483,7 +485,7 @@
     const games = document.createElement('button');
     games.className = 'v3-games';
     games.dataset.nav = 'juegos';
-    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b><em>Creá tu cuenta, pronosticá cada fecha, armá tu 11 y votá la figura de cada partido.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
+    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · votá la figura de cada partido</small><b>Figura del partido, Prode y Gran DT</b><em>Entrá con tu cuenta y votá al mejor de cada partido. El Prode y el Gran DT llegan con el Apertura 2027.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
     home.appendChild(games);
     // Reusa el texto "Partidos en vivo"/"Próximos partidos" que ya calcula renderLandingNextMatch
     const lbl = $('#pm-carousel-label');
@@ -1447,7 +1449,7 @@
       ${hero}
       ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
       ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
-      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b></span><i>›</i></button>
+      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · votá la figura de cada partido</small><b>Figura del partido, Prode y Gran DT</b></span><i>›</i></button>
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
       <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
