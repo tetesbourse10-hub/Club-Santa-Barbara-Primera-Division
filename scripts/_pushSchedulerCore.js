@@ -164,6 +164,41 @@ function _cleanNombre(n) {
 // fix, ordenar por `helpers.parseFechaHora(m.dia, m.hora)` en vez del
 // número) que _nextPendingPartido ya resuelve en index.html para la
 // casilla de "Próximo Partido" de la Home.
+// ── Textos de las notificaciones (diseño dic 2026) ─────────────────────────
+// Categoría siempre al principio ("Primera A: …"), el rival bien escrito
+// (la planilla lo trae en MAYÚSCULAS) y el dato útil en el cuerpo, sin el
+// nombre largo del torneo entre paréntesis.
+const SQUAD = { a: 'Primera A', b: 'Primera B', ch: 'Primera A' };
+const COPA = { ch: 'Copa Challenger' };
+function _riv(n) {
+  const t = String(n || '').trim();
+  if (!t || t !== t.toUpperCase()) return t;
+  const keep = new Set(['de', 'del', 'la', 'las', 'los', 'y']);
+  return t.toLowerCase().split(/\s+/).map((w, i) => (i && keep.has(w)) ? w
+    : /^(cuba|uba|afalp|geba|gyec|cssd)$/.test(w) ? w.toUpperCase()
+    : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+const _DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+// "Sábado 28/11" a partir del dd/mm[/aaaa] de la planilla
+function _diaTxt(dia, helpers) {
+  const m = /^(\d{1,2})\/(\d{1,2})/.exec(String(dia || ''));
+  if (!m) return String(dia || '');
+  let wd = '';
+  try { const dt = helpers && helpers.parseFechaHora ? helpers.parseFechaHora(dia, '12:00') : null; if (dt) wd = _DIAS[dt.getDay()] + ' '; } catch (e) {}
+  return `${wd}${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
+}
+const _hora = h => String(h || '').replace(/\s*hs?$/i, '').trim();
+// "Gottlieb y Hermida" / "Gottlieb, Bello y Hermida" — con (2) si hizo más de uno
+function _lista(arr) {
+  if (arr.length <= 1) return arr.join('');
+  return `${arr.slice(0, -1).join(', ')} y ${arr[arr.length - 1]}`;
+}
+function _goleadores(m) {
+  return (m.jugadores || []).filter(j => j.nombre && j.goles > 0)
+    .map(j => { const ap = _cleanNombre(j.nombre).split(' ').slice(-1)[0]; return j.goles > 1 ? `${ap} (${j.goles})` : ap; });
+}
+const _slug = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '');
+
 function proximoPendiente(matches, helpers) {
   const pendientes = matches.filter(m => m.resultado === null && /^\d+$/.test(String(m.fecha)));
   if (!pendientes.length) return null;
@@ -308,14 +343,20 @@ function _formatTiempoFalta(ms) {
 }
 
 async function checkTorneo(store, torneo) {
-  const data = await getAllMatches(torneo);
+  const data = _AGENDA[torneo] || await getAllMatches(torneo);
   if (!data) return;
   const { matches, helpers } = data;
-  const badge = TORNEO_CFG[torneo].badge;
+  const cfg = TORNEO_CFG[torneo] || VIVO_EXTRA_CFG[torneo];
+  const badge = cfg.badge;
+  const esCopa = !!COPA[torneo];
+  const sq = SQUAD[torneo] || '';
   const stateKey = `estado-${torneo}`;
   const prev = (await store.get(stateKey, { type: 'json' })) || { matches: {}, tablaPos: null, racha: 0 };
   const nextMatches = {};
   let huboFinal = false;
+  // "Lo que dejó el partido": logros y rachas de esta corrida, en un aviso
+  const logros = [];
+  let logrosUrl = `${SITE_URL}/`;
 
   // BUG REAL encontrado (reportado: "los goles que se convierten por
   // primera vez en el torneo no son primer gol en el club"): "Primer gol"
@@ -377,7 +418,11 @@ async function checkTorneo(store, torneo) {
     const matchKey = m.fechaReal ? fecha : `${fecha}|${m.rival || ''}`;
     const prevM = prev.matches[matchKey] || null;
     const curr = snapshotOf(m);
-    const url = `${SITE_URL}/#partido/${torneo}/${encodeURIComponent(fecha)}`;
+    const url = esCopa ? `${SITE_URL}/#vivo` : `${SITE_URL}/#partido/${torneo}/${encodeURIComponent(fecha)}`;
+    const urlVivo = `${SITE_URL}/#vivo`;
+    const rv = _riv(m.rival);
+    const etiqueta = esCopa ? `${COPA[torneo]}${m.posCSB ? ' · ' + m.posCSB : ''}` : `Fecha ${fecha}`;
+    const lugar = m.lugar ? ` · ${m.lugar}` : '';
 
     // Recordatorio/Comienzo — a propósito ANTES del "if (!prevM) continue"
     // de acá abajo: a diferencia del resto de las reglas (que solo importan
@@ -401,17 +446,17 @@ async function checkTorneo(store, torneo) {
           const msFalta = kickoff.getTime() - Date.now();
           if (!curr.recordatorioEnviado && msFalta > 0 && msFalta <= RECORDATORIO_MS) {
             await sendPush(
-              '⏳ Recordatorio',
-              `Santa Bárbara (${_condicionLabel(m.local)}) vs ${m.rival} en ${_formatTiempoFalta(msFalta)} — Fecha ${fecha} (${badge})`,
-              url
+              `⏳ En ${_formatTiempoFalta(msFalta)}: Santa Bárbara vs ${rv}`,
+              `${sq} · ${_hora(m.hora)}${lugar} · Seguilo en vivo desde la app`,
+              urlVivo
             );
             curr.recordatorioEnviado = true;
           }
           if (!curr.comienzoEnviado && msFalta <= 0 && -msFalta <= COMIENZO_GRACE_MS) {
             await sendPush(
-              '🚨 ¡Arrancó el partido!',
-              `Santa Bárbara (${_condicionLabel(m.local)}) vs ${m.rival} — ${badge}`,
-              url
+              `🟢 ¡Arrancó! Santa Bárbara vs ${rv}`,
+              `${sq} · ${etiqueta} · Tocá para seguirlo en vivo`,
+              urlVivo
             );
             curr.comienzoEnviado = true;
           }
@@ -441,8 +486,8 @@ async function checkTorneo(store, torneo) {
     // Recordatorio/Comienzo propios.
     if (m.resultado === null && !curr.hora && prevM.hora) {
       await sendPush(
-        '⚠️ Partido suspendido',
-        `Santa Bárbara vs ${m.rival} — Fecha ${fecha} (${badge}) se suspende. Nueva fecha a confirmar.`,
+        `⚠️ ${sq}: se suspendió vs ${rv}`,
+        `${etiqueta} · Te avisamos apenas haya nueva fecha`,
         url
       );
       curr.recordatorioEnviado = false;
@@ -455,9 +500,12 @@ async function checkTorneo(store, torneo) {
       // también tenía hora. Ahora distingue el mensaje: primera carga vs.
       // corrección de un horario ya confirmado.
       const esCorreccion = !!prevM.hora;
+      const cuando = _diaTxt(m.dia, helpers);
       await sendPush(
-        esCorreccion ? '🔄 Horario corregido' : '⏱️ Horario confirmado',
-        `Santa Bárbara vs ${m.rival} — Fecha ${fecha} (${badge}), ${m.hora}`,
+        esCorreccion ? `🔄 ${sq}: cambió el horario vs ${rv}` : `📅 ${sq}: ya hay horario vs ${rv}`,
+        esCorreccion
+          ? `Ahora a las ${_hora(m.hora)} (antes ${_hora(prevM.hora)})${cuando ? ' · ' + cuando : ''}`
+          : `${cuando ? cuando + ' a las ' : ''}${_hora(m.hora)} · ${_condicionLabel(m.local)}${lugar}`,
         url
       );
     }
@@ -483,63 +531,56 @@ async function checkTorneo(store, torneo) {
       // ver el comentario de arriba) el toque para ver el 11 probable no
       // era obvio sin este texto — la notificación entera sigue siendo
       // clickeable (usa `url`, el link al partido) en todas las plataformas.
-      const cta = probables.length ? ' · Tocá para ver el 11 probable 👆' : '';
+      const nombres = probables.map(n => n.split(' ').slice(-1)[0]);
       await sendPush(
-        '📋 Citación confirmada',
-        `Ya está el plantel citado — Santa Bárbara vs ${m.rival}, Fecha ${fecha}${cta}`,
+        probables.length ? `📋 ${sq}: el 11 vs ${rv}` : `📋 ${sq}: ya están los citados vs ${rv}`,
+        probables.length
+          ? `${nombres.slice(0, 5).join(', ')}${nombres.length > 5 ? ` y ${nombres.length - 5} más` : ''} · Tocá para ver la formación`
+          : `${etiqueta} · Tocá para ver la lista`,
         url,
         imageUrl
       );
     }
     if (curr.resultado && !prevM.resultado) {
-      // Goleadores del partido — un jugador puede aparecer una sola vez con
-      // su total de goles en ESE partido (no una entrada por gol).
-      const goleadores = (m.jugadores || [])
-        .filter(j => j.nombre && j.goles > 0)
-        .map(j => j.goles > 1 ? `${_cleanNombre(j.nombre)} (${j.goles})` : _cleanNombre(j.nombre));
-      const golesTxt = goleadores.length ? ` — Goles: ${goleadores.join(', ')}` : '';
-      // BUG REAL encontrado (reportado: "ganó Libertador" en la notificación
-      // de un partido que Santa Bárbara ganó 3-1 de visitante): acá se
-      // mandaba `curr.resultado` tal cual viene del sheet, que guarda el
-      // marcador en orden Local-Visitante, no CSB-Rival — de visitante, el
-      // gol de CSB es el SEGUNDO número ("1-3" = Libertador 1, Santa
-      // Bárbara 3), así que el mensaje leía "Santa Bárbara 1-3 vs Rival" y
-      // parecía una derrota. Se arma el marcador con csbGoles(m) (mismo
-      // criterio que ya usa calcRachaInvicto más arriba) para que el
-      // primer número sea siempre el de Santa Bárbara, de local o visitante.
+      // Marcador siempre CSB-Rival (ver csbGoles: de visitante o neutral el
+      // de Santa Bárbara es el segundo número de la planilla).
       const goles = csbGoles(m);
-      const marcador = goles ? `${goles.csb}-${goles.riv}` : curr.resultado;
-      await sendPush(
-        '🔚 Final del partido',
-        `Santa Bárbara ${marcador}${m.penales ? ` (pen. ${m.penales})` : ''} vs ${m.rival}${golesTxt}`,
-        url
-      );
-      huboFinal = true;
+      const gol = _goleadores(m);
+      const golesTxt = gol.length ? `Goles de ${_lista(gol)}` : 'Sin goles nuestros';
+      let res = goles ? (goles.csb > goles.riv ? 'G' : goles.csb < goles.riv ? 'P' : 'E') : null;
+      // Empate con penales: lo define la tanda (penales también en orden CSB-Rival)
+      const pen = m.penales ? /(\d+)\s*-\s*(\d+)/.exec(String(m.penales)) : null;
+      let penTxt = '';
+      if (res === 'E' && pen) {
+        const vis = /^(VISITANTE|NEUTRAL)$/i.test(String(m.local || ''));
+        const pc = vis ? +pen[2] : +pen[1], pr = vis ? +pen[1] : +pen[2];
+        res = pc > pr ? 'G' : 'P';
+        penTxt = ` (penales ${pc}-${pr})`;
+      }
+      const marc = goles ? `${goles.csb}-${goles.riv}` : curr.resultado;
+      const contexto = esCopa ? COPA[torneo] : `${sq}, ${etiqueta}`;
+      if (esCopa && res === 'G' && /final/i.test(String(m.posCSB || 'Final'))) {
+        await sendPush(`🏆 ¡CAMPEONES de la ${COPA[torneo]}!`, `Santa Bárbara ${marc} ${rv}${penTxt} · ${golesTxt} · Tocá para festejar`, url);
+      } else {
+        const titulo = res === 'G' ? `✅ Ganamos ${marc} a ${rv}` : res === 'P' ? `❌ Perdimos ${marc} con ${rv}` : res === 'E' ? `🤝 Empatamos ${marc} con ${rv}` : `🔚 Final: Santa Bárbara ${marc} ${rv}`;
+        await sendPush(`${titulo}${penTxt}`, `Final · ${golesTxt} · ${contexto}${_otraPrimeraTxt(torneo, m, helpers)}`, url);
+      }
+      if (!esCopa) huboFinal = true;
 
-      // Logros de este partido. Debut y Primer gol dependen del total de
-      // carrera de El Nido (pjCareraPrevios/golesCareraPrevios — career-wide,
-      // Primera A + B, todas las temporadas), no de nada propio de este
-      // torneo: así un jugador con historia en el club nunca se marca como
-      // debut solo porque sea su primera vez en ESTE torneo/temporada
-      // puntual. El hat-trick no depende de historial (solo mira ESTE
-      // partido), se avisa siempre — igual que el resto de este bloque, ya
-      // protegido de la corrida de seed inicial por el `if (!prevM) continue`
-      // de más arriba (prev.matches vacío en la primera corrida = prevM
-      // siempre null = este bloque nunca se alcanza esa vez).
+      // Logros de este partido — van juntos en "Lo que dejó el partido"
+      // (antes llegaba un aviso por cada uno, más uno por cada racha). Debut
+      // y Primer gol dependen del total de carrera de El Nido
+      // (pjCareraPrevios/golesCareraPrevios — career-wide, A + B, todas las
+      // temporadas), no de este torneo puntual.
       for (const j of (m.jugadores || [])) {
         if (!j.nombre) continue;
         const nombreJ = _cleanNombre(j.nombre);
         const jugo = j.titular || j.entro;
-        if (nidoListo && jugo && (pjCareraPrevios[nombreJ] || 0) === 0) {
-          await sendPush('🆕 Debut', `${nombreJ} debutó en Primera — vs ${m.rival}, Fecha ${fecha}`, url);
-        }
-        if (nidoListo && j.goles > 0 && (golesCareraPrevios[nombreJ] || 0) === 0) {
-          await sendPush('⚽️ Primer gol', `${nombreJ} convirtió su primer gol — vs ${m.rival}, Fecha ${fecha}`, url);
-        }
-        if (j.goles >= 3) {
-          await sendPush('🎩 Hat-trick', `${nombreJ} convirtió ${j.goles} goles — vs ${m.rival}, Fecha ${fecha}`, url);
-        }
+        if (nidoListo && jugo && (pjCareraPrevios[nombreJ] || 0) === 0) logros.push(`Debut de ${nombreJ}`);
+        if (nidoListo && j.goles > 0 && (golesCareraPrevios[nombreJ] || 0) === 0) logros.push(`Primer gol de ${nombreJ}`);
+        if (j.goles >= 3) logros.push(`${j.goles === 3 ? 'Hat-trick' : j.goles + ' goles'} de ${nombreJ}`);
       }
+      logrosUrl = url;
     }
   }
 
@@ -555,15 +596,19 @@ async function checkTorneo(store, torneo) {
       const fila = (tabla || []).find(t => t.csb);
       nextTablaPos = fila ? parseInt(fila.pos) : prev.tablaPos;
       const proximo = proximoPendiente(matches, helpers);
-      const posTxt = fila
-        ? (prev.tablaPos && prev.tablaPos !== nextTablaPos
-          ? `Posición: ${fila.pos} (antes ${prev.tablaPos}°)`
-          : `Posición: ${fila.pos}`)
-        : null;
-      const rivalTxt = proximo ? `Próximo: vs ${proximo.rival} (Fecha ${proximo.fecha})` : null;
-      const partes = [posTxt, rivalTxt].filter(Boolean);
-      if (partes.length) {
-        await sendPush(`📊 Tabla actualizada — ${badge}`, partes.join(' · '), `${SITE_URL}/#posiciones`);
+      if (fila) {
+        const pos = parseInt(fila.pos);
+        const antes = prev.tablaPos;
+        const titulo = antes && pos < antes ? `📈 ${sq}: subimos al ${pos}°`
+          : antes && pos > antes ? `📉 ${sq}: bajamos al ${pos}°`
+          : `📊 ${sq}: seguimos ${pos}°`;
+        const orden = [...(tabla || [])].sort((x, y) => (parseInt(x.pos) || 99) - (parseInt(y.pos) || 99));
+        const pts = Number(fila.pts) || 0;
+        let dif = '';
+        if (pos === 1 && orden[1]) { const d = pts - (Number(orden[1].pts) || 0); dif = d > 0 ? `, ${d} más que el 2°` : ', igualado con el 2°'; }
+        else if (pos > 1 && orden[0]) { const d = (Number(orden[0].pts) || 0) - pts; dif = d > 0 ? `, a ${d} del 1°` : ''; }
+        const proxTxt = proximo ? ` · Próximo: vs ${_riv(proximo.rival)} (Fecha ${proximo.fecha})` : '';
+        await sendPush(titulo, `${pts} pts${dif}${proxTxt}`, `${SITE_URL}/#${torneo}/tab/posiciones`);
       }
     } catch (e) {
       console.error(`push-scheduler: falló tabla/próximo rival (${torneo}):`, e);
@@ -573,13 +618,7 @@ async function checkTorneo(store, torneo) {
     // no en cada partido dentro de la racha (eso sí sería spam).
     nextRacha = calcRachaInvicto(matches);
     const hito = RACHA_HITOS.find(h => nextRacha >= h && (prev.racha || 0) < h);
-    if (hito) {
-      await sendPush(
-        '🔥 Racha en juego',
-        `Santa Bárbara lleva ${nextRacha} partidos invicto — ${badge}`,
-        `${SITE_URL}/#posiciones`
-      );
-    }
+    if (hito) logros.push(`${nextRacha} partidos invicto`);
 
     // Racha de vallas invictas de UN arquero puntual — mismo criterio de
     // "solo avisa al cruzar un hito", pero por jugador en vez de por
@@ -589,13 +628,7 @@ async function checkTorneo(store, torneo) {
     const prevRachasArq = prev.vallasRachaJugador || {};
     for (const [nombre, racha] of Object.entries(nextVallasRachaJugador)) {
       const hitoArq = VALLAS_JUGADOR_HITOS.find(h => racha >= h && (prevRachasArq[nombre] || 0) < h);
-      if (hitoArq) {
-        await sendPush(
-          '🧤 Racha de vallas invictas',
-          `${nombre} lleva ${racha} partidos consecutivos sin recibir goles — ${badge}`,
-          `${SITE_URL}/#nido`
-        );
-      }
+      if (hitoArq) logros.push(`${nombre}, ${racha} partidos seguidos sin recibir goles`);
     }
 
     // Racha goleadora de UN jugador puntual — mismo criterio que la de
@@ -605,14 +638,12 @@ async function checkTorneo(store, torneo) {
     const prevRachasGol = prev.rachaGolJugador || {};
     for (const [nombre, racha] of Object.entries(nextRachaGolJugador)) {
       const hitoGol = RACHA_GOL_JUGADOR_HITOS.find(h => racha >= h && (prevRachasGol[nombre] || 0) < h);
-      if (hitoGol) {
-        await sendPush(
-          '🔥 Racha goleadora',
-          `${nombre} convirtió en ${racha} partidos consecutivos — ${badge}`,
-          `${SITE_URL}/#nido`
-        );
-      }
+      if (hitoGol) logros.push(`${nombre}, ${racha} partidos seguidos con gol`);
     }
+  }
+
+  if (logros.length) {
+    await sendPush('⭐ Lo que dejó el partido', logros.join(' · '), logrosUrl);
   }
 
   await store.setJSON(stateKey, {
@@ -635,12 +666,12 @@ async function checkTorneo(store, torneo) {
 // cada vez. Siguen existiendo en El Nido del sitio en vivo — esto solo
 // afecta qué categorías generan notificación de Top 10.
 const EL_NIDO_CATEGORIAS = [
-  { key: 'pj', label: 'Partidos Jugados' },
-  { key: 'goles', label: 'Goleadores' },
-  { key: 'asist', label: 'Asistidores' },
-  { key: 'gmas', label: 'G+A' },
-  { key: 'titulos', label: 'Títulos' },
-  { key: 'vallas', label: 'Vallas Invictas' },
+  { key: 'pj', label: 'Partidos Jugados', frase: 'partidos jugados' },
+  { key: 'goles', label: 'Goleadores', frase: 'goleadores' },
+  { key: 'asist', label: 'Asistidores', frase: 'asistidores' },
+  { key: 'gmas', label: 'G+A', frase: 'goles + asistencias' },
+  { key: 'titulos', label: 'Títulos', frase: 'títulos' },
+  { key: 'vallas', label: 'Vallas Invictas', frase: 'vallas invictas' },
 ];
 const EL_NIDO_SCOPES = [
   { key: 'general', label: 'General' },
@@ -697,11 +728,11 @@ async function checkElNido(store) {
       for (let i = 0; i < top10.length; i++) {
         const nombre = top10[i];
         if (!prevIdx.has(nombre)) {
-          nidoEntradas.push(`${nombre} (${cat.label} — ${scope.label})`);
+          nidoEntradas.push(`${nombre} entró en ${cat.frase}${scope.key === 'general' ? '' : ' de ' + scope.label}`);
         } else if (prevIdx.get(nombre) > i) {
           // Índice menor = mejor puesto (0 = 1°) — solo cuenta si de verdad
           // mejoró, no si bajó o se mantuvo igual.
-          nidoSubidas.push(`${nombre} al ${i + 1}° en ${cat.label} — ${scope.label} (antes ${prevIdx.get(nombre) + 1}°)`);
+          nidoSubidas.push(`${nombre} subió al ${i + 1}° en ${cat.frase}${scope.key === 'general' ? '' : ' de ' + scope.label}`);
         }
       }
     }
@@ -710,18 +741,13 @@ async function checkElNido(store) {
   // Un solo aviso por corrida (antes salía uno por jugador y por categoría:
   // 7 pushes en el mismo segundo un viernes — puro ruido, y en el celular
   // eso empuja a silenciar o a que el sistema dé de baja la suscripción).
-  const _resumen = (arr, n) => arr.length <= n ? arr.join(' · ') : `${arr.slice(0, n).join(' · ')} y ${arr.length - n} más`;
-  if (nidoEntradas.length) {
+  const _resumen = (arr, n) => arr.length <= n ? arr.join(' · ') : `${arr.slice(0, n).join(' · ')} · y ${arr.length - n} más`;
+  // Entradas y subidas juntas, en un solo aviso escrito como noticia.
+  const movidas = [...nidoEntradas, ...nidoSubidas];
+  if (movidas.length) {
     await sendPush(
-      nidoEntradas.length === 1 ? '🔝 Entró al Top 10 de El Nido' : `🔝 ${nidoEntradas.length} jugadores entraron al Top 10 de El Nido`,
-      _resumen(nidoEntradas, 3),
-      `${SITE_URL}/#nido`
-    );
-  }
-  if (nidoSubidas.length) {
-    await sendPush(
-      nidoSubidas.length === 1 ? '📈 Subió en el Top 10' : `📈 ${nidoSubidas.length} subidas en el Top 10 de El Nido`,
-      _resumen(nidoSubidas, 3),
+      nidoEntradas.length && !nidoSubidas.length && nidoEntradas.length === 1 ? '🔝 Nuevo en el Top 10 de El Nido' : '🔝 Se movió el Top 10 de El Nido',
+      _resumen(movidas, 2),
       `${SITE_URL}/#nido`
     );
   }
@@ -735,7 +761,9 @@ async function checkElNido(store) {
     if (prevGoles == null) continue;
     const hito = GOLES_CLUB_HITOS.find(h => p.goles >= h && prevGoles < h);
     if (hito) {
-      await sendPush('⚽️ Cifra redonda', `${p.nombre} llegó a ${p.goles} goles con el club`, `${SITE_URL}/#nido`);
+      const rank = [...rankings.general].filter(x => (x.goles || 0) > p.goles).length + 1;
+      const rankTxt = rank <= 10 ? `Es el ${rank}° goleador de la historia del club · ` : '';
+      await sendPush(`🎖️ ${p.nombre}: ${p.goles} goles en el club`, `${rankTxt}Tocá para ver su perfil`, `${SITE_URL}/#jugador/${_slug(p.nombre)}`);
     }
   }
 
@@ -770,7 +798,7 @@ function _csbGolesVivo(marcador, local) {
     : { csb: marcador.local, riv: marcador.visita };
 }
 function _snapshotVivoJugador(j) {
-  return { goles: j.goles || 0, entro: !!j.entro, rojas: j.rojas || 0 };
+  return { goles: j.goles || 0, asist: j.asist || 0, entro: !!j.entro, rojas: j.rojas || 0 };
 }
 async function _checkTorneoVivo(store, torneo) {
   const data = await getAllMatches(torneo);
@@ -793,7 +821,8 @@ async function _checkTorneoVivo(store, torneo) {
   }
   const fecha = String(m.fecha);
   const extra = VIVO_EXTRA_CFG[torneo];
-  const url = extra && extra.url ? `${SITE_URL}${extra.url}` : `${SITE_URL}/#partido/${torneo}/${encodeURIComponent(fecha)}`;
+  // Todos los avisos en vivo abren la pantalla "Partido en vivo" del sitio.
+  const url = `${SITE_URL}/#vivo`;
   const marcador = _parseMarcador(m.marcadorVivo);
   const goles = _csbGolesVivo(marcador, m.local);
   const marcadorTxt = goles != null ? `${goles.csb}-${goles.riv}` : (m.marcadorVivo || '');
@@ -835,62 +864,54 @@ async function _checkTorneoVivo(store, torneo) {
   const minuto = helpers.vivoClockLabel ? (helpers.vivoClockLabel(m.dia, m.hora, m.estadoVivo, segundoTiempoInicioTs) || '') : '';
 
   if (!esPrimeraVezEstePartido) {
-    // Cambios/goles/rojas — mismo plantel que ya usa el resto de las reglas,
-    // comparado jugador a jugador contra la foto anterior.
+    const rv = _riv(m.rival);
+    const min = minuto ? `${minuto} · ` : '';
+    // Primero se junta todo lo que cambió en esta corrida (así un gol y su
+    // asistencia, cargados juntos, salen en un solo aviso), después se avisa.
+    const nuevosGoles = [], asistencias = [], rojas = [];
     for (const j of (m.jugadores || [])) {
       if (!j.nombre) continue;
       const nombre = _cleanNombre(j.nombre);
       const curr = _snapshotVivoJugador(j);
       const prevJ = prevJugadores[nombre];
-      if (prevJ) {
-        // BUG REAL encontrado (reportado: "quiero menos texto, estilo
-        // 365Scores — minuto + marcador, no una oración completa"): se
-        // acortan los 6 mensajes de abajo al mínimo (título = emoji + minuto
-        // + lo esencial, cuerpo = 1 dato más si hace falta), reusando
-        // `minuto` (de arriba) y `marcadorTxt` en vez de armar una frase.
-        if (j.entro && !prevJ.entro) {
-          logEv({ t: 'cambio', nombre, porQuien: j.porQuien ? _cleanNombre(j.porQuien) : '', minuto });
-          const sale = j.porQuien ? `, sale ${_cleanNombre(j.porQuien)}` : '';
-          await sendPush(`🔄 ${minuto} Cambio (Santa Bárbara)`, `Entra ${nombre}${sale}`, url);
-        }
-        if (curr.rojas > prevJ.rojas) {
-          logEv({ t: 'roja', nombre, minuto });
-          await sendPush(`🟥 ${minuto} Expulsado (Santa Bárbara)`, nombre, url);
-        }
-        if (curr.goles > prevJ.goles) {
-          for (let k = prevJ.goles; k < curr.goles; k++) logEv({ t: 'gol', nombre, minuto, marcador: marcadorTxt });
-          // "Gooool" (con 3 "o") solo para el gol PROPIO — el festejo es
-          // nuestro; el del rival (más abajo) queda en "Gol" a secas.
-          await sendPush(`⚽ ${minuto} Santa Bárbara ${marcadorTxt} ${m.rival}`, `Gooool de ${nombre}`, url);
-        }
+      if (!prevJ) continue;
+      // Cambios: quedan en "Lo que pasó" de la pantalla en vivo, sin aviso
+      // (en el diseño de dic 2026 se sacaron de las notificaciones).
+      if (j.entro && !prevJ.entro) logEv({ t: 'cambio', nombre, porQuien: j.porQuien ? _cleanNombre(j.porQuien) : '', minuto });
+      if (curr.rojas > prevJ.rojas) { logEv({ t: 'roja', nombre, minuto }); rojas.push(nombre); }
+      for (let k = prevJ.goles; k < curr.goles; k++) { logEv({ t: 'gol', nombre, minuto, marcador: marcadorTxt }); nuevosGoles.push(nombre); }
+      for (let k = (prevJ.asist || 0); k < curr.asist; k++) asistencias.push(nombre);
+    }
+    // La asistencia se nombra solo si la cuenta cierra (1 gol y 1 asistencia
+    // nuevos en la misma corrida); si no, no se adivina quién asistió a quién.
+    const asistDe = nuevosGoles.length === 1 && asistencias.length === 1 && asistencias[0] !== nuevosGoles[0] ? asistencias[0] : null;
+    for (const nombre of nuevosGoles) {
+      await sendPush(`⚽ ¡GOL! Santa Bárbara ${marcadorTxt} ${rv}`, `${min}${nombre}${asistDe ? `, asistencia de ${asistDe}` : ''}`, url);
+    }
+    if (rojas.length) {
+      const expulsadosTot = (m.jugadores || []).reduce((t, j) => t + ((j.rojas || 0) > 0 ? 1 : 0), 0);
+      for (const nombre of rojas) {
+        await sendPush(`🟥 Roja para ${nombre}`, `${min}Santa Bárbara ${marcadorTxt} ${rv} · quedamos con ${Math.max(7, 11 - expulsadosTot)}`, url);
       }
     }
     // Gol del rival: su cantidad de goles (goles.riv) subió de verdad
-    // respecto a la foto anterior. BUG REAL encontrado (reportado: cargar
-    // el "0-0" inicial — el primer valor real del marcador, sin que nadie
-    // haya convertido todavía — disparó "Gol de <rival>"): antes esto
-    // comparaba el TEXTO completo del marcador contra el anterior ("" en la
-    // primera corrida, antes de cargar nada) — pasar de "" a "0-0" ya
-    // contaba como "cambió el marcador" aunque ningún gol subiera de
-    // verdad. Ahora compara el número de goles del rival en sí (0 a 0 no es
-    // un incremento), así que un marcador inicial en blanco/0-0 nunca
-    // dispara este push por error.
+    // respecto a la foto anterior (no el texto del marcador: cargar el
+    // "0-0" inicial no es un gol). Sin pelota ni festejo: es el de ellos.
     if (goles != null && goles.riv > prevRivalTotal) {
       logEv({ t: 'golRival', minuto, marcador: marcadorTxt });
-      await sendPush(`⚽ ${minuto} Santa Bárbara ${marcadorTxt} ${m.rival}`, `Gol de ${m.rival}`, url);
+      await sendPush(`Gol de ${rv} · ${marcadorTxt}`, `${min}Santa Bárbara ${marcadorTxt} ${rv}`, url);
     }
-    // Entretiempo / arranca el complemento — por transición de estadoVivo,
-    // no por reloj (ver el reloj sintético del lado del cliente, que SÍ
-    // corre por reloj pero solo pinta la pantalla, no manda push). No se
-    // avisa la transición blank→'1T' porque "Comienzo del partido" (regla
-    // de reloj en checkTorneo) ya cubre el arranque del partido.
+    // Entretiempo / arranca el complemento — por transición de estadoVivo.
+    // La transición blank→'1T' no se avisa: "¡Arrancó!" (regla de reloj en
+    // checkTorneo) ya cubre el arranque del partido.
     if (m.estadoVivo === 'ET' && prevEstado !== 'ET') {
       logEv({ t: 'et', marcador: marcadorTxt });
-      await sendPush('⏸️ Entretiempo', `Santa Bárbara ${marcadorTxt} ${m.rival}`, url);
+      const gol = _goleadores(m);
+      await sendPush(`⏸️ Entretiempo: Santa Bárbara ${marcadorTxt} ${rv}`, `${gol.length ? `${gol.length === 1 && !/\(/.test(gol[0]) ? 'Gol' : 'Goles'} de ${_lista(gol)} · ` : ''}Tocá para ver cómo va`, url);
     }
     if (m.estadoVivo === '2T' && prevEstado !== '2T') {
       logEv({ t: '2t', minuto, marcador: marcadorTxt });
-      await sendPush(`▶️ ${minuto} Arranca el 2T`, `Santa Bárbara ${marcadorTxt} ${m.rival}`, url);
+      await sendPush('▶️ Arrancó el segundo tiempo', `Santa Bárbara ${marcadorTxt} ${rv}`, url);
     }
   }
 
@@ -905,6 +926,83 @@ async function _checkTorneoVivo(store, torneo) {
     eventos: eventos.slice(-60),
   });
 }
+// ── Agenda de la corrida: los partidos de todos los torneos se traen una
+// vez al principio de runOnce, así un aviso de un torneo puede mirar al
+// otro (ej. "Primera B juega más tarde" en el final de Primera A).
+let _AGENDA = {};
+function _otraPrimeraTxt(torneo, m, helpers) {
+  const otro = torneo === 'b' ? 'a' : 'b';
+  const d = _AGENDA[otro];
+  if (!d || !m.dia) return '';
+  const dia = String(m.dia).slice(0, 5);
+  const o = (d.matches || []).find(x => x.resultado === null && x.hora && String(x.dia || '').slice(0, 5) === dia);
+  return o ? ` · ${SQUAD[otro]} juega a las ${_hora(o.hora)} vs ${_riv(o.rival)}` : '';
+}
+// Fecha (día/mes/año) "de reloj" en Argentina, sea cual sea el huso del servidor
+function _hoyART(offsetDias = 0) {
+  const d = new Date(Date.now() - 3 * 3600000 + offsetDias * 86400000);
+  return { d: d.getUTCDate(), m: d.getUTCMonth() + 1, y: d.getUTCFullYear(), h: d.getUTCHours() };
+}
+function _esDia(m, f) {
+  const x = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(String(m.dia || ''));
+  return !!x && +x[1] === f.d && +x[2] === f.m;
+}
+// "Mañana juega Santa Bárbara": la noche anterior (19 a 23 h), un solo
+// aviso con los partidos de las dos Primeras (solo los que juegan).
+async function checkManana(store) {
+  const ahora = _hoyART();
+  if (ahora.h < 19) return;
+  const man = _hoyART(1);
+  const key = `aviso-manana-${man.y}-${man.m}-${man.d}`;
+  if (await store.get(key)) return;
+  const partes = [];
+  for (const t of ['a', 'ch', 'b']) {
+    const d = _AGENDA[t];
+    if (!d) continue;
+    for (const m of d.matches || []) {
+      if (m.resultado !== null || !_esDia(m, man)) continue;
+      partes.push(`${SQUAD[t]}${COPA[t] ? ` (${COPA[t]})` : ''} vs ${_riv(m.rival)}${m.hora ? ' · ' + _hora(m.hora) : ''}${m.lugar ? ' · ' + m.lugar : ''}`);
+    }
+  }
+  if (!partes.length) return;
+  await sendPush('📅 Mañana juega Santa Bárbara', partes.join(' — '), `${SITE_URL}/`);
+  await store.set(key, '1');
+}
+// "Vuelve Santa Bárbara": la semana antes de la primera fecha de un torneo
+// de liga nuevo (ninguna fecha jugada todavía). Una vez por torneo.
+async function checkVuelve(store) {
+  for (const t of Object.keys(TORNEO_CFG)) {
+    const d = _AGENDA[t];
+    if (!d || !(d.matches || []).length) continue;
+    if (d.matches.some(m => m.resultado !== null)) continue;
+    const prox = proximoPendiente(d.matches, d.helpers);
+    const dt = prox && prox.dia && prox.hora && d.helpers.parseFechaHora ? d.helpers.parseFechaHora(prox.dia, prox.hora) : null;
+    if (!dt) continue;
+    const falta = dt.getTime() - (Date.now() - 3 * 3600000);
+    if (falta < 0 || falta > 7 * 86400000) continue;
+    const key = `aviso-vuelve-${t}-${TORNEO_CFG[t].badge}`;
+    if (await store.get(key)) continue;
+    await sendPush('📅 Vuelve Santa Bárbara', `${SQUAD[t]}: arranca el ${TORNEO_CFG[t].badge} · Primera fecha: ${_diaTxt(prox.dia, d.helpers)} vs ${_riv(prox.rival)}`, `${SITE_URL}/#${t}/tab/posiciones`);
+    await store.set(key, '1');
+  }
+}
+// Avisos de una sola vez, con fecha. Wrapped 2026: el domingo después de la
+// final de la Challenger (así ya la incluye).
+const AVISOS_UNICOS = [
+  { key: 'wrapped-2026', desde: '2026-12-06T15:00:00Z', hasta: '2026-12-31T23:59:00Z',
+    titulo: '🎁 Salió el Santa Bárbara Wrapped 2026', texto: 'Tu año en la cancha en historias · Buscá tu nombre y compartilo', path: '/#wrapped' },
+];
+async function checkAvisosUnicos(store) {
+  const now = Date.now();
+  for (const a of AVISOS_UNICOS) {
+    if (now < Date.parse(a.desde) || now > Date.parse(a.hasta)) continue;
+    const key = `aviso-unico-${a.key}`;
+    if (await store.get(key)) continue;
+    await sendPush(a.titulo, a.texto, `${SITE_URL}${a.path}`);
+    await store.set(key, '1');
+  }
+}
+
 async function runOnceVivo() {
   const activo = await getControlVivo();
   if (!activo.a && !activo.b) return { statusCode: 200, body: 'sin seguimiento activo' };
@@ -930,12 +1028,22 @@ async function runOnce() {
     console.error('push-scheduler: process.env.SITE_ID no está disponible en esta Function — Netlify Blobs va a tirar MissingBlobsEnvironmentError igual.');
   }
   const store = getStore(_blobsStoreOptions());
-  for (const torneo of Object.keys(TORNEO_CFG)) {
+  // Liga + copas en juego (la Copa Challenger: recordatorio, arranque,
+  // citación y final/campeones — sin tabla ni rachas, que son de liga).
+  const torneos = [...Object.keys(TORNEO_CFG), ...Object.keys(VIVO_EXTRA_CFG)];
+  _AGENDA = {};
+  for (const torneo of torneos) {
+    try { _AGENDA[torneo] = await getAllMatches(torneo); } catch (e) { console.error(`push-scheduler: no se pudo leer ${torneo}:`, e); }
+  }
+  for (const torneo of torneos) {
     try {
       await checkTorneo(store, torneo);
     } catch (e) {
       console.error(`push-scheduler: falló el chequeo de ${torneo}:`, e);
     }
+  }
+  for (const [nombre, fn] of [['mañana', checkManana], ['vuelve', checkVuelve], ['únicos', checkAvisosUnicos]]) {
+    try { await fn(store); } catch (e) { console.error(`push-scheduler: falló el aviso ${nombre}:`, e); }
   }
   try {
     await checkElNido(store);

@@ -1299,7 +1299,11 @@
   }
   // Inicio de escritorio (.v3-home, después de la ficha de campeón) y de
   // celular (#v3-mhome, después del botón de campeón).
+  // El banner del inicio es de la temporada: desde el 1° de enero del año
+  // siguiente deja de aparecer (los links #wrapped compartidos siguen andando).
+  function bannerVigente() { return new Date().getFullYear() <= YEAR; }
   function injectBanner() {
+    if (!bannerVigente()) { document.querySelectorAll('.wr-banner').forEach(b => b.remove()); return; }
     const home = document.querySelector('.v3-home');
     if (home && !home.querySelector('.wr-banner')) {
       const champ = home.querySelector('#v3-champ');

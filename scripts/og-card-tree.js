@@ -522,7 +522,11 @@ function svgDims(svg) {
 // scripts/_matchCardSvg.js (la Ficha de Partido) use exactamente
 // la misma paleta Dark Slate + Verde Esmeralda y el mismo criterio de color
 // por línea de posición, en vez de duplicar los valores a mano.
+// Desde dic 2026 la ficha que se comparte es la v3 (horizontal, diseño
+// actual del sitio) — ver scripts/og-cards-v3.js. buildShareCardSvg queda
+// como nombre público para no tocar a quien la llama.
+function buildShareCardSvgV3(args) { return require('./og-cards-v3').buildPlayerCardV3(args); }
 module.exports = {
-  buildShareCardSvg, hexAlpha, escapeXml, svgDims,
+  buildShareCardSvg: buildShareCardSvgV3, buildShareCardSvgLegacy: buildShareCardSvg, hexAlpha, escapeXml, svgDims,
   COLORS, FONT, posGroupColor, estimateTextWidth,
 };

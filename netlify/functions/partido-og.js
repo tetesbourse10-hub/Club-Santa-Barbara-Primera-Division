@@ -188,7 +188,7 @@ const handler = async (event) => {
     const fontFiles = await loadFontFiles();
     const png = new Resvg(svg, {
       font: {
-        fontFiles: [fontFiles.regular, fontFiles.bold, fontFiles.black],
+        fontFiles: Object.values(fontFiles),
         loadSystemFonts: false, defaultFontFamily: 'Inter',
       },
     }).render().asPng();

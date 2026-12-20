@@ -91,7 +91,14 @@ async function fetchInterFonts() {
     );
   }
 
-  return { regular, bold, black };
+  // Fichas v3 (scripts/og-cards-v3.js, dic 2026): Inter 800 y los títulos
+  // en Barlow Condensed 700/800, la misma fuente de los títulos del sitio.
+  const extrabold = await loadWeight(dir, 800);
+  const bcDir = path.join(path.dirname(require.resolve('@fontsource/barlow-condensed/package.json')), 'files');
+  const loadBC = async w => Buffer.from(await wawoff2.decompress(fs.readFileSync(path.join(bcDir, `barlow-condensed-latin-${w}-normal.woff2`))));
+  const display700 = await loadBC(700);
+  const display800 = await loadBC(800);
+  return { regular, bold, black, extrabold, display700, display800 };
 }
 
 module.exports = { fetchInterFonts };
