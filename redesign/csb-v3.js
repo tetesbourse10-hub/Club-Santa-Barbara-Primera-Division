@@ -1430,28 +1430,24 @@
     const home = $('#v3-mhome'); if (!home) return;
     const tit = ['a', 'b'].reduce((n, k) => n + ((getData(k) || {}).titulos || []).length, 0);
     const champs = ['a', 'b'].filter(k => { const d = getData(k); const e = d && ownRow(k) ? safe(() => _csbEstadoTorneo(d.tabla)) : null; return e && e.estado === 'campeon'; });
+    // Inicio v2: arriba lo que importa AHORA (partido en vivo → próximo
+    // partido → aviso de pretemporada), después campeones, juegos, los dos
+    // planteles y El Nido. Los accesos a cada sección ya están en la barra
+    // de abajo, así que la grilla de accesos de antes se fue.
+    const liveK = ['a', 'b'].filter(k => { const m = safe(() => _liveMatchInfo(getData(k), k)); return m && m.isLive && !m.final; });
+    const ms = mhMatch('a') + mhMatch('b');
+    const hero = liveK.length
+      ? `<section class="mh-hero live"><div class="mh-sec"><b><i class="mh-live-dot"></i>En vivo</b></div><div class="mh-matches" data-noptr>${liveK.map(mhMatch).join('')}</div><button class="mh-vivo-btn" data-act="vivo">Seguir el partido en vivo</button></section>`
+      : ms ? `<section class="mh-hero"><div class="mh-sec"><b>Próximos partidos</b><button data-nav="posiciones">Fixture ›</button></div><div class="mh-matches" data-noptr>${ms}</div></section>`
+      : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido aparece acá.</span></section>`;
     const html = `
+      ${hero}
       ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
       ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
-      <div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div>
-      <div class="mh-qa">
-        <button data-nav="posiciones"><span>${I.vivo}</span>Torneo</button>
-        <button data-nav="resumen"><span>${I.club}</span>Historia</button>
-        <button data-nav="nido"><span>${I.nido}</span>El Nido</button>
-        <button data-nav="jugadores"><span>${I.jugadores}</span>Estadísticas</button>
-        <button data-nav="h2h"><span>${I.h2h}</span>Cara a cara</button>
-        <button data-nav="graficos"><span>${I.torneos}</span>Torneos</button>
-        <button data-nav="historial"><span>${I.historial}</span>vs Clubes</button>
-        <button data-act="titles"><span>${I.medal}</span>Títulos (${tit})</button>
-      </div>
-      ${(() => { const ms = mhMatch('a') + mhMatch('b'); return ms ? `<section><div class="mh-sec"><b>Próximos partidos</b></div><div class="mh-matches" data-noptr>${ms}</div></section>` : ''; })()}
-      <section><div class="mh-sec"><b>Líderes históricos</b><button data-nav="nido">Ver todos ›</button></div>${mhLeaders()}</section>
-      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>
-      <section><div class="mh-sec"><b>Cara a cara</b></div><div class="mh-h2h">
-        <button data-nav="h2h" data-h2h-mode="pp">${I.h2h}<span>Jugador<br>vs jugador</span></button>
-        <button data-nav="h2h" data-h2h-mode="self">${I.jugadores}<span>Un jugador,<br>dos épocas</span></button>
-        <button data-nav="h2h" data-h2h-mode="team">${I.torneos}<span>Equipo<br>vs equipo</span></button>
-      </div></section>`;
+      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b></span><i>›</i></button>
+      <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
+      <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
+      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
     if (home.__last !== html) { home.innerHTML = html; home.__last = html; }
   }
   function buildMHome() {
@@ -1461,6 +1457,7 @@
     el.id = 'v3-mhome';
     landing.appendChild(el);
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-act="vivo"]')) { if (window.csbVivo) window.csbVivo.open(); return; }
       const lb = e.target.closest('[data-mh-leader]');
       if (lb) { mhLeader = lb.dataset.mhLeader; renderMHome(); return; }
       const pl = e.target.closest('[data-player]');
