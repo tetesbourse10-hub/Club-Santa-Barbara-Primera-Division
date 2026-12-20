@@ -186,6 +186,36 @@
         <button class="cu-link" data-cu="cancelar-buscar">Cancelar</button>
       </div>`;
   }
+  // Ficha del plantel del jugador verificado: foto del club y números de El Nido
+  function datosFicha(nombre) {
+    const l = (window._nidoGetMerged && window._nidoGetMerged()) || null;
+    if (Array.isArray(l) && l.length) return l.find(x => x.nombre === nombre) || false;
+    if (!st.ui.cargandoFicha && window.v3 && window.v3.ensureNido) {
+      st.ui.cargandoFicha = true;
+      window.v3.ensureNido().then(() => { st.ui.cargandoFicha = false; dibujar(); }).catch(() => { st.ui.cargandoFicha = false; });
+    }
+    return null;
+  }
+  function vistaFicha() {
+    const nombre = st.perfil && st.perfil.jugador; if (!nombre) return '';
+    const d = datosFicha(nombre);
+    const foto = (window._playerAvatarInner && window._playerAvatarInner(nombre)) || `<span class="ini">${esc(initials(nombre))}</span>`;
+    const POS = { ARQ: 'Arquero', DEF: 'Defensor', DC: 'Defensor', LAT: 'Lateral', MC: 'Mediocampista', VOL: 'Volante', DEL: 'Delantero' };
+    const num = (v, l) => `<div class="cu-st"><b>${v == null ? '–' : v}</b><span>${l}</span></div>`;
+    const cuerpo = d === null ? '<p class="cu-fine">Cargando tus números…</p>'
+      : d === false ? '<p class="cu-fine">Todavía no tenemos números cargados con tu nombre.</p>'
+      : `<div class="cu-sts">${num(d.pj, 'Partidos')}${num(d.goles, 'Goles')}${num(d.asist, 'Asistencias')}${num(d.gmas, 'G+A')}${num(d.titulos, 'Títulos')}${num(d.vallas, 'Vallas invictas')}</div>`;
+    const meta = d ? [d.pos ? (POS[d.pos] || d.pos) : '', ...(d.teams || []).map(t => 'Primera ' + t.toUpperCase())].filter(Boolean).join(' · ') : '';
+    return `<h3 class="v3p-h3">Mi ficha en el club</h3>
+      <section class="v3p-card cu-card cu-ficha">
+        <div class="cu-fhead">
+          <span class="cu-fph">${foto}</span>
+          <span class="cu-ft"><b>${esc(nombre)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}<small>Datos históricos de El Nido</small></span>
+        </div>
+        ${cuerpo}
+        <button class="cu-btn ghost" data-cu="ver-ficha">Ver mi ficha completa</button>
+      </section>`;
+  }
   function vistaPerfil() {
     const p = st.perfil || {};
     const mail = st.session.user.email || '';
@@ -201,6 +231,7 @@
         <span class="cu-fine">${esc(mail)}</span>
         ${vistaVinculo()}
       </section>
+      ${vistaFicha()}
       <h3 class="v3p-h3">Mi equipo</h3>
       <section class="v3p-list">
         <div class="v3p-item"><span>Equipo favorito</span>
@@ -250,6 +281,7 @@
     else if (a === 'cancelar-buscar') { st.ui.buscando = false; dibujar(); }
     else if (a === 'vincular') pedirVinculo(b.dataset.n);
     else if (a === 'aprobar' || a === 'rechazar') resolver(Number(b.dataset.id), a === 'aprobar');
+    else if (a === 'ver-ficha') { const n = st.perfil && st.perfil.jugador; if (n && window.goToPlayer) window.goToPlayer(n); }
     else if (a === 'borrar') { st.ui.confirmarBorrar = true; dibujar(); }
     else if (a === 'no-borrar') { st.ui.confirmarBorrar = false; dibujar(); }
     else if (a === 'si-borrar') borrarCuenta();

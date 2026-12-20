@@ -4037,3 +4037,16 @@ div.v3p-item { cursor: default; }
 .cu-req-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .cu-req-t small { color: var(--v3-muted); font-size: 0.74rem; font-weight: 500; }
 #v3-bottomnav img.v3-me { width: 23px; height: 23px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px currentColor; }
+.cu-ficha { align-items: stretch; }
+.cu-fhead { display: flex; align-items: center; gap: 14px; }
+.cu-fph { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: var(--v3-surface-3); box-shadow: 0 0 0 2px var(--v3-brand); display: flex; align-items: center; justify-content: center; }
+.cu-fph img { width: 100%; height: 100%; object-fit: cover; }
+.cu-fph .ini { color: var(--v3-brand); font: 800 1.3rem var(--v3-display); }
+.cu-ft { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cu-ft b { font: 800 1.05rem 'Inter', sans-serif; color: var(--v3-text); }
+.cu-ft small { color: var(--v3-muted); font-size: 0.76rem; }
+.cu-ft small:last-child { color: var(--v3-dim); font-size: 0.68rem; }
+.cu-sts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cu-st { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; background: var(--v3-bg-2); border: 1px solid var(--v3-line); }
+.cu-st b { font: 800 1.5rem var(--v3-display); color: var(--v3-text); line-height: 1; }
+.cu-st span { font-size: 0.68rem; color: var(--v3-muted); font-weight: 600; text-align: center; }
