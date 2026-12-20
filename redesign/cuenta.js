@@ -50,7 +50,7 @@
     const r = await c.from('vinculos').select('*').eq('estado', 'pendiente').order('creado');
     const lista = r.data || [];
     const ids = [...new Set(lista.map(x => x.user_id))];
-    const perf = ids.length ? (await c.from('perfiles').select('id,nombre,foto_url').in('id', ids)).data || [] : [];
+    const perf = ids.length ? (await c.from('perfiles').select('id,nombre,foto_url,jugador').in('id', ids)).data || [] : [];
     const by = Object.fromEntries(perf.map(p => [p.id, p]));
     st.pendientes = lista.map(x => ({ ...x, perfil: by[x.user_id] || null }));
   }
@@ -61,10 +61,21 @@
   }
 
   // Foto del usuario en el botón Perfil de la barra de abajo
+  // Foto de una cuenta: la que subió el usuario o, si es jugador verificado
+  // y no subió ninguna, la del plantel.
+  function fotoDe(p) {
+    if (!p) return '';
+    if (p.foto_url) return p.foto_url;
+    if (p.jugador && window._playerAvatarInner) {
+      const m = /src="([^"]+)"/.exec(window._playerAvatarInner(p.jugador) || '');
+      if (m) return new URL(m[1], location.origin + '/').href;
+    }
+    return '';
+  }
   function pintarBarra() {
     const b = document.querySelector('#v3-bottomnav [data-nav="perfil"]'); if (!b) return;
     const svg = b.querySelector('svg'); let img = b.querySelector('img.v3-me');
-    const foto = st.perfil && st.perfil.foto_url;
+    const foto = fotoDe(st.perfil);
     if (foto) {
       if (!img) { img = document.createElement('img'); img.className = 'v3-me'; img.alt = ''; b.insertBefore(img, b.firstChild); }
       if (img.src !== foto) img.src = foto;
@@ -149,7 +160,8 @@
     try { const l = window.v3 && window.v3.ensureNido ? await window.v3.ensureNido() : []; return (l || []).map(p => p.nombre).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')); } catch (e) { return []; }
   }
   function avatar(p, cls) {
-    return p && p.foto_url ? `<img class="${cls}" src="${esc(p.foto_url)}" alt="">` : `<span class="${cls} ini">${esc(initials(p && p.nombre))}</span>`;
+    const f = fotoDe(p);
+    return f ? `<img class="${cls}" src="${esc(f)}" alt="">` : `<span class="${cls} ini">${esc(initials(p && p.nombre))}</span>`;
   }
   function vistaEntrar() {
     if (st.ui.enviado) return `<section class="v3p-card cu-card">
@@ -224,7 +236,7 @@
           ${avatar(p, 'cu-avatar')}
           <label class="cu-cam" title="Cambiar foto" aria-label="Cambiar foto"><input type="file" accept="image/*" data-cu-file hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
         </div>
-        ${st.ui.subiendo ? '<span class="cu-fine">Subiendo foto…</span>' : ''}
+        ${st.ui.subiendo ? '<span class="cu-fine">Subiendo foto…</span>' : (p.foto_url && p.jugador && fotoDe({ jugador: p.jugador }) ? '<button class="cu-link" data-cu="foto-club">Usar mi foto del plantel</button>' : '')}
         ${st.ui.editNombre
           ? `<form class="cu-name" data-cu-form="nombre"><label class="cu-sr" for="cu-nombre">Tu nombre</label><input id="cu-nombre" maxlength="60" value="${esc(p.nombre || '')}" required><button class="cu-btn sm" type="submit">Guardar</button></form>`
           : `<h2>${esc(p.nombre || 'Sin nombre')}</h2><button class="cu-link" data-cu="editar-nombre">Editar nombre</button>`}
@@ -281,6 +293,7 @@
     else if (a === 'cancelar-buscar') { st.ui.buscando = false; dibujar(); }
     else if (a === 'vincular') pedirVinculo(b.dataset.n);
     else if (a === 'aprobar' || a === 'rechazar') resolver(Number(b.dataset.id), a === 'aprobar');
+    else if (a === 'foto-club') guardar({ foto_url: null }).then(ok => { if (ok) avisar(); });
     else if (a === 'ver-ficha') { const n = st.perfil && st.perfil.jugador; if (n && window.goToPlayer) window.goToPlayer(n); }
     else if (a === 'borrar') { st.ui.confirmarBorrar = true; dibujar(); }
     else if (a === 'no-borrar') { st.ui.confirmarBorrar = false; dibujar(); }
@@ -301,6 +314,7 @@
 
   // ── API para el shell ──
   const api = {
+    foto: fotoDe,
     mount(el) {
       if (!el) return;
       if (mountEl !== el) {
