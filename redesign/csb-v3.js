@@ -52,7 +52,14 @@
     medal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="15" r="5"/><path d="M8.5 11 6 3h4l2 5 2-5h4l-2.5 8"/><path d="m12 13 .9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',
     club: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="M9 11h6M9 14.5h6"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    juegos: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg>',
+    partidos: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg>',
   };
+  // Secciones de la app (estructura v2, igual en celular y desktop):
+  // Inicio · Partidos · El Nido · Juegos · Perfil. Partidos y El Nido agrupan
+  // las vistas que ya existían; Juegos y Perfil son páginas propias del
+  // shell (#v3-page) — hoy con lo que ya se puede usar y lo que viene.
+  const CAT_OF = { posiciones: 'partidos', graficos: 'partidos', historial: 'partidos', resumen: 'partidos', nido: 'nido', jugadores: 'nido' };
 
   // ── Estado del shell ──
   let prefSq = safe(() => localStorage.getItem('v3-sq')) || 'a';
@@ -77,10 +84,10 @@
     const ov = $('#player-profile-overlay');
     if (ov && ov.style.display === 'block' && g('closePlayerProfile')) closePlayerProfile();
   }
-  function goHome() { closeProfileIfOpen(); closeMore(); if (g('goBack')) goBack(); window.scrollTo(0, 0); }
-  function goNido() { closeProfileIfOpen(); closeMore(); openSection('nido'); window.scrollTo(0, 0); }
+  function goHome() { leavePage(); closeProfileIfOpen(); closeMore(); if (g('goBack')) goBack(); window.scrollTo(0, 0); }
+  function goNido() { leavePage(); closeProfileIfOpen(); closeMore(); openSection('nido'); window.scrollTo(0, 0); }
   function goTab(name, sq) {
-    closeProfileIfOpen(); closeMore();
+    leavePage(); closeProfileIfOpen(); closeMore();
     const v = view();
     const target = sq || v.sq || prefSq;
     if (v.landingOn || v.nidoOn || !getCurrent() || (target !== v.sq)) openSection(target);
@@ -113,22 +120,30 @@
         <span class="v3-brand-name">Santa Bárbara<small>ESTADÍSTICAS · 2026</small></span>
       </a>
       <button class="v3-search-btn" data-act="search">${I.search}<span>Buscar…</span><span class="v3-kbd">⌘K</span></button>
-      <div class="v3-nav-label">Club</div>
       <div class="v3-nav">
         ${navItem('home', 'Inicio', I.home)}
-        ${navItem('nido', 'El Nido', I.nido)}
-        ${navItem('h2h', 'Cara a cara', I.h2h, '<span class="v3-new">NUEVO</span>')}
       </div>
       <div class="v3-nav-label">Plantel <span class="v3-sq-tag" id="v3-sb-sqtag" data-sq="a">Primera A</span></div>
       <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
         <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
       </div>
-      <div class="v3-nav" style="margin-top:10px">
-        ${navItem('resumen', 'Resumen', I.resumen)}
-        ${navItem('posiciones', 'En Vivo · Torneo', I.vivo)}
-        ${navItem('jugadores', 'Estadísticas jugadores', I.jugadores)}
-        ${navItem('historial', 'Historial vs Clubes', I.historial)}
+      <div class="v3-nav-label">Partidos</div>
+      <div class="v3-nav">
+        ${navItem('posiciones', 'En Vivo · Torneo', I.vivo, '<span class="v3-live-tag">VIVO</span>')}
         ${navItem('graficos', 'Todos los torneos', I.torneos)}
+        ${navItem('historial', 'Historial vs Clubes', I.historial)}
+        ${navItem('resumen', 'Historia del club', I.resumen)}
+      </div>
+      <div class="v3-nav-label">El Nido</div>
+      <div class="v3-nav">
+        ${navItem('nido', 'El Nido', I.nido)}
+        ${navItem('jugadores', 'Estadísticas jugadores', I.jugadores)}
+        ${navItem('h2h', 'Cara a cara', I.h2h)}
+      </div>
+      <div class="v3-nav-label">Comunidad</div>
+      <div class="v3-nav">
+        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">PRONTO</span>')}
+        ${navItem('perfil', 'Perfil', I.user)}
       </div>
       <div class="v3-sb-foot">
         <button class="v3-notif-btn" data-act="notif"><span class="v3-notif-ico" id="v3-notif-ico">🔕</span><span id="v3-notif-txt">Activar notificaciones</span></button>
@@ -158,27 +173,34 @@
     bn.setAttribute('aria-label', 'Navegación principal');
     bn.innerHTML = `
       <button data-nav="home">${I.home}<span>Inicio</span></button>
-      <button data-nav="posiciones">${I.vivo}<span>Torneo</span></button>
-      <button data-nav="resumen" data-cat="club">${I.club}<span>Club</span></button>
-      <button data-nav="jugadores" data-cat="jug">${I.jugadores}<span>Jugadores</span></button>`;
+      <button data-nav="posiciones" data-cat="partidos" class="v3-bn-partidos">${I.partidos}<span>Partidos</span><i class="v3-live-pill">VIVO</i></button>
+      <button data-nav="nido" data-cat="nido" class="v3-bn-nido"><img src="logo-csb.webp" alt=""><span>El Nido</span></button>
+      <button data-nav="juegos">${I.juegos}<span>Juegos</span></button>
+      <button data-nav="perfil">${I.user}<span>Perfil</span></button>`;
     document.body.appendChild(bn);
 
     // Barra de categoría (solo celular): sub-secciones de Jugadores e Historia
     const cat = document.createElement('div');
     cat.id = 'v3-catbar';
-    cat.innerHTML = `<div class="v3-cat" data-cat="jug">
+    cat.innerHTML = `<div class="v3-cat" data-cat="nido">
         <button data-nav="nido">${I.nido}<span>El Nido</span></button>
         <button data-nav="jugadores">${I.jugadores}<span>Estadísticas</span></button>
         <button data-nav="h2h">${I.h2h}<span>Cara a cara</span></button>
       </div>
-      <div class="v3-cat" data-cat="club">
-        <button data-nav="resumen">${I.club}<span>Historia</span></button>
+      <div class="v3-cat" data-cat="partidos">
+        <button data-nav="posiciones">${I.vivo}<span>Torneo</span></button>
         <button data-nav="graficos">${I.torneos}<span>Torneos</span></button>
         <button data-nav="historial">${I.historial}<span>vs Clubes</span></button>
-        <button data-act="titles">${I.medal}<span>Títulos</span></button>
+        <button data-nav="resumen">${I.club}<span>Historia</span></button>
       </div>`;
     const tb = $('#v3-topbar');
     if (tb) tb.after(cat); else document.body.appendChild(cat);
+
+    // Páginas propias del shell (Juegos, Perfil): van al lado de #landing/#app
+    const pg = document.createElement('main');
+    pg.id = 'v3-page';
+    pg.setAttribute('aria-live', 'polite');
+    landing.parentNode.insertBefore(pg, landing);
 
     const more = document.createElement('div');
     more.id = 'v3-more';
@@ -201,12 +223,13 @@
 
   function onShellClick(e) {
     const el = e.target.closest('[data-nav],[data-act],[data-sq]');
-    if (!el || !el.closest('#v3-sidebar,#v3-topbar,#v3-bottomnav,#v3-more,.v3-home,#v3-mhome,#v3-catbar')) return;
+    if (!el || !el.closest('#v3-sidebar,#v3-topbar,#v3-bottomnav,#v3-more,.v3-home,#v3-mhome,#v3-catbar,#v3-page')) return;
     if (el.matches('[data-sq]') && el.closest('.v3-squad-switch,.v3-top-sq')) { switchSquad(el.dataset.sq); return; }
     const nav = el.dataset.nav, act = el.dataset.act;
     if (nav) {
       e.preventDefault();
       if (nav === 'home') goHome();
+      else if (nav === 'juegos' || nav === 'perfil') openPage(nav);
       else if (nav === 'nido') goNido();
       else if (nav === 'h2h') { closeMore(); openH2H(el.dataset.h2hMode); }
       else if (nav === 'more') toggleMore();
@@ -218,6 +241,7 @@
       return;
     }
     if (act === 'titles') { openTitles(); return; }
+    if (act === 'pref-sq') { setPrefSq(el.dataset.v); if (pageOn === 'perfil') renderPage('perfil'); sync(); return; }
     if (act === 'close-titles') { closeTitles(); return; }
     if (act === 'search') { closeMore(); openSearch(); }
     else if (act === 'notif') { closeMore(); if (window._togglePush) window._togglePush(); setTimeout(syncNotif, 400); }
@@ -231,6 +255,91 @@
   function toggleMore() { $('#v3-more').classList.toggle('open'); }
   function closeMore() { const m = $('#v3-more'); if (m) m.classList.remove('open'); }
 
+
+  // ── Páginas propias: Juegos y Perfil ──
+  // Viven en #v3-page, al lado de #landing/#app (que se ocultan mientras una
+  // está abierta, con body.v3-page-on). Tienen su propio hash (#juegos,
+  // #perfil) para que el atrás del navegador y los links compartidos anden.
+  let pageOn = null;
+  const PAGE_TITLES = { juegos: ['Comunidad', 'Juegos'], perfil: ['Tu cuenta', 'Perfil'] };
+  function openPage(name, fromPop) {
+    closeProfileIfOpen(); closeMore();
+    if (!fromPop && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+    pageOn = name;
+    renderPage(name);
+    document.body.classList.add('v3-page-on');
+    window.scrollTo(0, 0);
+    sync();
+  }
+  function leavePage() {
+    if (!pageOn) return;
+    pageOn = null;
+    document.body.classList.remove('v3-page-on');
+    const pg = $('#v3-page'); if (pg) pg.innerHTML = '';
+    queueSync();
+  }
+  function soon(t) { return `<span class="v3p-soon">${t}</span>`; }
+  function renderPage(name) {
+    const pg = $('#v3-page'); if (!pg) return;
+    pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
+  }
+  function pageJuegos() {
+    return `<div class="v3p">
+      <header class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
+        <p>Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.</p></header>
+      <div class="v3p-grid">
+        <article class="v3p-card v3p-gold">
+          <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
+          <h2>Pronosticá cada fecha</h2>
+          <p>Cargá el resultado de los partidos de Primera A y B antes de que empiecen. 3 puntos si acertás el resultado exacto, 1 si acertás quién gana. Ranking por fecha, por temporada y ligas con amigos.</p>
+        </article>
+        <article class="v3p-card v3p-green">
+          <div class="v3p-row"><span class="v3p-tag">Gran DT del club</span>${soon('Con el Apertura 2027')}</div>
+          <h2>Armá tu 11</h2>
+          <p>Elegí jugadores de Primera A y B con un presupuesto. Suman puntos con lo que hacen en cada partido real: goles, asistencias, vallas invictas y tarjetas.</p>
+        </article>
+        <article class="v3p-card v3p-blue">
+          <div class="v3p-row"><span class="v3p-tag">Figura del partido</span>${soon('Con el Apertura 2027')}</div>
+          <h2>Votá al mejor</h2>
+          <p>Al terminar cada partido, elegí la figura de Santa Bárbara. El ganador queda en la ficha del partido y en el perfil del jugador.</p>
+        </article>
+      </div>
+      <h3 class="v3p-h3">Más adelante</h3>
+      <div class="v3p-mini">
+        <div><b>¿Quién es?</b><span>Adiviná al jugador por su foto</span></div>
+        <div><b>Palabra del día</b><span>Apellidos y rivales</span></div>
+        <div><b>Trivia</b><span>La historia del club</span></div>
+      </div>
+    </div>`;
+  }
+  function pagePerfil() {
+    const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
+    return `<div class="v3p">
+      <header class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></header>
+      <section class="v3p-card v3p-acc">
+        <span class="v3p-avatar">${I.user}</span>
+        <div><h2>Tu cuenta, muy pronto</h2>
+        <p>Vas a poder entrar con Google o Apple, poner tu foto, elegir tu equipo y jugar al Prode y al Gran DT. Si sos jugador, vas a poder vincular tu cuenta con tu ficha del plantel.</p></div>
+        ${soon('Próximamente')}
+      </section>
+      <h3 class="v3p-h3">Preferencias</h3>
+      <section class="v3p-list">
+        <div class="v3p-item"><span>Mi equipo</span>
+          <div class="v3p-seg" role="group" aria-label="Mi equipo">
+            <button data-act="pref-sq" data-v="a" class="${prefSq !== 'b' ? 'on' : ''}">Primera A</button><button data-act="pref-sq" data-v="b" class="${prefSq === 'b' ? 'on' : ''}">Primera B</button>
+          </div></div>
+        <button class="v3p-item" data-act="notif"><span>Notificaciones de goles y resultados</span><b class="${on ? 'ok' : ''}">${on ? 'Activadas' : 'Activar'}</b></button>
+        <button class="v3p-item" data-act="search"><span>Buscar mi ficha de jugador</span><b>Buscar</b></button>
+      </section>
+    </div>`;
+  }
+  function pageFromHash() {
+    const h = location.hash.replace('#', '');
+    if (h === 'juegos' || h === 'perfil') { if (pageOn !== h) openPage(h, true); return true; }
+    if (pageOn) leavePage();
+    return false;
+  }
+
   // ── Sincronización del shell con el estado real de la app ──
   let syncQueued = false;
   function queueSync() { if (syncQueued) return; syncQueued = true; requestAnimationFrame(() => { syncQueued = false; sync(); }); }
@@ -240,7 +349,8 @@
     const v = view();
     let active = 'home', kicker = 'Club · Temporada 2026', title = 'Santa Bárbara';
     const sqLabel = v.sq === 'b' ? 'Primera B' : 'Primera A';
-    if (v.profileOn) { active = null; kicker = 'El Nido'; title = 'Perfil de jugador'; }
+    if (pageOn && !v.profileOn) { active = pageOn; [kicker, title] = PAGE_TITLES[pageOn]; }
+    else if (v.profileOn) { active = null; kicker = 'El Nido'; title = 'Perfil de jugador'; }
     else if (v.landingOn) { active = 'home'; }
     else if (v.nidoOn) { active = 'nido'; kicker = 'Jugadores'; title = 'El Nido'; }
     else if (v.idx >= 0) {
@@ -252,11 +362,16 @@
       if (mob && v.idx === 1) { const t = safe(() => document.querySelector('#torneo-apertura-content .section-title, .panel.active .section-title')); const n = t && t.textContent.replace(/^[^A-Za-zÁ-ú0-9]+/, '').replace(/\s*AIFA\s+[A-D]\b/i, '').trim(); if (n) title = n; }
     }
     $$('#v3-sidebar [data-nav], #v3-bottomnav [data-nav], #v3-more [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active));
-    const catKey = ['nido', 'jugadores'].includes(active) ? 'jug' : ['resumen', 'graficos', 'historial'].includes(active) ? 'club' : '';
+    const catKey = CAT_OF[active] || '';
+    // Partidos / El Nido en la barra de abajo quedan activos para todas sus sub-vistas
     $$('#v3-bottomnav [data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === catKey));
+    // Aviso VIVO: hay un partido de Santa Bárbara en seguimiento y sin resultado final
+    const L = safe(() => window.csbVivo && window.csbVivo._find && window.csbVivo._find());
+    const live = !!(L && L.m && !(L.m.resultado != null && String(L.m.resultado) !== ''));
+    document.body.classList.toggle('v3-live-on', live);
     $$('#v3-catbar .v3-cat').forEach(c => c.classList.toggle('on', c.dataset.cat === catKey));
     $$('#v3-catbar [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active));
-    document.body.classList.toggle('v3-catbar-on', !!catKey && !v.profileOn);
+    document.body.classList.toggle('v3-catbar-on', !!catKey && !v.profileOn && !pageOn);
     $('#v3-kicker').textContent = kicker;
     $('#v3-title').textContent = title;
     document.title = v.landingOn ? 'Club Santa Bárbara' : `${title} · Club Santa Bárbara`;
@@ -271,8 +386,8 @@
     const backEl = $('.v3-top-back'); if (backEl) backEl.classList.toggle('show', !v.landingOn && (getNavStackLen() > 0 || v.profileOn));
     // Selector A/B del topbar mobile: solo tiene sentido dentro de un plantel
     const topSq = $('.v3-top-sq');
-    if (topSq) topSq.style.display = (v.landingOn || v.nidoOn || v.profileOn) ? 'none' : '';
-    document.body.classList.toggle('v3-on-home', v.landingOn);
+    if (topSq) topSq.style.display = (v.landingOn || v.nidoOn || v.profileOn || pageOn) ? 'none' : '';
+    document.body.classList.toggle('v3-on-home', v.landingOn && !pageOn);
     document.body.classList.toggle('v3-profile', v.profileOn);
     if (v.landingOn) renderHeroStats();
   }
@@ -302,7 +417,8 @@
       'renderLandingCardStats'].forEach(name => {
       const orig = window[name];
       if (typeof orig !== 'function' || orig.__v3) return;
-      const wrapped = function () { const r = orig.apply(this, arguments); queueSync(); return r; };
+      const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha'].includes(name);
+      const wrapped = function () { if (leaves) leavePage(); const r = orig.apply(this, arguments); queueSync(); return r; };
       wrapped.__v3 = true;
       window[name] = wrapped;
     });
@@ -1490,7 +1606,7 @@
     initEdgeBack();
     document.addEventListener('click', e => { if (e.target.closest('#v3-bottomnav button, .v3-tab, .jx-tabs button, #v3-qa button')) haptic(6); }, true);
     // Botón "atrás" de Android en la web app: cierra hojas abiertas antes de salir
-    window.addEventListener('popstate', () => { closeMore(); closeTitles(); });
+    window.addEventListener('popstate', () => { closeMore(); closeTitles(); pageFromHash(); });
   }
 
   // ════════════════ ARRANQUE ════════════════
@@ -1505,6 +1621,9 @@
     watchTorneo();
     initApp();
     sync(); syncNotif(); syncUpdated();
+    pageFromHash();
+    // El aviso VIVO depende de los datos que llegan cada minuto
+    setInterval(queueSync, 20000);
     // Las cifras del hero dependen de la tabla en vivo — se refrescan cuando llega.
     let tries = 0;
     const iv = setInterval(() => { renderHeroStats(); if (++tries > 40 || (ownRow('a') && ownRow('b'))) clearInterval(iv); }, 1500);
