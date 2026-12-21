@@ -10354,7 +10354,7 @@ function renderEnVivoOff(isA) {
     <div class="evx-list">${prox.map(t => `<div class="evx-card"><span class="evx-tag">${t.tipo}</span><b>${t.nombre}</b><small>${t.cuando}</small></div>`).join('')}</div>
     <div class="evx-lbl">Cómo terminó el año</div>
     <div class="evx-list">
-      ${ch && chPlayed ? `<button class="evx-card evx-btn" onclick="showHistoricoTorneo('challenger-2026a')"><span class="evx-tag gold">Copa</span><b>Copa Challenger · Final</b><small>${chG && chG.csb > chG.riv ? '¡Campeones!' : chG && chG.csb < chG.riv ? 'Subcampeones' : 'Final'} · ${chG ? chG.csb + '-' + chG.riv : ch.resultado} vs ${_rcxTitle(ch.rival)}</small><em>Ver →</em></button>` : ''}
+      ${ch && chPlayed ? `<button class="evx-card evx-btn" onclick="showHistoricoTorneo('challenger-2026a')"><span class="evx-tag gold">Copa</span><b>Copa Challenger 2026</b><small>${(() => { const r = (typeof _challengerResultadoCSB === 'function') ? _challengerResultadoCSB() : null; if (r) return (r.gano ? '¡Campeones!' : 'Subcampeones') + ' · final ' + r.csb + '-' + r.riv + (r.pen ? ' (pen. ' + r.pen.csb + '-' + r.pen.riv + ')' : '') + ' vs ' + _rcxTitle(r.rival); return (chG && chG.csb > chG.riv ? '¡Campeones!' : chG && chG.csb < chG.riv ? 'Subcampeones' : 'Final') + ' · ' + (chG ? chG.csb + '-' + chG.riv : ch.resultado) + ' vs ' + _rcxTitle(ch.rival); })()}</small><em>Ver →</em></button>` : ''}
       <button class="evx-card evx-btn" onclick="_navPush('En Vivo', () => showEnVivo()); showTorneoTerminado()"><span class="evx-tag">Liga</span><b>${nombre}</b><small>${cierre}${own ? ` · ${own.pts} pts` : ''}</small><em>Ver →</em></button>
     </div>
   </section>`;
