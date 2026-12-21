@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261222a">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261222b">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -24097,8 +24097,7 @@ async function loadLiveData() {
         </div>
         <div class="nv3-meter"><i style="width:${v == null ? 0 : Math.max(3, Math.round((Number(v) || 0) / max * 100))}%"></i></div>
         <div class="nv3-card-stats">
-          <span><b>${p.pj || 0}</b>PJ</span><span><b>${p.goles || 0}</b>G</span><span><b>${p.asist || 0}</b>A</span>
-          <span><b>${p.titulos || 0}</b>Tít.</span><span><b>${p.vallas || 0}</b>VI</span>
+          ${[['pj', 'PJ'], ['goles', 'G'], ['asist', 'A'], ['titulos', 'Tít.'], ['vallas', 'VI']].map(([k, l]) => `<span class="nv3-chip${k === showKey ? ' on' : ''}"><b>${p[k] || 0}</b>${l}</span>`).join('')}
           <button class="nv3-cmp" title="Comparar" onclick="event.stopPropagation();window.v3&&window.v3.compareWith&&window.v3.compareWith('${nv3Js(p.nombre)}')">⇄</button>
         </div>
       </div>`;
@@ -24176,7 +24175,7 @@ async function loadLiveData() {
     const seg = (k, c, lbl) => byPos[k] ? `<i style="width:${(byPos[k] / tot * 100).toFixed(1)}%;background:${c}" title="${lbl}: ${byPos[k]}"></i>` : '';
     const kpi = (v, l) => `<div class="nv3-kpi"><b>${v}</b><span>${l}</span></div>`;
     return `<div class="nv3-kpis">
-      ${kpi(ds.length, 'Jugadores')}${kpi(sum('goles'), 'Goles')}${kpi(sum('asist'), 'Asistencias')}${kpi(sum('vallas'), 'Vallas invictas')}
+      ${kpi(ds.length, 'Jugadores')}${kpi(sum('goles'), 'Goles')}${kpi(sum('asist'), 'Asistencias')}${kpi(ds.filter(p => (Number(p.titulos) || 0) > 0).length, 'Campeones')}
       <div class="nv3-kpi nv3-kpi-pos"><span>Por posición</span>
         <div class="nv3-posbar">${seg('ARQ', '#c4b5fd', 'Arqueros')}${seg('DEF', '#7dd3fc', 'Defensores')}${seg('MC', '#f3c24f', 'Mediocampistas')}${seg('DEL', '#fda4af', 'Delanteros')}</div>
         <div class="nv3-poslegend"><span style="--pc:#c4b5fd">ARQ ${byPos.ARQ}</span><span style="--pc:#7dd3fc">DEF ${byPos.DEF}</span><span style="--pc:#f3c24f">MC ${byPos.MC}</span><span style="--pc:#fda4af">DEL ${byPos.DEL}</span></div>
