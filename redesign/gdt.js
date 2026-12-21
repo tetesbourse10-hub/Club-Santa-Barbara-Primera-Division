@@ -111,8 +111,12 @@
       const valor = ppg * (0.35 + 0.65 * Math.min(1, pj / 12));
       return { nombre, eq, linea, pos: posTxt, pj, ppg: Math.round(ppg * 10) / 10, valor };
     });
-    const orden = [...lista].sort((x, y) => x.valor - y.valor);
-    orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((3 + 7 * pct) * 2) / 2; });
+    // Precio por puesto: cada jugador se compara con los de su misma línea
+    // (el mejor de cada puesto vale 10 M y el último 3 M).
+    LINEAS.forEach(l => {
+      const orden = lista.filter(p => p.linea === l).sort((x, y) => x.valor - y.valor);
+      orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((3 + 7 * pct) * 2) / 2; });
+    });
     poolCache = {}; lista.forEach(p => { poolCache[p.nombre] = p; }); poolKey = key;
     return poolCache;
   }
@@ -353,7 +357,7 @@
       .sort((a, b) => b.precio - a.precio || b.ppg - a.ppg || a.nombre.localeCompare(b.nombre, 'es'));
     const chips = [['todos', 'Todos'], ['ARQ', 'Arqueros'], ['DEF', 'Defensores'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
     return `<div class="gd-forms" role="group" aria-label="Puesto">${chips.map(([k, l]) => `<button data-gd="prec" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido en este torneo y en su historia, y de cuántos partidos jugó: con pocos partidos, los números pesan menos. Se actualiza solo con cada fecha.</p>
+      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido en este torneo y en su historia, y de cuántos partidos jugó: con pocos partidos, los números pesan menos. Cada jugador se compara con los de su puesto. Se actualiza solo con cada fecha.</p>
       <div class="pd-rows">${lista.map((p, i) => `<div class="pd-row"><span class="pd-pos">${i + 1}</span><span class="pd-av">${foto(p.nombre)}</span>
         <span class="pd-rn"><b>${esc(p.nombre)}</b><small>${esc(NOMBRE_LINEA[p.linea])} · Primera ${p.eq.toUpperCase()} · ${p.pj} PJ · ${p.ppg.toFixed(1)} pts por partido</small></span>
         <span class="pd-rp" style="color:var(--v3-gold)">${p.precio.toFixed(1)}</span></div>`).join('')}</div>`;
