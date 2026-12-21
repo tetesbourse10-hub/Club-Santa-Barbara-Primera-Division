@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221x">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221y">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -20397,14 +20397,7 @@ function renderGraficos() {
           <div><b>${T.gf}:${T.gc}</b><span>Goles</span></div>
         </div>
       </section>
-      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
       ${_mpTabs('tax', [['temp', 'Temporadas'], ['hist', 'Palmarés y evolución']], 'temp')}
-      <div ${_mpP('tax', 'hist', 'temp')}>
-      ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
-        <div class="tax-trophies">${titulos.map(t => `<button onclick="window._grafYear(${t.anio}); window._grafView('temp')"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div></div>` : ''}
-      <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
-        <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
-      </div>
       <div ${_mpP('tax', 'temp', 'temp')}>
       <div class="tax-bar">
         <div class="jx-tabs"><button class="${view === 'temp' ? 'on' : ''}" onclick="window._grafView('temp')">Por temporada</button><button class="${view === 'tabla' ? 'on' : ''}" onclick="window._grafView('tabla')">Tabla completa</button></div>
@@ -20415,6 +20408,13 @@ function renderGraficos() {
            ${_taxTablaAnualSlot(String(selectedYear), currentData === DATA_B)}`
         : tabla}
       </div>
+      <div ${_mpP('tax', 'hist', 'temp')}>
+      ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
+        <div class="tax-trophies">${titulos.map(t => `<button onclick="window._grafYear(${t.anio}); window._grafView('temp')"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div></div>` : ''}
+      <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
+        <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
+      </div>
+      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
     </div>`;
     renderEvolucionChart();
   }
@@ -25258,7 +25258,7 @@ if (window.__OG_BUILD__) {
 <script src="/redesign/figura.js?v=6" defer></script>
 <script src="/redesign/prode.js?v=4" defer></script>
 <script src="/redesign/gdt.js?v=11" defer></script>
-<script src="/redesign/portada.js?v=5" defer></script>
+<script src="/redesign/portada.js?v=6" defer></script>
 <script src="/redesign/campeones.js?v=5" defer></script>
 <script src="/redesign/wrapped.js?v=28" defer></script>
 <link rel="stylesheet" href="/redesign/vivo.css?v=4">
