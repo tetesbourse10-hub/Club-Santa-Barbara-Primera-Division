@@ -4391,3 +4391,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   #v3-mhome .mh-dd { padding: 16px; border-radius: 18px; border: 1px solid var(--v3-line); }
   #v3-mhome .dd-body p { font-size: 0.86rem; }
 }
+#v3-mhome section.pt { flex-direction: column; justify-content: flex-end; gap: 0; }
+#v3-mhome section.pt .pt-body { align-self: stretch; }
+.v3-now-row > #v3-home-now { display: flex; flex-direction: column; }
+.v3-now-row > #v3-home-now.off .v3-off { flex: 1; display: flex; flex-direction: column; justify-content: center; }
