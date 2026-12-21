@@ -74,7 +74,7 @@
     const c = cache[p.id];
     if (c && c.reabierta && new Date(c.reabierta) > new Date()) {
       const d = new Date(c.reabierta);
-      return `Reabierta hasta el ${d.toLocaleDateString('es-AR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' })} a las ${d.toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`;
+      return `Reabierta hasta el ${d.toLocaleDateString('es-AR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' })} a las ${d.toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })}`;
     }
     return `Cierra el ${fechaCorta(sumarDias(p.fecha, DIAS_ABIERTA))} a las 23:59`;
   }
