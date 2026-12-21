@@ -142,7 +142,7 @@
       </div>
       <div class="v3-nav-label">Comunidad</div>
       <div class="v3-nav">
-        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">PRONTO</span>')}
+        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">NUEVO</span>')}
         ${navItem('perfil', 'Perfil', I.user)}
       </div>
       <div class="v3-sb-foot">
@@ -262,9 +262,11 @@
   // #perfil) para que el atrás del navegador y los links compartidos anden.
   let pageOn = null;
   const PAGE_TITLES = { juegos: ['Comunidad', 'Juegos'], perfil: ['Tu cuenta', 'Perfil'] };
-  function openPage(name, fromPop) {
+  function openPage(name, fromPop, sub) {
     closeProfileIfOpen(); closeMore();
-    if (!fromPop && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+    juegoOn = name === 'juegos' ? (JUEGOS[sub] ? sub : '') : '';
+    const h = '#' + name + (juegoOn ? '/' + juegoOn : '');
+    if (!fromPop && location.hash !== h) history.pushState(null, '', h);
     pageOn = name;
     renderPage(name);
     document.body.classList.add('v3-page-on');
@@ -282,52 +284,92 @@
   function renderPage(name) {
     const pg = $('#v3-page'); if (!pg) return;
     pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
+    if (name === 'perfil' && window.csbCuenta) window.csbCuenta.mount($('#v3-cuenta'));
+    if (name === 'juegos') {
+      if (window.csbFigura) window.csbFigura.mountJuegos($('#v3-figura'));
+      if (window.csbProde) window.csbProde.mount($('#v3-prode'));
+      if (window.csbGdt) window.csbGdt.mount($('#v3-gdt'));
+      setJuego(juegoOn, true);
+    }
   }
+  // ── Juegos: portada con una tarjeta por juego y cada juego en su vista ──
+  let juegoOn = '';
+  const JUEGOS = {
+    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde },
+    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt },
+    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura },
+  };
+  const JUEGO_IC = {
+    prode: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h2M14 13h2M8 16.5h2M14 16.5h2"/></svg>',
+    gdt: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
+    figura: '<svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+  };
   function pageJuegos() {
-    return `<div class="v3p">
-      <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>Muy pronto vas a poder crear tu cuenta y jugar con el resto del club. Arrancan con el Apertura 2027.</p></div>
-      <div class="v3p-grid">
-        <article class="v3p-card v3p-gold">
-          <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
-          <h2>Pronosticá cada fecha</h2>
-          <p>Cargá el resultado de los partidos de Primera A y B antes de que empiecen. 3 puntos si acertás el resultado exacto, 1 si acertás quién gana. Ranking por fecha, por temporada y ligas con amigos.</p>
-        </article>
-        <article class="v3p-card v3p-green">
-          <div class="v3p-row"><span class="v3p-tag">Gran DT del club</span>${soon('Con el Apertura 2027')}</div>
-          <h2>Armá tu 11</h2>
-          <p>Elegí jugadores de Primera A y B con un presupuesto. Suman puntos con lo que hacen en cada partido real: goles, asistencias, vallas invictas y tarjetas.</p>
-        </article>
-        <article class="v3p-card v3p-blue">
-          <div class="v3p-row"><span class="v3p-tag">Figura del partido</span>${soon('Con el Apertura 2027')}</div>
-          <h2>Votá al mejor</h2>
-          <p>Al terminar cada partido, elegí la figura de Santa Bárbara. El ganador queda en la ficha del partido y en el perfil del jugador.</p>
-        </article>
+    return `<div class="v3p v3j">
+      <div class="v3j-hub">
+        <div class="v3p-head"><span class="v3p-kick">Comunidad</span><h1>Juegos</h1>
+          <p>Jugá con tu cuenta y competí con el resto del club y con tus amigos.</p></div>
+        <div class="v3j-cards">${Object.entries(JUEGOS).map(([k, g]) => `<button class="v3j-card ${g.c}" data-juego="${k}">
+            <span class="v3j-ic">${JUEGO_IC[k]}</span>
+            <span class="v3j-t"><b>${g.t}</b><small>${g.d}</small></span>
+            <span class="v3j-st" data-jres="${k}"><em>Cargando…</em></span><i>›</i></button>`).join('')}</div>
+        <h3 class="v3p-h3">Más adelante</h3>
+        <div class="v3p-mini">
+          <div><b>¿Quién es?</b><span>Adiviná al jugador por su foto</span></div>
+          <div><b>Palabra del día</b><span>Apellidos y rivales</span></div>
+          <div><b>Trivia</b><span>La historia del club</span></div>
+        </div>
       </div>
-      <h3 class="v3p-h3">Más adelante</h3>
-      <div class="v3p-mini">
-        <div><b>¿Quién es?</b><span>Adiviná al jugador por su foto</span></div>
-        <div><b>Palabra del día</b><span>Apellidos y rivales</span></div>
-        <div><b>Trivia</b><span>La historia del club</span></div>
+      <div class="v3j-game">
+        <div class="v3j-bar"><button class="v3j-back" data-juego="" aria-label="Volver a Juegos">‹</button>
+          <div class="v3j-seg" role="tablist">${Object.entries(JUEGOS).map(([k, g]) => `<button role="tab" data-juego="${k}">${k === 'figura' ? 'Figura' : g.t}</button>`).join('')}</div></div>
+        <div class="v3j-pane" data-pane="prode"><div id="v3-prode"><p class="pd-fine">Cargando…</p></div></div>
+        <div class="v3j-pane" data-pane="gdt"><div id="v3-gdt"><p class="pd-fine">Cargando…</p></div></div>
+        <div class="v3j-pane" data-pane="figura"><div id="v3-figura"><p class="fg-fine">Cargando…</p></div></div>
       </div>
     </div>`;
   }
+  function setJuego(k, fromPop) {
+    k = JUEGOS[k] ? k : '';
+    const cambio = k !== juegoOn;
+    juegoOn = k;
+    if (!fromPop) { const h = '#juegos' + (k ? '/' + k : ''); if (location.hash !== h) history.pushState(null, '', h); }
+    const root = $('#v3-page .v3j'); if (!root) return;
+    root.classList.toggle('in-game', !!k);
+    $$('.v3j-pane', root).forEach(p => { p.hidden = p.dataset.pane !== k; });
+    $$('.v3j-seg [data-juego]', root).forEach(b => { b.classList.toggle('on', b.dataset.juego === k); b.setAttribute('aria-selected', b.dataset.juego === k); });
+    if (k) document.title = `${JUEGOS[k].t} · Club Santa Bárbara`;
+    resumenJuegos();
+    if (cambio) window.scrollTo(0, 0);
+  }
+  function resumenJuegos() {
+    Object.keys(JUEGOS).forEach(k => {
+      const el = $(`[data-jres="${k}"]`); if (!el) return;
+      const m = JUEGOS[k].mod(); const r = m && m.resumen ? safe(() => m.resumen()) : null;
+      el.innerHTML = r ? `${r.badge ? `<span class="v3j-badge">${esc(r.badge)}</span>` : ''}<b>${esc(r.main || '')}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}` : '<em>Cargando…</em>';
+    });
+  }
+  document.addEventListener('csb-juegos', () => { if (pageOn === 'juegos') resumenJuegos(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#v3-page [data-juego]'); if (!b) return;
+    e.preventDefault(); setJuego(b.dataset.juego);
+  });
   function pagePerfil() {
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
     return `<div class="v3p">
       <div class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></div>
-      <section class="v3p-card v3p-acc">
+      ${window.csbCuenta ? '<div id="v3-cuenta" class="cu-wrap"></div>' : `<section class="v3p-card v3p-acc">
         <span class="v3p-avatar">${I.user}</span>
         <div><h2>Tu cuenta, muy pronto</h2>
         <p>Vas a poder entrar con Google o Apple, poner tu foto, elegir tu equipo y jugar al Prode y al Gran DT. Si sos jugador, vas a poder vincular tu cuenta con tu ficha del plantel.</p></div>
         ${soon('Próximamente')}
-      </section>
+      </section>`}
       <h3 class="v3p-h3">Preferencias</h3>
       <section class="v3p-list">
-        <div class="v3p-item"><span>Mi equipo</span>
+        ${window.csbCuenta && window.csbCuenta.estado().conectado ? '' : `<div class="v3p-item"><span>Mi equipo</span>
           <div class="v3p-seg" role="group" aria-label="Mi equipo">
             <button data-act="pref-sq" data-v="a" class="${prefSq !== 'b' ? 'on' : ''}">Primera A</button><button data-act="pref-sq" data-v="b" class="${prefSq === 'b' ? 'on' : ''}">Primera B</button>
-          </div></div>
+          </div></div>`}
         <button class="v3p-item" data-act="notif"><span>Notificaciones de goles y resultados</span><b class="${on ? 'ok' : ''}">${on ? 'Activadas' : 'Activar'}</b></button>
         <button class="v3p-item" data-act="search"><span>Buscar mi ficha de jugador</span><b>Buscar</b></button>
       </section>
@@ -335,7 +377,13 @@
   }
   function pageFromHash() {
     const h = location.hash.replace('#', '');
-    if (h === 'juegos' || h === 'perfil') { if (pageOn !== h) openPage(h, true); return true; }
+    const [base, sub] = h.split('/');
+    if (base === 'juegos') {
+      if (pageOn !== 'juegos') openPage('juegos', true, sub || '');
+      else if ((sub || '') !== juegoOn) setJuego(sub || '', true);
+      return true;
+    }
+    if (h === 'perfil') { if (pageOn !== h) openPage(h, true); return true; }
     if (pageOn) leavePage();
     return false;
   }
@@ -417,7 +465,7 @@
       'renderLandingCardStats'].forEach(name => {
       const orig = window[name];
       if (typeof orig !== 'function' || orig.__v3) return;
-      const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha'].includes(name);
+      const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha', 'goToPlayer'].includes(name);
       const wrapped = function () { if (leaves) leavePage(); const r = orig.apply(this, arguments); queueSync(); return r; };
       wrapped.__v3 = true;
       window[name] = wrapped;
@@ -451,6 +499,11 @@
     const home = document.createElement('div');
     home.className = 'v3-home';
 
+    // Portada (títulos que rotan / ficha del partido del día): redesign/portada.js
+    const portada = document.createElement('section');
+    portada.id = 'v3-portada';
+    home.appendChild(portada);
+
     const hero = document.createElement('section');
     hero.className = 'v3-hero';
     hero.innerHTML = PITCH_SVG;
@@ -475,15 +528,22 @@
     const row = $('.next-match-row', landing), car = $('.pm-carousel-wrap', landing);
     if (row) matches.appendChild(row);
     if (car) matches.appendChild(car);
-    home.appendChild(matches);
+    // "Ahora" (partidos / aviso de pretemporada) al lado de "Tus juegos"
+    const nowRow = document.createElement('div');
+    nowRow.className = 'v3-now-row';
+    nowRow.appendChild(matches);
+    const tj = document.createElement('aside');
+    tj.id = 'v3-tj';
+    nowRow.appendChild(tj);
+    home.appendChild(nowRow);
     const champ = document.createElement('section');
     champ.id = 'v3-champ';
     home.appendChild(champ);
     const games = document.createElement('button');
     games.className = 'v3-games';
     games.dataset.nav = 'juegos';
-    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b><em>Creá tu cuenta, pronosticá cada fecha, armá tu 11 y votá la figura de cada partido.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
-    home.appendChild(games);
+    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · Prode, Gran DT y Figura</small><b>Jugá con tu cuenta</b><em>Pronosticá los partidos, armá tu equipo con jugadores de Primera A y B, competí en ligas con amigos y votá al mejor de cada partido.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
+    void games; // reemplazado por "Tus juegos"
     // Reusa el texto "Partidos en vivo"/"Próximos partidos" que ya calcula renderLandingNextMatch
     const lbl = $('#pm-carousel-label');
     if (lbl) new MutationObserver(() => { $('#v3-matches-title').textContent = lbl.textContent || 'Próximos partidos'; }).observe(lbl, { childList: true, characterData: true, subtree: true });
@@ -507,10 +567,24 @@
         <div id="v3-club-nums"></div>
       </div>`;
     home.appendChild(extra);
+    const dato = document.createElement('section');
+    dato.id = 'v3-dato';
+    dato.className = 'v3-card dd';
+    dato.addEventListener('click', e => { const b = e.target.closest('[data-player]'); if (b) openPlayer(b.dataset.player); });
+    home.appendChild(dato);
 
     landing.appendChild(home);
     renderHeroStats();
     initLeaders();
+    montarPortada();
+  }
+  // portada.js carga después de este archivo: se monta cuando está lista
+  function montarPortada(intentos) {
+    if (!window.csbPortada) { if ((intentos || 0) < 40) setTimeout(() => montarPortada((intentos || 0) + 1), 250); return; }
+    window.csbPortada.mount($('#v3-portada'));
+    window.csbPortada.mountJuegos($('#v3-tj'));
+    const pintarDato = () => { const d = $('#v3-dato'); if (d) { const h = window.csbPortada.datoHtml(); d.innerHTML = h; d.hidden = !h; } };
+    pintarDato(); ensureNido().then(pintarDato);
   }
 
   function homeHasMatch() {
@@ -1442,15 +1516,19 @@
       ? `<section class="mh-hero live"><div class="mh-sec"><b><i class="mh-live-dot"></i>En vivo</b></div><div class="mh-matches" data-noptr>${liveK.map(mhMatch).join('')}</div><button class="mh-vivo-btn" data-act="vivo">Seguir el partido en vivo</button></section>`
       : ms ? `<section class="mh-hero"><div class="mh-sec"><b>Próximos partidos</b><button data-nav="posiciones">Fixture ›</button></div><div class="mh-matches" data-noptr>${ms}</div></section>`
       : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido aparece acá.</span></section>`;
+    void champs; void tit;
+    const pt = window.csbPortada;
     const html = `
+      ${pt ? '<section id="v3-portada-m"></section><section id="v3-tj-m"></section>' : ''}
       ${hero}
-      ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
-      ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
-      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · con el Apertura 2027</small><b>Prode, Gran DT y Figura del partido</b></span><i>›</i></button>
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
-      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
-    if (home.__last !== html) { home.innerHTML = html; home.__last = html; }
+      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>
+      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}`;
+    if (home.__last !== html) {
+      home.innerHTML = html; home.__last = html;
+      if (pt) { pt.mount($('#v3-portada-m')); pt.mountJuegos($('#v3-tj-m')); }
+    }
   }
   function buildMHome() {
     const landing = $('#landing');
@@ -1469,6 +1547,7 @@
       if (mf && g('goToMatchFecha')) goToMatchFecha(mf.dataset.fechaNav, mf.dataset.fechaLoc);
     });
     renderMHome();
+    if (!window.csbPortada) { let n = 0; const t = setInterval(() => { if (window.csbPortada || ++n > 40) { clearInterval(t); renderMHome(); } }, 250); }
     const keep = f => () => (window._csbKeepScroll ? window._csbKeepScroll(f) : f());
     setInterval(keep(renderMHome), 60000);
     setTimeout(() => ensureNido().then(keep(renderMHome)), 1800);
@@ -1621,12 +1700,16 @@
     initApp();
     sync(); syncNotif(); syncUpdated();
     pageFromHash();
+    // Al entrar/salir de la cuenta se redibuja Perfil (lo de abajo depende de eso)
+    let cuSt = null;
+    const cuHook = () => { if (!window.csbCuenta || window.csbCuenta.__v3) return; window.csbCuenta.__v3 = true; window.csbCuenta.onChange(e => { const k = e.conectado + '|' + e.listo; if (k !== cuSt) { cuSt = k; if (pageOn === 'perfil') renderPage('perfil'); } }); if (pageOn === 'perfil') renderPage('perfil'); };
+    cuHook(); setTimeout(cuHook, 1500); setTimeout(cuHook, 5000);
     // El aviso VIVO depende de los datos que llegan cada minuto
     setInterval(queueSync, 20000);
     // Las cifras del hero dependen de la tabla en vivo — se refrescan cuando llega.
     let tries = 0;
     const iv = setInterval(() => { renderHeroStats(); if (++tries > 40 || (ownRow('a') && ownRow('b'))) clearInterval(iv); }, 1500);
-    window.v3 = { openSearch, openH2H, compareWith, goTab, goHome, goNido, switchSquad, sync };
+    window.v3 = { openSearch, openH2H, compareWith, goTab, goHome, goNido, switchSquad, sync, ensureNido };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
