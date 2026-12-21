@@ -66,9 +66,9 @@
   function fotoDe(p) {
     if (!p) return '';
     if (p.foto_url) return p.foto_url;
-    if (p.jugador && window._playerAvatarInner) {
-      const m = /src="([^"]+)"/.exec(window._playerAvatarInner(p.jugador) || '');
-      if (m) return new URL(m[1], location.origin + '/').href;
+    if (p.jugador) {
+      const u = window._playerPhotoClub ? window._playerPhotoClub(p.jugador) : null;
+      if (u) return new URL(u, location.origin + '/').href;
     }
     return '';
   }
@@ -101,11 +101,26 @@
     dibujar();
   }
   async function salir() { const c = client(); if (c) await c.auth.signOut(); st.ui = {}; }
+  // Fotos de los jugadores verificados que subieron una propia: reemplazan
+  // la del plantel en toda la página (ver _playerPhotoUrl en index.html).
+  const normK = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  try { window.CSB_FOTOS_CUENTA = JSON.parse(localStorage.getItem('csb-fotos-cuenta') || '{}') || {}; } catch (e) { window.CSB_FOTOS_CUENTA = {}; }
+  async function cargarFotosJugadores() {
+    const c = client(); if (!c) return;
+    const { data, error } = await c.from('perfiles').select('jugador,foto_url').not('jugador', 'is', null).not('foto_url', 'is', null);
+    if (error) return;
+    const m = {}; (data || []).forEach(r => { m[normK(r.jugador)] = r.foto_url; });
+    const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
+    window.CSB_FOTOS_CUENTA = m;
+    try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
+    if (JSON.stringify(m) !== antes && typeof window.refreshCurrentView === 'function') { try { window.refreshCurrentView(); } catch (e) {} }
+  }
   async function guardar(cambios) {
     const c = client(); if (!c || !uid()) return false;
     const { data, error } = await c.from('perfiles').update(cambios).eq('id', uid()).select().maybeSingle();
     if (error) { st.error = 'No se pudo guardar: ' + error.message; dibujar(); return false; }
     if (data) st.perfil = data;
+    if ('foto_url' in cambios) cargarFotosJugadores().catch(() => {});
     return true;
   }
   // Recorta la foto al cuadrado del centro y la achica a 480 px antes de subirla
@@ -352,6 +367,7 @@
     st.session = data.session;
     await cargar().catch(() => {});
     st.ready = true; avisar();
+    cargarFotosJugadores().catch(() => {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

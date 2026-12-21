@@ -5932,9 +5932,13 @@ const PLAYER_PHOTOS = {
 };
 function _playerPhotoUrl(nombre) {
   const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
-  return PLAYER_PHOTOS[k] || null;
+  // Jugador verificado con foto propia en su cuenta: esa reemplaza la del plantel
+  const cuenta = window.CSB_FOTOS_CUENTA && window.CSB_FOTOS_CUENTA[k];
+  return cuenta || PLAYER_PHOTOS[k] || null;
 }
 window._playerPhotoUrl = _playerPhotoUrl;
+// Solo la foto del club (sin la de la cuenta), para "Usar mi foto del plantel"
+window._playerPhotoClub = n => PLAYER_PHOTOS[String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim()] || null;
 // Foto completa (sin recortar) para verla en grande al tocar el avatar del
 // perfil: fotos/full/<mismo archivo>. Si no está, se muestra la recortada.
 function _csbPhotoZoom(nombre) {
@@ -25254,7 +25258,7 @@ if (window.__OG_BUILD__) {
 <script>window.CSB_SUPABASE = { url: 'https://fqxkabguimryhqdvocnb.supabase.co', key: 'sb_publishable_Md5PHBk4pL0sAyyuzRnUxA_6kvKLWzR' };</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 <script src="/redesign/csb-v3.js?v=20261221k" defer></script>
-<script src="/redesign/cuenta.js?v=6" defer></script>
+<script src="/redesign/cuenta.js?v=7" defer></script>
 <script src="/redesign/figura.js?v=6" defer></script>
 <script src="/redesign/prode.js?v=6" defer></script>
 <script src="/redesign/gdt.js?v=11" defer></script>
