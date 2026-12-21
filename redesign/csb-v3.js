@@ -31,7 +31,7 @@
   const getNavStackLen = () => safe(() => _navStack.length) || 0;
 
   const TABS = ['resumen', 'posiciones', 'jugadores', 'historial', 'graficos'];
-  const TAB_TITLES = ['Resumen', 'En Vivo', 'Jugadores', 'Historial vs Clubes', 'Torneos'];
+  const TAB_TITLES = ['Historia del club', 'Torneo actual', 'Estadísticas', 'Historial vs clubes', 'Todos los torneos'];
   const TAB_TITLES_M = ['Historia', 'Torneo', 'Estadísticas', 'vs Clubes', 'Torneos'];
 
   // ── Íconos (trazos simples, mismo grosor en todo el shell) ──
