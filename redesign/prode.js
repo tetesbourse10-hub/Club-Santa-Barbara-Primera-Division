@@ -301,7 +301,7 @@
     const st = estadoTxt(p);
     return `<div class="pd-lrow${S.mios[p.id] ? ' done' : ''}">
         ${equipoHtml(p.local)}
-        <div class="pd-score">${stepper(p, 'gf', valor(p, 'gf'), dis)}<i>–</i>${stepper(p, 'gc', valor(p, 'gc'), dis)}</div>
+        <div class="pd-score">${stepper(p, 'gf', valor(p, 'gf'), dis)}<i>:</i>${stepper(p, 'gc', valor(p, 'gc'), dis)}</div>
         ${equipoHtml(p.visitante)}
         ${st ? `<small class="pd-st${S.mios[p.id] || S.guardado[p.id] === 'ok' ? ' ok' : ''}">${esc(st)}</small>` : ''}
       </div>`;

@@ -4557,3 +4557,8 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pd-lrow .pd-step output { min-width: 22px; font-size: 1.3rem; }
 .pd-lrow > small { position: absolute; right: 12px; bottom: -1px; font-size: .58rem; transform: translateY(50%); background: var(--v3-bg); padding: 0 6px; border-radius: 6px; }
 @media (max-width: 420px) { .pd-lrow { padding: 10px 8px; } .pd-lrow .pd-team b { font-size: .7rem; } .pd-lrow .pd-crest { display: none; } }
+.pd-lrow .pd-score { gap: 8px; }
+.pd-lrow .pd-score > i { color: var(--v3-muted); }
+.pd-lrow .pd-step output { min-width: 32px; padding: 1px 0; border-radius: 8px; background: var(--v3-bg-2); border: 1px solid var(--v3-line); font-size: 1.15rem; }
+.pd-lrow .pd-step button { border-color: transparent; background: none; color: var(--v3-muted); }
+.pd-lrow .pd-step button:not(:disabled):hover { color: var(--v3-text); background: var(--v3-surface-3); }
