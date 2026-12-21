@@ -83,6 +83,12 @@
     const key = A.length + '|' + B.length + '|' + nido.length;
     if (poolCache && key === poolKey) return poolCache;
     const hist = {}; nido.forEach(p => { hist[p.nombre] = p; });
+    // Puesto según las planillas de los partidos (para los que todavía no están en El Nido)
+    const posPartidos = {};
+    ['a', 'b'].forEach(eq => (safe(() => (eq === 'a' ? DATA_A : DATA_B).apertura) || []).forEach(m => (m.jugadores || []).forEach(j => {
+      if (!j.nombre || !j.pos) return; const c = posPartidos[j.nombre] || (posPartidos[j.nombre] = {}); c[j.pos] = (c[j.pos] || 0) + 1;
+    })));
+    const posMasUsada = n => { const c = posPartidos[n]; return c ? Object.entries(c).sort((x, y) => y[1] - x[1])[0][0] : ''; };
     const por = {};
     [[A, 'a'], [B, 'b']].forEach(([l, eq]) => l.forEach(j => {
       if (!j || !j.nombre) return;
@@ -91,13 +97,14 @@
     }));
     const lista = Object.entries(por).map(([nombre, { s, eq }]) => {
       const h = hist[nombre] || {};
-      const linea = lineaDe(h.pos || s.pos || 'MC');
+      const posTxt = h.pos || posMasUsada(nombre) || s.pos || '';
+      const linea = lineaDe(posTxt || 'MC');
       const pj = s.pj || 0;
       const ppgS = pj ? (P.titular * (s.titular || 0) + P.entro * (s.entro || 0) + P.gol[linea] * (s.goles || 0) + P.asist * (s.asist || 0) + P.roja * (s.rojas || 0)) / pj + P.valla[linea] * (h.vallasProm || 0) : 0;
       const ppgH = h.pj ? (P.titular * (h.titular || 0) + P.entro * (h.suplente || 0) + P.gol[linea] * (h.goles || 0) + P.asist * (h.asist || 0) + P.valla[linea] * (h.vallas || 0) + P.roja * (h.rojas || 0)) / h.pj : 0;
       const ppg = pj >= 3 ? 0.65 * ppgS + 0.35 * ppgH : (pj ? 0.4 * ppgS + 0.6 * ppgH : ppgH * 0.8);
       const valor = ppg * (0.45 + 0.55 * Math.min(1, pj / 10));
-      return { nombre, eq, linea, pos: h.pos || s.pos || '', pj, ppg: Math.round(ppg * 10) / 10, valor };
+      return { nombre, eq, linea, pos: posTxt, pj, ppg: Math.round(ppg * 10) / 10, valor };
     });
     const orden = [...lista].sort((x, y) => x.valor - y.valor);
     orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((4 + 8 * pct) * 2) / 2; });
