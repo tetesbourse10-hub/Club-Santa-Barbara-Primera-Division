@@ -941,6 +941,7 @@
   }
 
   // ════════════════ CARA A CARA ════════════════
+  const enCurso = t => t.live && !safe(() => _csbLigaTerminada(t.k === 'a' ? DATA_A : DATA_B, _csbLigaNombre(t.k === 'a')));
   const h2h = { mode: 'pp', l: null, r: null, lp: 'all', rp: 'all', self: null, sl: '', sr: '', tl: '', tr: '', ppOpen: null };
   const matchCache = {};
   function playerMatches(nombre) {
@@ -1173,7 +1174,7 @@
   }
   function teamSelect(side, val) {
     const camps = teamCampaigns();
-    const lbl = t => `${t.k === 'a' ? 'Primera A' : 'Primera B'} · ${t.competencia} ${t.anio}${t.pos ? ' · ' + t.pos : ''}${t.live ? ' (actual)' : ''}`;
+    const lbl = t => `${t.k === 'a' ? 'Primera A' : 'Primera B'} · ${t.competencia} ${t.anio}${t.pos ? ' · ' + t.pos : ''}${enCurso(t) ? ' (actual)' : ''}`;
     const years = [...new Set(camps.map(t => t.anio))];
     return `<div class="v3-h2h-pick" data-side="${side}"><label>Equipo ${side === 'l' ? '1' : '2'}</label>
       <select class="v3-h2h-period v3-h2h-team" data-team="${side}">${years.map(y => `<optgroup label="${y}">${camps.filter(t => t.anio === y).map(t => `<option value="${esc(t.id)}"${t.id === val ? ' selected' : ''}>${esc(lbl(t))}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
@@ -1285,7 +1286,7 @@
       if (!A || !B) { body.innerHTML = '<div class="v3-h2h-rows"><div class="v3-empty">Elegí dos campañas para compararlas.</div></div>'; return; }
       const tcard = (t, side) => `<div class="v3-h2h-card v3-h2h-tcard" data-side="${side}">
         <span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${t.k.toUpperCase()}</b></span>
-        <div><div class="v3-h2h-card-name">${esc(t.competencia)} ${t.anio}</div><div class="v3-h2h-card-sub">Primera ${t.k.toUpperCase()} · ${esc(t.pos || '—')}${t.live ? ' · torneo actual' : ''}</div></div></div>`;
+        <div><div class="v3-h2h-card-name">${esc(t.competencia)} ${t.anio}</div><div class="v3-h2h-card-sub">Primera ${t.k.toUpperCase()} · ${esc(t.pos || '—')}${enCurso(t) ? ' · torneo actual' : ''}</div></div></div>`;
       const r = compareRows(TEAM_ROWS, teamStats(A), teamStats(B), {});
       const nm = t => `${t.competencia} ${t.anio}`;
       body.innerHTML = `<div class="v3-h2h-cards">${tcard(A, 'l')}${tcard(B, 'r')}</div><div class="v3-h2h-rows">${r.html}</div>${verdictHtml(r, nm(A), nm(B), 'Los torneos pueden tener distinta cantidad de partidos: mirá la efectividad y los promedios por partido.')}`;
