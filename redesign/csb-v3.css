@@ -4508,3 +4508,30 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .v3j-banner.v3p-gold img { object-position: center 50%; }
   .v3j-banner.v3p-blue img { object-position: center 50%; }
 }
+/* ── Banners con foto (El Nido y juegos), v2: la foto se funde de a poco
+   hacia el texto (máscara), sin cortes ni bordes duros ── */
+@media (min-width: 769px) {
+  .nv3-hero { min-height: 320px !important; background: radial-gradient(520px 260px at 0% 100%, rgba(52,209,123,.12), transparent 70%), #081610 !important; }
+  .nv3-hero > * { position: relative; z-index: 1; }
+  .nv3-hero::before { display: block !important; content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: auto; width: 62%; height: auto; border: 0; border-radius: 0; box-shadow: none; z-index: 0;
+    background: url(/fotos/portada/nido-1.webp?v=3) center 30%/cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.85) 48%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.85) 48%, #000 70%); }
+}
+@media (min-width: 1025px) {
+  .v3j-banner { height: 260px; min-height: 0 !important; background: radial-gradient(520px 260px at 0% 100%, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%), #081610 !important; }
+  .v3j-banner img { left: auto !important; right: 0 !important; width: 62% !important;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.85) 48%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.85) 48%, #000 70%); }
+  .v3j-bn-shade { background: none !important; }
+  .v3j-bn-body { max-width: 48% !important; }
+  .v3j-banner.v3p-green img { object-position: center 28% !important; }
+  .v3j-banner.v3p-gold img { object-position: center 42% !important; }
+  .v3j-banner.v3p-blue img { object-position: center 45% !important; }
+}
+@media (max-width: 1024px) {
+  .v3j-banner { min-height: 0 !important; height: 190px; }
+  .v3j-banner img { left: 0 !important; width: 100% !important; }
+  .v3j-bn-shade { background: linear-gradient(0deg, rgba(6,16,10,.95) 12%, rgba(6,16,10,.6) 45%, rgba(6,16,10,.1) 85%, rgba(6,16,10,0) 100%) !important; }
+  .v3j-banner.v3p-green img { object-position: center 30% !important; }
+  .v3j-banner.v3p-gold img { object-position: 70% 40% !important; }
+  .v3j-banner.v3p-blue img { object-position: 60% 40% !important; }
+}
