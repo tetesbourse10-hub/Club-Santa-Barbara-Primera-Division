@@ -128,7 +128,7 @@
         <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
           <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
         </div>
-        <small>Cambia lo que ves en Partidos y en Estadísticas del plantel</small>
+        <small>Cambia Partidos y Estadísticas. El Nido y Cara a cara muestran A + B juntas.</small>
       </div>
       <div class="v3-nav-label">Partidos</div>
       <div class="v3-nav">
@@ -140,7 +140,7 @@
       <div class="v3-nav-label">Jugadores</div>
       <div class="v3-nav">
         ${navItem('nido', 'El Nido', I.nido, '<span class="v3-ab">A + B</span>')}
-        ${navItem('jugadores', 'Estadísticas del plantel', I.jugadores, '<span class="v3-ab v3-ab-sq" id="v3-sb-sqmini">A</span>')}
+        ${navItem('jugadores', 'Estadísticas', I.jugadores, '<span class="v3-ab v3-ab-sq" id="v3-sb-sqmini">A</span>')}
         ${navItem('h2h', 'Cara a cara', I.h2h, '<span class="v3-ab">A + B</span>')}
       </div>
       <div class="v3-nav-label">Juegos <span class="v3-new">NUEVO</span></div>

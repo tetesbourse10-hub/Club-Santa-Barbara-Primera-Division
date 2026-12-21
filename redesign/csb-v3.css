@@ -4416,3 +4416,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .v3-nav-games .v3-nav-item svg { opacity: .7; }
 .v3-nav-label .v3-new { margin-left: 6px; vertical-align: middle; }
 .v3-nav-me { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--v3-line); }
+.v3-nav-label .v3-new { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.08em; color: var(--v3-brand-ink); background: var(--v3-brand); border-radius: 6px; padding: 2px 6px; }
+#v3-sidebar .v3-nav-label { padding: 12px 10px 4px; }
+#v3-sidebar .v3-nav-item { padding: 7px 12px; }
+#v3-sidebar .v3-sb-sq { margin-top: 8px; }
