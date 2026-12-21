@@ -33,7 +33,7 @@
     b: ['partidoB-09', 'partidoB-03', 'partidoB-08', 'partidoB-02', 'partidoB-10', 'partidoB-04', 'partidoB-07', 'partidoB-05', 'partidoB-01', 'partidoB-06'],
   };
   // Posición de cada foto (para que la cara/el grupo no quede tapado por el texto)
-  const POS = { 'partidoB-01': 'center 45%', 'partidoB-05': 'center 60%', 'partidoB-06': 'center 60%', 'partidoB-07': 'center 35%', 'partidoA-05': 'center 55%', 'partidoA-02': 'center 45%', 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 68%', 'aperturaD24-2': 'center 63%', 'ascensoC24-1': 'center 75%', 'ascensoC24-2': 'center 85%' };
+  const POS = { 'partidoB-01': 'center 45%', 'partidoB-05': 'center 60%', 'partidoB-06': 'center 60%', 'partidoB-07': 'center 35%', 'partidoA-05': 'center 55%', 'partidoA-02': 'center 45%', 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 68%', 'aperturaD24-2': 'center 63%', 'ascensoC24-1': 'center 75%', 'ascensoC24-2': 'center 66%' };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safe = f => { try { return f(); } catch (e) { return undefined; } };
