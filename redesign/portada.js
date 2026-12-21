@@ -9,14 +9,14 @@
 (function () {
   'use strict';
   const TZ = 'America/Argentina/Buenos_Aires';
-  const V = '1';
+  const V = '2';
   const foto = n => `/fotos/portada/${n}.webp?v=${V}`;
 
   // ── Títulos que rotan en la portada (en este orden) ──
   const TITULOS = [
     { id: 'doble26', equipo: 'a', kicker: 'Temporada 2026 · Primera A', titulo: 'Doble<br>campeón',
       texto: 'Ganó el Clausura AIFA A con 33 puntos y la Copa Challenger ante Regatas por penales.',
-      fotos: ['clausura26-1', 'clausura26-3', 'challenger26-3', 'clausura26-4'],
+      fotos: ['clausura26-1', 'clausura26-3', 'clausura26-5', 'challenger26-3', 'clausura26-4'],
       botones: [{ t: 'Ver el Clausura', nav: 'liga', sq: 'a', main: true }, { t: 'La final de la Challenger', act: 'challenger' }] },
     { id: 'challenger26', equipo: 'a', kicker: 'Copa Challenger 2026 · Primera A', titulo: 'Campeones de<br>la Challenger',
       texto: 'Final contra Regatas: 1-1 en los 90 minutos y 4-3 por penales.',
@@ -25,18 +25,19 @@
   ];
   // Fotos de fondo al entrar a cada torneo ganado (Todos los torneos)
   const FONDOS = {
-    actual: { soloA: true, kicker: 'Primera A · Campeón', titulo: 'Clausura AIFA A 2026', fotos: ['clausura26-1', 'clausura26-3', 'clausura26-4', 'clausura26-2'] },
+    actual: { soloA: true, kicker: 'Primera A · Campeón', titulo: 'Clausura AIFA A 2026', fotos: ['clausura26-1', 'clausura26-3', 'clausura26-5', 'clausura26-4', 'clausura26-2'] },
     'challenger-2026a': { kicker: 'Primera A · Campeón', titulo: 'Copa Challenger 2026', fotos: ['challenger26-1', 'challenger26-2', 'challenger26-3'] },
     'apertura-2024d-b': { kicker: 'Primera B · Campeón', titulo: 'Apertura AIFA D 2024', fotos: ['aperturaD24-1', 'aperturaD24-2'] },
     'clausura-2024c-b': { kicker: 'Primera B · Ascenso', titulo: 'Clausura AIFA C 2024', fotos: ['ascensoC24-1', 'ascensoC24-2'] },
   };
   // Fotos para los días de partido de cada plantel (rotan por fecha)
   const FOTOS_PARTIDO = {
-    a: ['clausura26-4', 'clausura26-3', 'challenger26-3', 'clausura26-1'],
+    a: ['partidoA-01', 'clausura26-4', 'partidoA-02', 'partidoA-03', 'clausura26-3', 'partidoA-04', 'partidoA-05', 'challenger26-3',
+        'partidoA-06', 'partidoA-07', 'clausura26-1', 'partidoA-08', 'partidoA-09', 'clausura26-5', 'partidoA-10', 'partidoA-11'],
     b: ['ascensoC24-1', 'aperturaD24-2', 'ascensoC24-2', 'aperturaD24-1'],
   };
   // Posición de cada foto (para que la cara/el grupo no quede tapado por el texto)
-  const POS = { 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 60%', 'aperturaD24-2': 'center 70%', 'ascensoC24-1': 'center 70%' };
+  const POS = { 'partidoA-05': 'center 55%', 'partidoA-02': 'center 45%', 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 60%', 'aperturaD24-2': 'center 70%', 'ascensoC24-1': 'center 70%' };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safe = f => { try { return f(); } catch (e) { return undefined; } };
