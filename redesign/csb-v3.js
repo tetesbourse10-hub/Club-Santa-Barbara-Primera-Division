@@ -123,27 +123,34 @@
       <div class="v3-nav">
         ${navItem('home', 'Inicio', I.home)}
       </div>
-      <div class="v3-nav-label">Plantel <span class="v3-sq-tag" id="v3-sb-sqtag" data-sq="a">Primera A</span></div>
-      <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
-        <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
+      <div class="v3-sb-sq">
+        <div class="v3-sb-sq-h"><span>Estás viendo</span><span class="v3-sq-tag" id="v3-sb-sqtag" data-sq="a">Primera A</span></div>
+        <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
+          <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
+        </div>
+        <small>Cambia lo que ves en Partidos y en Estadísticas del plantel</small>
       </div>
       <div class="v3-nav-label">Partidos</div>
       <div class="v3-nav">
-        ${navItem('posiciones', 'En Vivo · Torneo', I.vivo, '<span class="v3-live-tag">VIVO</span>')}
+        ${navItem('posiciones', 'Torneo actual', I.vivo, '<span class="v3-live-tag">VIVO</span>')}
         ${navItem('graficos', 'Todos los torneos', I.torneos)}
-        ${navItem('historial', 'Historial vs Clubes', I.historial)}
+        ${navItem('historial', 'Historial vs clubes', I.historial)}
         ${navItem('resumen', 'Historia del club', I.resumen)}
       </div>
-      <div class="v3-nav-label">El Nido</div>
+      <div class="v3-nav-label">Jugadores</div>
       <div class="v3-nav">
-        ${navItem('nido', 'El Nido', I.nido)}
-        ${navItem('jugadores', 'Estadísticas jugadores', I.jugadores)}
-        ${navItem('h2h', 'Cara a cara', I.h2h)}
+        ${navItem('nido', 'El Nido', I.nido, '<span class="v3-ab">A + B</span>')}
+        ${navItem('jugadores', 'Estadísticas del plantel', I.jugadores, '<span class="v3-ab v3-ab-sq" id="v3-sb-sqmini">A</span>')}
+        ${navItem('h2h', 'Cara a cara', I.h2h, '<span class="v3-ab">A + B</span>')}
       </div>
-      <div class="v3-nav-label">Comunidad</div>
-      <div class="v3-nav">
-        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">NUEVO</span>')}
-        ${navItem('perfil', 'Perfil', I.user)}
+      <div class="v3-nav-label">Juegos <span class="v3-new">NUEVO</span></div>
+      <div class="v3-nav v3-nav-games">
+        <a class="v3-nav-item" href="#juegos/prode" data-jlink="prode">${I.juegos}<span>Prode</span></a>
+        <a class="v3-nav-item" href="#juegos/gdt" data-jlink="gdt">${I.juegos}<span>Gran DT</span></a>
+        <a class="v3-nav-item" href="#juegos/figura" data-jlink="figura">${I.juegos}<span>Figura del partido</span></a>
+      </div>
+      <div class="v3-nav v3-nav-me">
+        ${navItem('perfil', 'Mi perfil', I.user)}
       </div>
       <div class="v3-sb-foot">
         <button class="v3-notif-btn" data-act="notif"><span class="v3-notif-ico" id="v3-notif-ico">🔕</span><span id="v3-notif-txt">Activar notificaciones</span></button>
@@ -340,6 +347,7 @@
     $$('.v3j-seg [data-juego]', root).forEach(b => { b.classList.toggle('on', b.dataset.juego === k); b.setAttribute('aria-selected', b.dataset.juego === k); });
     if (k) document.title = `${JUEGOS[k].t} · Club Santa Bárbara`;
     resumenJuegos();
+    queueSync();
     if (cambio) window.scrollTo(0, 0);
   }
   function resumenJuegos() {
@@ -427,6 +435,9 @@
     $$('.v3-squad-switch button, .v3-top-sq button').forEach(b => b.classList.toggle('active', b.dataset.sq === showSq));
     const tag = $('#v3-sb-sqtag');
     if (tag) { tag.dataset.sq = showSq; tag.textContent = showSq === 'b' ? 'Primera B' : 'Primera A'; }
+    const mini = $('#v3-sb-sqmini'); if (mini) mini.textContent = showSq === 'b' ? 'B' : 'A';
+    $$('#v3-sidebar [data-jlink]').forEach(a => a.classList.toggle('active', pageOn === 'juegos' && juegoOn === a.dataset.jlink));
+    const jb = $('#v3-sidebar [data-nav="juegos"]'); void jb;
     // La pastilla dorada del torneo arriba a la derecha (heredada del diseño
     // viejo, #section-badge) ya no se muestra: el torneo figura en la
     // cabecera de cada sección.
