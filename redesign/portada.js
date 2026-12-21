@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const TZ = 'America/Argentina/Buenos_Aires';
-  const V = '2';
+  const V = '3';
   const foto = n => `/fotos/portada/${n}.webp?v=${V}`;
 
   // ── Títulos que rotan en la portada (en este orden) ──
@@ -34,10 +34,10 @@
   const FOTOS_PARTIDO = {
     a: ['partidoA-01', 'clausura26-4', 'partidoA-02', 'partidoA-03', 'clausura26-3', 'partidoA-04', 'partidoA-05', 'challenger26-3',
         'partidoA-06', 'partidoA-07', 'clausura26-1', 'partidoA-08', 'partidoA-09', 'clausura26-5', 'partidoA-10', 'partidoA-11'],
-    b: ['ascensoC24-1', 'aperturaD24-2', 'ascensoC24-2', 'aperturaD24-1'],
+    b: ['partidoB-09', 'partidoB-03', 'partidoB-08', 'partidoB-02', 'partidoB-10', 'partidoB-04', 'partidoB-07', 'partidoB-05', 'partidoB-01', 'partidoB-06'],
   };
   // Posición de cada foto (para que la cara/el grupo no quede tapado por el texto)
-  const POS = { 'partidoA-05': 'center 55%', 'partidoA-02': 'center 45%', 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 60%', 'aperturaD24-2': 'center 70%', 'ascensoC24-1': 'center 70%' };
+  const POS = { 'partidoB-01': 'center 45%', 'partidoB-05': 'center 60%', 'partidoB-06': 'center 60%', 'partidoB-07': 'center 35%', 'partidoA-05': 'center 55%', 'partidoA-02': 'center 45%', 'clausura26-2': 'center 30%', 'aperturaD24-1': 'center 60%', 'aperturaD24-2': 'center 70%', 'ascensoC24-1': 'center 70%' };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safe = f => { try { return f(); } catch (e) { return undefined; } };
