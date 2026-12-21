@@ -47,12 +47,22 @@
     if (!eq) return null;
     return armarPartido(eq, detail);
   }
+  // Resultado con los goles de Santa Bárbara primero (la planilla lo guarda local-visitante)
+  function resultadoCSB(eq, detail) {
+    if (!detail.resultado) return null;
+    try {
+      const d = datos(eq); const pm = ((d && d.partidos) || []).find(x => String(x.fecha) === String(detail.fecha));
+      const g = window._csbGoles ? window._csbGoles(Object.assign({}, detail, { local: detail.local || (pm && pm.local) })) : null;
+      if (g && g.csb != null && g.riv != null) return g.csb + '-' + g.riv;
+    } catch (e) {}
+    return detail.resultado;
+  }
   function armarPartido(eq, detail) {
     const fecha = isoDe(detail.dia); if (!fecha) return null;
     const jugo = (detail.jugadores || []).filter(j => j.titular || j.entro);
     return {
       id: `${eq}-${fecha}`, equipo: eq, fecha, rival: detail.rival || '', nFecha: detail.fecha,
-      resultado: detail.resultado || null, jugado: detail.resultado != null && detail.resultado !== '' && !detail.estadoVivo,
+      resultado: resultadoCSB(eq, detail), jugado: detail.resultado != null && detail.resultado !== '' && !detail.estadoVivo,
       jugadores: jugo.map(j => ({ nombre: j.nombre, pos: j.pos || '', goles: j.goles || 0, asist: j.asist || 0, titular: !!j.titular })),
     };
   }
