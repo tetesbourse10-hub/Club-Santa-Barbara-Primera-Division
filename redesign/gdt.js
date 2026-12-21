@@ -242,9 +242,9 @@
   function dibujar() {
     if (!rootEl || !rootEl.isConnected) return;
     const e = est();
-    const tabs = [['equipo', 'Mi equipo'], ['puntos', 'Puntos'], ['rank', 'Ranking']];
+    const tabs = [['equipo', 'Mi equipo'], ['puntos', 'Puntos'], ['rank', 'Ranking'], ['precios', 'Precios']];
     let cuerpo = !S.cargado ? `<p class="pd-fine pd-pad">${S.error ? esc(S.error) : 'Cargando…'}</p>`
-      : S.tab === 'equipo' ? vistaEquipo(e) : S.tab === 'puntos' ? vistaPuntos(e) : vistaRanking(e);
+      : S.tab === 'equipo' ? vistaEquipo(e) : S.tab === 'puntos' ? vistaPuntos(e) : S.tab === 'precios' ? vistaPrecios() : vistaRanking(e);
     const foco = document.activeElement && document.activeElement.id && (rootEl.contains(document.activeElement) || document.activeElement.closest('#gd-sheet-root')) ? document.activeElement.id : null;
     rootEl.innerHTML = `<section class="pd gd">
         <div class="pd-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-gd="tab" data-v="${k}">${l}</button>`).join('')}</div>
@@ -342,6 +342,17 @@
         </article>`).join('')}`;
   }
 
+  function vistaPrecios() {
+    const f = S.precLinea || 'todos';
+    const lista = Object.values(pool()).filter(p => f === 'todos' || p.linea === f)
+      .sort((a, b) => b.precio - a.precio || b.ppg - a.ppg || a.nombre.localeCompare(b.nombre, 'es'));
+    const chips = [['todos', 'Todos'], ['ARQ', 'Arqueros'], ['DEF', 'Defensores'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
+    return `<div class="gd-forms" role="group" aria-label="Puesto">${chips.map(([k, l]) => `<button data-gd="prec" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido de este año y de su historia, y de cuánto jugó este año. Se actualiza solo con cada fecha.</p>
+      <div class="pd-rows">${lista.map((p, i) => `<div class="pd-row"><span class="pd-pos">${i + 1}</span><span class="pd-av">${foto(p.nombre)}</span>
+        <span class="pd-rn"><b>${esc(p.nombre)}</b><small>${esc(NOMBRE_LINEA[p.linea])} · Primera ${p.eq.toUpperCase()} · ${p.pj} PJ · ${p.ppg.toFixed(1)} pts por partido</small></span>
+        <span class="pd-rp" style="color:var(--v3-gold)">${p.precio.toFixed(1)}</span></div>`).join('')}</div>`;
+  }
   function vistaRanking(e) {
     const ligas = e.conectado ? S.ligas : [];
     const liga = ligas.find(l => String(l.id) === String(S.rankLiga));
@@ -396,6 +407,7 @@
     else if (a === 'guardar') { guardar(); return; }
     else if (a === 'ver') S.verJornada = S.verJornada === b.dataset.v ? '-' : b.dataset.v;
     else if (a === 'modo') S.rankModo = b.dataset.v;
+    else if (a === 'prec') S.precLinea = b.dataset.v;
     else if (a === 'liga') S.rankLiga = b.dataset.v;
     else if (a === 'borrar-prueba') { const c = client(); const j = prueba; prueba = null; if (c && j) c.rpc('gdt_borrar_jornada', { p_jornada: j.jornada }).then(() => { S.msg = 'Se borró la fecha de prueba.'; S.cargando = false; cargar(); }); }
     dibujar();
