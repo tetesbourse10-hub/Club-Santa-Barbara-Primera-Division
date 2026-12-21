@@ -4420,3 +4420,13 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 #v3-sidebar .v3-nav-label { padding: 12px 10px 4px; }
 #v3-sidebar .v3-nav-item { padding: 7px 12px; }
 #v3-sidebar .v3-sb-sq { margin-top: 8px; }
+
+/* Historia del club (compu): pestañas Historia / Esta temporada */
+@media (min-width: 769px) {
+  .rv4-mtabs { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 14px; background: var(--v3-surface); border: 1px solid var(--v3-line); }
+  .rv4-mtabs button { border: 0; background: none; color: var(--v3-muted); font: 700 0.88rem 'Inter', sans-serif; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
+  .rv4-mtabs button.on { background: var(--v3-brand); color: var(--v3-brand-ink); }
+  .rv4[data-pane="historia"] [data-mpane="torneo"], .rv4[data-pane="historia"] [data-mpane="tabla"] { display: none !important; }
+  .rv4[data-pane="torneo"] [data-mpane="historia"] { display: none !important; }
+  .rv4[data-pane="historia"] section[data-mpane="historia"] > .rv4-sec-h { display: none; }
+}

@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221i">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221j">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -16163,11 +16163,13 @@ function renderResumen() {
   </section>`;
 
   // En el celular el Resumen es "Historia del club": lo del torneo actual vive en Torneo e Inicio.
-  const _pane = window.matchMedia('(max-width: 768px)').matches ? 'historia' : (window._rv4Pane || 'torneo');
+  // Celular: solo la historia (lo del torneo actual vive en Torneo e Inicio).
+  // Compu: dos pestañas, "Historia del club" (primera, como dice el menú) y "Esta temporada".
+  const _pane = window.matchMedia('(max-width: 768px)').matches ? 'historia' : (window._rv4Pane === 'torneo' ? 'torneo' : 'historia');
   const _mt = (k, l) => `<button class="${_pane === k ? 'on' : ''}" onclick="_rv4SetPane('${k}')">${l}</button>`;
   const _resumenHtml = `<div class="rv4" data-pane="${_pane}">
     ${_hero}
-    <div class="rv4-mtabs">${_mt('torneo', 'Torneo')}${_mt('tabla', 'Tabla y figuras')}${_mt('historia', 'Historia')}</div>
+    <div class="rv4-mtabs">${_mt('historia', 'Historia del club')}${_mt('torneo', 'Esta temporada')}</div>
     <div class="rv4-grid2" data-mpane="torneo">${_proxCard}${_ultCard}</div>
     <div data-mpane="torneo">${_torneo}</div>
     <div class="rv4-grid2" data-mpane="tabla">${_tablaCard}${_destCard}</div>
