@@ -39,12 +39,21 @@
   function datos(eq) {
     return safe(() => eq === 'a' ? DATA_A : DATA_B) || null;
   }
+  // La planilla anota el resultado local-visitante: si Santa Bárbara fue
+  // visitante (o neutral), el primer número es del rival. _csbGoles lo resuelve.
+  function golesCSB(m) {
+    const g = safe(() => _csbGoles(m));
+    if (g && g.csb != null) return { gf: Number(g.csb), gc: Number(g.riv) };
+    const vis = /visit|neutral/i.test(String(m.local || ''));
+    const a = m.gf != null ? Number(m.gf) : null, b = m.gc != null ? Number(m.gc) : null;
+    return vis ? { gf: b, gc: a } : { gf: a, gc: b };
+  }
   function armar(eq, m, torneo) {
     if (!m) return null;
     const fecha = isoDe(m.dia); if (!fecha) return null;
     const k = kickoffDe(fecha, m.hora);
     const res = m.resultado != null && m.resultado !== '' && !m.estadoVivo;
-    const gf = m.gf != null ? Number(m.gf) : null, gc = m.gc != null ? Number(m.gc) : null;
+    const { gf, gc } = golesCSB(m);
     return {
       id: `${eq}-${fecha}`, equipo: eq, fecha, kickoff: k.at, sinHora: k.sinHora,
       rival: String(m.rival || 'Rival'), torneo, nFecha: m.fecha, local: m.local || '',
