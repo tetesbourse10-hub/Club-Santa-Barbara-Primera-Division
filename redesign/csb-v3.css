@@ -4457,3 +4457,8 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .hvx-head .hvx-kpis > .hvx-split { grid-column: 1 / -1; }
 }
 @media (min-width: 769px) { .hvx-head > * { flex: 0 0 auto !important; } }
+/* Récords del club: los récords apilados para llenar la tarjeta */
+@media (min-width: 1000px) {
+  .rv4-pal .rv5-records { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .rv4-pal .rv5-records > * { padding: 16px 18px !important; }
+}
