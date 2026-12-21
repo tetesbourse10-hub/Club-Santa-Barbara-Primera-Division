@@ -499,6 +499,11 @@
     const home = document.createElement('div');
     home.className = 'v3-home';
 
+    // Portada (títulos que rotan / ficha del partido del día): redesign/portada.js
+    const portada = document.createElement('section');
+    portada.id = 'v3-portada';
+    home.appendChild(portada);
+
     const hero = document.createElement('section');
     hero.className = 'v3-hero';
     hero.innerHTML = PITCH_SVG;
@@ -523,7 +528,14 @@
     const row = $('.next-match-row', landing), car = $('.pm-carousel-wrap', landing);
     if (row) matches.appendChild(row);
     if (car) matches.appendChild(car);
-    home.appendChild(matches);
+    // "Ahora" (partidos / aviso de pretemporada) al lado de "Tus juegos"
+    const nowRow = document.createElement('div');
+    nowRow.className = 'v3-now-row';
+    nowRow.appendChild(matches);
+    const tj = document.createElement('aside');
+    tj.id = 'v3-tj';
+    nowRow.appendChild(tj);
+    home.appendChild(nowRow);
     const champ = document.createElement('section');
     champ.id = 'v3-champ';
     home.appendChild(champ);
@@ -531,7 +543,7 @@
     games.className = 'v3-games';
     games.dataset.nav = 'juegos';
     games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · Prode, Gran DT y Figura</small><b>Jugá con tu cuenta</b><em>Pronosticá los partidos, armá tu equipo con jugadores de Primera A y B, competí en ligas con amigos y votá al mejor de cada partido.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
-    home.appendChild(games);
+    void games; // reemplazado por "Tus juegos"
     // Reusa el texto "Partidos en vivo"/"Próximos partidos" que ya calcula renderLandingNextMatch
     const lbl = $('#pm-carousel-label');
     if (lbl) new MutationObserver(() => { $('#v3-matches-title').textContent = lbl.textContent || 'Próximos partidos'; }).observe(lbl, { childList: true, characterData: true, subtree: true });
@@ -555,10 +567,24 @@
         <div id="v3-club-nums"></div>
       </div>`;
     home.appendChild(extra);
+    const dato = document.createElement('section');
+    dato.id = 'v3-dato';
+    dato.className = 'v3-card dd';
+    dato.addEventListener('click', e => { const b = e.target.closest('[data-player]'); if (b) openPlayer(b.dataset.player); });
+    home.appendChild(dato);
 
     landing.appendChild(home);
     renderHeroStats();
     initLeaders();
+    montarPortada();
+  }
+  // portada.js carga después de este archivo: se monta cuando está lista
+  function montarPortada(intentos) {
+    if (!window.csbPortada) { if ((intentos || 0) < 40) setTimeout(() => montarPortada((intentos || 0) + 1), 250); return; }
+    window.csbPortada.mount($('#v3-portada'));
+    window.csbPortada.mountJuegos($('#v3-tj'));
+    const pintarDato = () => { const d = $('#v3-dato'); if (d) { const h = window.csbPortada.datoHtml(); d.innerHTML = h; d.hidden = !h; } };
+    pintarDato(); ensureNido().then(pintarDato);
   }
 
   function homeHasMatch() {
@@ -1490,15 +1516,19 @@
       ? `<section class="mh-hero live"><div class="mh-sec"><b><i class="mh-live-dot"></i>En vivo</b></div><div class="mh-matches" data-noptr>${liveK.map(mhMatch).join('')}</div><button class="mh-vivo-btn" data-act="vivo">Seguir el partido en vivo</button></section>`
       : ms ? `<section class="mh-hero"><div class="mh-sec"><b>Próximos partidos</b><button data-nav="posiciones">Fixture ›</button></div><div class="mh-matches" data-noptr>${ms}</div></section>`
       : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido aparece acá.</span></section>`;
+    void champs; void tit;
+    const pt = window.csbPortada;
     const html = `
+      ${pt ? '<section id="v3-portada-m"></section><section id="v3-tj-m"></section>' : ''}
       ${hero}
-      ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
-      ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
-      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · Prode, Gran DT y Figura</small><b>Jugá con tu cuenta</b></span><i>›</i></button>
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
-      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
-    if (home.__last !== html) { home.innerHTML = html; home.__last = html; }
+      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>
+      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}`;
+    if (home.__last !== html) {
+      home.innerHTML = html; home.__last = html;
+      if (pt) { pt.mount($('#v3-portada-m')); pt.mountJuegos($('#v3-tj-m')); }
+    }
   }
   function buildMHome() {
     const landing = $('#landing');
@@ -1517,6 +1547,7 @@
       if (mf && g('goToMatchFecha')) goToMatchFecha(mf.dataset.fechaNav, mf.dataset.fechaLoc);
     });
     renderMHome();
+    if (!window.csbPortada) { let n = 0; const t = setInterval(() => { if (window.csbPortada || ++n > 40) { clearInterval(t); renderMHome(); } }, 250); }
     const keep = f => () => (window._csbKeepScroll ? window._csbKeepScroll(f) : f());
     setInterval(keep(renderMHome), 60000);
     setTimeout(() => ensureNido().then(keep(renderMHome)), 1800);
