@@ -4573,3 +4573,6 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 }
 /* El Nido: foto más arriba para que "El orgullo de pertenecer" no quede tapado por los números */
 @media (max-width: 768px) { .nv3-hero { padding-top: 140px !important; background-position: center, center 100% !important; } }
+/* Gran DT: estado del equipo guardado en pretemporada */
+.pd-empty .gd-st { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font: 700 .7rem 'Inter', sans-serif; font-style: normal; background: rgba(243,194,79,.14); color: var(--v3-gold); }
+.pd-empty .gd-st.ok { background: color-mix(in srgb, var(--v3-brand) 16%, transparent); color: var(--v3-brand); }
