@@ -4572,5 +4572,4 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .nv3-card-stats .nv3-chip b { font-size: .78rem !important; }
 }
 /* El Nido: foto más arriba para que "El orgullo de pertenecer" no quede tapado por los números */
-@media (min-width: 769px) { .nv3-hero::before { background-position: center 85% !important; } }
 @media (max-width: 768px) { .nv3-hero { padding-top: 140px !important; background-position: center, center 100% !important; } }
