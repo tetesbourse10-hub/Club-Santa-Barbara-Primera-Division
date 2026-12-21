@@ -4485,3 +4485,18 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .v3j .v3j-bar { display: none; }
   .v3j-banner { min-height: 190px; }
 }
+/* Banners de foto: El Nido y cada juego */
+.v3j-banner.v3p-gold img { object-position: center 45%; }
+.v3j-banner.v3p-blue img { object-position: center 40%; }
+.v3j-banner.v3p-green img { object-position: center 30%; }
+@media (min-width: 769px) {
+  .nv3-hero { grid-template-columns: 1fr !important; min-height: 300px; align-content: end;
+    background: linear-gradient(90deg, rgba(6,16,10,.96) 0%, rgba(6,16,10,.82) 38%, rgba(6,16,10,.2) 75%), linear-gradient(0deg, rgba(6,16,10,.85) 0%, transparent 55%), url(/fotos/portada/nido-1.webp?v=3) center 30%/cover no-repeat !important; }
+  .nv3-hero::before { display: none; }
+  .nv3-hero .nv3-kpis { justify-self: start; }
+  .nv3-hero .nv3-lead { color: rgba(255,255,255,.8); }
+}
+@media (max-width: 768px) {
+  .nv3-hero { padding: 96px 8px 8px !important; border-radius: 20px !important; border: 1px solid var(--v3-line-2) !important;
+    background: linear-gradient(0deg, rgba(6,16,10,.96) 30%, rgba(6,16,10,.15) 100%), url(/fotos/portada/nido-1.webp?v=3) center 22%/cover no-repeat !important; }
+}

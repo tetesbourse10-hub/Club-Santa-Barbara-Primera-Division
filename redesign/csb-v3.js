@@ -303,11 +303,11 @@
   // ── Juegos: portada con una tarjeta por juego y cada juego en su vista ──
   let juegoOn = '';
   const JUEGOS = {
-    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde, foto: 'partidoA-03',
+    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde, foto: 'prode-1',
       long: 'Pronosticá el resultado de cada partido de Primera A y B. 3 puntos por resultado exacto y 1 por acertar quién gana.' },
-    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt, foto: 'clausura26-3',
+    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt, foto: 'gdt-1',
       long: 'Armá tu equipo con jugadores de Primera A y B, con 100 de presupuesto. Suman por lo que hacen en cada fecha.' },
-    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura, foto: 'challenger26-1',
+    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura, foto: 'figura-1',
       long: 'Después de cada partido, votá al mejor jugador. La votación queda abierta hasta tres días después.' },
   };
   const JUEGO_IC = {
