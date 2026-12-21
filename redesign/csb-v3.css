@@ -4450,3 +4450,9 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 }
 /* Cada sección con su tema: ganados/empatados/perdidos solo en Historia del club */
 .tax-head .hvx-rec, .tax-head .hvx-bar, .hvx-head .hvx-rec, .hvx-head .hvx-bar { display: none !important; }
+/* Historial vs clubes: cabecera compacta (título arriba, números en una fila) */
+@media (min-width: 769px) {
+  .hvx-head { flex-direction: column !important; align-items: stretch !important; gap: 16px !important; }
+  .hvx-head .hvx-kpis { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 10px !important; width: 100% !important; max-width: none !important; }
+  .hvx-head .hvx-kpis > .hvx-split { grid-column: 1 / -1; }
+}
