@@ -172,7 +172,7 @@
     return `<section class="v3p-card cu-card">
         ${st.ui.borrada ? '<p class="cu-ok">Tu cuenta se borró.</p>' : ''}
         <h2>Entrá a tu cuenta</h2>
-        <p>Con tu cuenta vas a poder poner tu foto, elegir tu equipo y jugar al Prode y al Gran DT cuando arranque el Apertura 2027.</p>
+        <p>Con tu cuenta podés poner tu foto, elegir tu equipo, jugar al Prode y al Gran DT, y votar la figura de cada partido.</p>
         <button class="cu-btn google" data-cu="google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continuar con Google</button>
         <div class="cu-or"><span>o con tu mail</span></div>
         <form class="cu-mail" data-cu-form="mail">
@@ -228,6 +228,14 @@
         <button class="cu-btn ghost" data-cu="ver-ficha">Ver mi ficha completa</button>
       </section>`;
   }
+  // Wrapped de la temporada: el del jugador verificado o, si no, el del club
+  function vistaWrapped() {
+    const w = window.csbWrapped; if (!w || (w.vigente && !w.vigente())) return '';
+    const n = st.perfil && st.perfil.jugador;
+    return `<button class="wr-banner cu-wr" type="button" data-cu="wrapped"><span class="wr-banner-art"><i></i><i></i><i></i></span>
+      <span class="wr-banner-txt"><small>Temporada ${w.year}</small><b>${n ? 'Ver mi Wrapped' : 'Ver el Wrapped del club'}</b><span>${n ? 'Tu año en la cancha, en historias' : 'El año de Santa Bárbara, en historias'}</span></span>
+      <span class="wr-banner-go">Ver ›</span></button>`;
+  }
   function vistaPerfil() {
     const p = st.perfil || {};
     const mail = st.session.user.email || '';
@@ -244,6 +252,7 @@
         ${vistaVinculo()}
       </section>
       ${vistaFicha()}
+      ${vistaWrapped()}
       <h3 class="v3p-h3">Mi equipo</h3>
       <section class="v3p-list">
         <div class="v3p-item"><span>Equipo favorito</span>
@@ -294,6 +303,7 @@
     else if (a === 'vincular') pedirVinculo(b.dataset.n);
     else if (a === 'aprobar' || a === 'rechazar') resolver(Number(b.dataset.id), a === 'aprobar');
     else if (a === 'foto-club') guardar({ foto_url: null }).then(ok => { if (ok) avisar(); });
+    else if (a === 'wrapped') { const n = st.perfil && st.perfil.jugador; const w = window.csbWrapped; if (w) w.open(n ? w.slug(n) : null); }
     else if (a === 'ver-ficha') { const n = st.perfil && st.perfil.jugador; if (n && window.goToPlayer) window.goToPlayer(n); }
     else if (a === 'borrar') { st.ui.confirmarBorrar = true; dibujar(); }
     else if (a === 'no-borrar') { st.ui.confirmarBorrar = false; dibujar(); }

@@ -31,7 +31,7 @@
   const getNavStackLen = () => safe(() => _navStack.length) || 0;
 
   const TABS = ['resumen', 'posiciones', 'jugadores', 'historial', 'graficos'];
-  const TAB_TITLES = ['Resumen', 'En Vivo', 'Jugadores', 'Historial vs Clubes', 'Torneos'];
+  const TAB_TITLES = ['Historia del club', 'Torneo actual', 'Estadísticas', 'Historial vs clubes', 'Todos los torneos'];
   const TAB_TITLES_M = ['Historia', 'Torneo', 'Estadísticas', 'vs Clubes', 'Torneos'];
 
   // ── Íconos (trazos simples, mismo grosor en todo el shell) ──
@@ -123,27 +123,33 @@
       <div class="v3-nav">
         ${navItem('home', 'Inicio', I.home)}
       </div>
-      <div class="v3-nav-label">Plantel <span class="v3-sq-tag" id="v3-sb-sqtag" data-sq="a">Primera A</span></div>
-      <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
-        <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
+      <div class="v3-sb-sq">
+        <div class="v3-sb-sq-h"><span>Estás viendo</span><span class="v3-sq-tag" id="v3-sb-sqtag" data-sq="a">Primera A</span></div>
+        <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
+          <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
+        </div>
       </div>
       <div class="v3-nav-label">Partidos</div>
       <div class="v3-nav">
-        ${navItem('posiciones', 'En Vivo · Torneo', I.vivo, '<span class="v3-live-tag">VIVO</span>')}
+        ${navItem('posiciones', 'Torneo actual', I.vivo, '<span class="v3-live-tag">VIVO</span>')}
         ${navItem('graficos', 'Todos los torneos', I.torneos)}
-        ${navItem('historial', 'Historial vs Clubes', I.historial)}
+        ${navItem('historial', 'Historial vs clubes', I.historial)}
         ${navItem('resumen', 'Historia del club', I.resumen)}
       </div>
-      <div class="v3-nav-label">El Nido</div>
+      <div class="v3-nav-label">Jugadores</div>
       <div class="v3-nav">
-        ${navItem('nido', 'El Nido', I.nido)}
-        ${navItem('jugadores', 'Estadísticas jugadores', I.jugadores)}
-        ${navItem('h2h', 'Cara a cara', I.h2h)}
+        ${navItem('nido', 'El Nido', I.nido, '<span class="v3-ab">A + B</span>')}
+        ${navItem('jugadores', 'Estadísticas', I.jugadores, '<span class="v3-ab v3-ab-sq" id="v3-sb-sqmini">A</span>')}
+        ${navItem('h2h', 'Cara a cara', I.h2h, '<span class="v3-ab">A + B</span>')}
       </div>
-      <div class="v3-nav-label">Comunidad</div>
-      <div class="v3-nav">
-        ${navItem('juegos', 'Juegos', I.juegos, '<span class="v3-new">NUEVO</span>')}
-        ${navItem('perfil', 'Perfil', I.user)}
+      <div class="v3-nav-label">Juegos <span class="v3-new">NUEVO</span></div>
+      <div class="v3-nav v3-nav-games">
+        <a class="v3-nav-item" href="#juegos/prode" data-jlink="prode">${I.juegos}<span>Prode</span></a>
+        <a class="v3-nav-item" href="#juegos/gdt" data-jlink="gdt">${I.juegos}<span>Gran DT</span></a>
+        <a class="v3-nav-item" href="#juegos/figura" data-jlink="figura">${I.juegos}<span>Figura del partido</span></a>
+      </div>
+      <div class="v3-nav v3-nav-me">
+        ${navItem('perfil', 'Mi perfil', I.user)}
       </div>
       <div class="v3-sb-foot">
         <button class="v3-notif-btn" data-act="notif"><span class="v3-notif-ico" id="v3-notif-ico">🔕</span><span id="v3-notif-txt">Activar notificaciones</span></button>
@@ -237,6 +243,8 @@
       // ganó (Fecha a Fecha, tabla…), no lo que muestre En Vivo ahora (que
       // con la liga terminada pasa a la Copa Challenger o al aviso).
       else if (nav === 'liga') { goTab('posiciones', el.dataset.sqTarget); safe(() => showTorneo('apertura')); window.scrollTo(0, 0); }
+      // Un torneo ya jugado: Todos los torneos > ese torneo (con su foto de fondo)
+      else if (nav === 'torneo') { goTab('graficos', el.dataset.sqTarget); safe(() => showHistoricoTorneo(el.dataset.torneo)); window.scrollTo(0, 0); }
       else goTab(nav, el.dataset.sqTarget);
       return;
     }
@@ -295,9 +303,12 @@
   // ── Juegos: portada con una tarjeta por juego y cada juego en su vista ──
   let juegoOn = '';
   const JUEGOS = {
-    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde },
-    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt },
-    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura },
+    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde, foto: 'prode-1',
+      long: 'Pronosticá el resultado de cada partido de Primera A y B. 3 puntos por resultado exacto y 1 por acertar quién gana.' },
+    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt, foto: 'gdt-1',
+      long: 'Armá tu equipo con jugadores de Primera A y B, con 100 de presupuesto. Suman por lo que hacen en cada fecha.' },
+    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura, foto: 'figura-1',
+      long: 'Después de cada partido, votá al mejor jugador. La votación queda abierta hasta tres días después.' },
   };
   const JUEGO_IC = {
     prode: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h2M14 13h2M8 16.5h2M14 16.5h2"/></svg>',
@@ -321,6 +332,7 @@
         </div>
       </div>
       <div class="v3j-game">
+        <div class="v3j-banner" data-jbanner></div>
         <div class="v3j-bar"><button class="v3j-back" data-juego="" aria-label="Volver a Juegos">‹</button>
           <div class="v3j-seg" role="tablist">${Object.entries(JUEGOS).map(([k, g]) => `<button role="tab" data-juego="${k}">${k === 'figura' ? 'Figura' : g.t}</button>`).join('')}</div></div>
         <div class="v3j-pane" data-pane="prode"><div id="v3-prode"><p class="pd-fine">Cargando…</p></div></div>
@@ -339,7 +351,12 @@
     $$('.v3j-pane', root).forEach(p => { p.hidden = p.dataset.pane !== k; });
     $$('.v3j-seg [data-juego]', root).forEach(b => { b.classList.toggle('on', b.dataset.juego === k); b.setAttribute('aria-selected', b.dataset.juego === k); });
     if (k) document.title = `${JUEGOS[k].t} · Club Santa Bárbara`;
+    const bn = $('[data-jbanner]', root);
+    if (bn && k) { const g = JUEGOS[k]; bn.className = 'v3j-banner ' + g.c;
+      bn.innerHTML = `<img src="/fotos/portada/${g.foto}.webp?v=3" alt=""><span class="v3j-bn-shade"></span>
+        <span class="v3j-bn-body"><span class="v3j-bn-ic">${JUEGO_IC[k]}</span><span><small>Juegos</small><b>${g.t}</b><em>${g.long}</em></span></span>`; }
     resumenJuegos();
+    queueSync();
     if (cambio) window.scrollTo(0, 0);
   }
   function resumenJuegos() {
@@ -356,7 +373,7 @@
   });
   function pagePerfil() {
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
-    return `<div class="v3p">
+    return `<div class="v3p v3p-perfil">
       <div class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></div>
       ${window.csbCuenta ? '<div id="v3-cuenta" class="cu-wrap"></div>' : `<section class="v3p-card v3p-acc">
         <span class="v3p-avatar">${I.user}</span>
@@ -427,6 +444,9 @@
     $$('.v3-squad-switch button, .v3-top-sq button').forEach(b => b.classList.toggle('active', b.dataset.sq === showSq));
     const tag = $('#v3-sb-sqtag');
     if (tag) { tag.dataset.sq = showSq; tag.textContent = showSq === 'b' ? 'Primera B' : 'Primera A'; }
+    const mini = $('#v3-sb-sqmini'); if (mini) mini.textContent = showSq === 'b' ? 'B' : 'A';
+    $$('#v3-sidebar [data-jlink]').forEach(a => a.classList.toggle('active', pageOn === 'juegos' && juegoOn === a.dataset.jlink));
+    const jb = $('#v3-sidebar [data-nav="juegos"]'); void jb;
     // La pastilla dorada del torneo arriba a la derecha (heredada del diseño
     // viejo, #section-badge) ya no se muestra: el torneo figura en la
     // cabecera de cada sección.
@@ -459,6 +479,8 @@
 
   // Envuelve las funciones de navegación originales: llaman a la original
   // tal cual y después re-sincronizan el shell.
+  let lastUserNav = 0, noTopUntil = 0;
+  ['click', 'keydown', 'popstate', 'hashchange'].forEach(ev => window.addEventListener(ev, () => { lastUserNav = Date.now(); }, true));
   function wrapNav() {
     ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToPlayer',
       'closePlayerProfile', 'volverAtras', '_navPush', '_updateBackBtnVisibility', 'renderPlayerProfile', 'goToMatchFecha',
@@ -466,7 +488,16 @@
       const orig = window[name];
       if (typeof orig !== 'function' || orig.__v3) return;
       const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha', 'goToPlayer'].includes(name);
-      const wrapped = function () { if (leaves) leavePage(); const r = orig.apply(this, arguments); queueSync(); return r; };
+      const toTop = ['openSection', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToPlayer', 'renderPlayerProfile'].includes(name);
+      const wrapped = function () {
+        if (leaves) leavePage();
+        if (name === 'goToMatchFecha') noTopUntil = Date.now() + 2500; // va a un partido puntual
+        const r = orig.apply(this, arguments);
+        // Al entrar a otra página por un toque del usuario, siempre desde arriba
+        // (no en las actualizaciones automáticas de datos).
+        if (toTop && Date.now() - lastUserNav < 1500 && Date.now() > noTopUntil) { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); setTimeout(() => window.scrollTo(0, 0), 120); }
+        queueSync(); return r;
+      };
       wrapped.__v3 = true;
       window[name] = wrapped;
     });
@@ -930,6 +961,7 @@
   }
 
   // ════════════════ CARA A CARA ════════════════
+  const enCurso = t => t.live && !safe(() => _csbLigaTerminada(t.k === 'a' ? DATA_A : DATA_B, _csbLigaNombre(t.k === 'a')));
   const h2h = { mode: 'pp', l: null, r: null, lp: 'all', rp: 'all', self: null, sl: '', sr: '', tl: '', tr: '', ppOpen: null };
   const matchCache = {};
   function playerMatches(nombre) {
@@ -1162,7 +1194,7 @@
   }
   function teamSelect(side, val) {
     const camps = teamCampaigns();
-    const lbl = t => `${t.k === 'a' ? 'Primera A' : 'Primera B'} · ${t.competencia} ${t.anio}${t.pos ? ' · ' + t.pos : ''}${t.live ? ' (actual)' : ''}`;
+    const lbl = t => `${t.k === 'a' ? 'Primera A' : 'Primera B'} · ${t.competencia} ${t.anio}${t.pos ? ' · ' + t.pos : ''}${enCurso(t) ? ' (actual)' : ''}`;
     const years = [...new Set(camps.map(t => t.anio))];
     return `<div class="v3-h2h-pick" data-side="${side}"><label>Equipo ${side === 'l' ? '1' : '2'}</label>
       <select class="v3-h2h-period v3-h2h-team" data-team="${side}">${years.map(y => `<optgroup label="${y}">${camps.filter(t => t.anio === y).map(t => `<option value="${esc(t.id)}"${t.id === val ? ' selected' : ''}>${esc(lbl(t))}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
@@ -1274,7 +1306,7 @@
       if (!A || !B) { body.innerHTML = '<div class="v3-h2h-rows"><div class="v3-empty">Elegí dos campañas para compararlas.</div></div>'; return; }
       const tcard = (t, side) => `<div class="v3-h2h-card v3-h2h-tcard" data-side="${side}">
         <span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${t.k.toUpperCase()}</b></span>
-        <div><div class="v3-h2h-card-name">${esc(t.competencia)} ${t.anio}</div><div class="v3-h2h-card-sub">Primera ${t.k.toUpperCase()} · ${esc(t.pos || '—')}${t.live ? ' · torneo actual' : ''}</div></div></div>`;
+        <div><div class="v3-h2h-card-name">${esc(t.competencia)} ${t.anio}</div><div class="v3-h2h-card-sub">Primera ${t.k.toUpperCase()} · ${esc(t.pos || '—')}${enCurso(t) ? ' · torneo actual' : ''}</div></div></div>`;
       const r = compareRows(TEAM_ROWS, teamStats(A), teamStats(B), {});
       const nm = t => `${t.competencia} ${t.anio}`;
       body.innerHTML = `<div class="v3-h2h-cards">${tcard(A, 'l')}${tcard(B, 'r')}</div><div class="v3-h2h-rows">${r.html}</div>${verdictHtml(r, nm(A), nm(B), 'Los torneos pueden tener distinta cantidad de partidos: mirá la efectividad y los promedios por partido.')}`;

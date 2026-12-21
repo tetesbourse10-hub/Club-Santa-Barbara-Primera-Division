@@ -46,16 +46,25 @@
     const h = /(\d{1,2})[:.](\d{2})/.exec(String(hora || ''));
     return new Date(`${fecha}T${h ? String(Math.min(23, Number(h[1]))).padStart(2, '0') : '00'}:${h ? h[2] : '00'}:00-03:00`);
   }
+  // La planilla anota el resultado local-visitante: si Santa Bárbara fue
+  // visitante (o neutral), el primer número es del rival. _csbGoles lo resuelve.
+  function golesCSB(m) {
+    const g = safe(() => _csbGoles(m));
+    if (g && g.csb != null) return { gf: Number(g.csb), gc: Number(g.riv) };
+    const vis = /visit|neutral/i.test(String(m.local || ''));
+    const a = m.gf != null ? Number(m.gf) : null, b = m.gc != null ? Number(m.gc) : null;
+    return vis ? { gf: b, gc: a } : { gf: a, gc: b };
+  }
   function armar(eq, m, torneo) {
     const fecha = m && isoDe(m.dia); if (!fecha) return null;
-    const gf = m.gf != null ? Number(m.gf) : null, gc = m.gc != null ? Number(m.gc) : null;
+    const { gf, gc } = golesCSB(m);
     return { id: `${eq}-${fecha}`, equipo: eq, fecha, jornada: lunesDe(fecha), kickoff: kickoff(fecha, m.hora), rival: m.rival || '', torneo,
       jugado: m.resultado != null && m.resultado !== '' && !m.estadoVivo && gf != null && gc != null, gf, gc, jugadores: m.jugadores || [] };
   }
   let prueba = null;
   function partidos() {
     const year = hoyAR().slice(0, 4), out = [];
-    ['a', 'b'].forEach(eq => { const d = safe(() => eq === 'a' ? DATA_A : DATA_B); (d && d.apertura || []).forEach(m => out.push(armar(eq, m, 'Torneo'))); });
+    ['a', 'b'].forEach(eq => { const d = safe(() => eq === 'a' ? DATA_A : DATA_B); (d && d.apertura || []).forEach(m => { const base = (d.partidos || []).find(x => String(x.fecha) === String(m.fecha)) || {}; out.push(armar(eq, Object.assign({}, m, { local: base.local || m.local }), 'Torneo')); }); });
     const cb = safe(() => COPA_BLOCKS) || {};
     Object.keys(cb).filter(k => k.includes(year)).forEach(k => (cb[k] || []).forEach(m => out.push(armar('a', m, k))));
     const ch = safe(() => _challengerMatch()); if (ch) out.push(armar('a', ch, 'Copa Challenger'));

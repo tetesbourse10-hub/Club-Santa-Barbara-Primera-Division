@@ -39,12 +39,21 @@
   function datos(eq) {
     return safe(() => eq === 'a' ? DATA_A : DATA_B) || null;
   }
+  // La planilla anota el resultado local-visitante: si Santa Bárbara fue
+  // visitante (o neutral), el primer número es del rival. _csbGoles lo resuelve.
+  function golesCSB(m) {
+    const g = safe(() => _csbGoles(m));
+    if (g && g.csb != null) return { gf: Number(g.csb), gc: Number(g.riv) };
+    const vis = /visit|neutral/i.test(String(m.local || ''));
+    const a = m.gf != null ? Number(m.gf) : null, b = m.gc != null ? Number(m.gc) : null;
+    return vis ? { gf: b, gc: a } : { gf: a, gc: b };
+  }
   function armar(eq, m, torneo) {
     if (!m) return null;
     const fecha = isoDe(m.dia); if (!fecha) return null;
     const k = kickoffDe(fecha, m.hora);
     const res = m.resultado != null && m.resultado !== '' && !m.estadoVivo;
-    const gf = m.gf != null ? Number(m.gf) : null, gc = m.gc != null ? Number(m.gc) : null;
+    const { gf, gc } = golesCSB(m);
     return {
       id: `${eq}-${fecha}`, equipo: eq, fecha, kickoff: k.at, sinHora: k.sinHora,
       rival: String(m.rival || 'Rival'), torneo, nFecha: m.fecha, local: m.local || '',
@@ -53,6 +62,44 @@
     };
   }
   let prueba = null;      // partido de prueba (solo admin, ?prode=prueba)
+
+  // ── Partidos del resto de la liga (planilla de posiciones: Fixture_A / Fixture_B) ──
+  const FIXTURE_GID = { a: 1218147196, b: 1265258965 };
+  const fixture = { a: null, b: null, pedido: false };
+  const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const slugT = t => norm(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const esCSB = t => /^SANTA BARBARA\b/.test(norm(t));
+  function cargarFixture() {
+    if (fixture.pedido) return; fixture.pedido = true;
+    const sid = safe(() => GS.POSICIONES); if (!sid || typeof window.fetchGvizByGid !== 'function' && typeof fetchGvizByGid !== 'function') return;
+    const fx = typeof fetchGvizByGid === 'function' ? fetchGvizByGid : window.fetchGvizByGid;
+    ['a', 'b'].forEach(eq => {
+      fx(sid, FIXTURE_GID[eq], 'A1:E200').then(rows => {
+        const n = v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
+        fixture[eq] = (rows || []).filter(r => r && /^\d+$/.test(String(r[0]).trim()) && String(r[1] || '').trim() && String(r[2] || '').trim())
+          .map(r => ({ fecha: String(r[0]).trim(), local: String(r[1]).trim(), visitante: String(r[2]).trim(), gl: n(r[3]), gv: n(r[4]) }));
+        dibujar(); avisarHub();
+      }).catch(() => { fixture[eq] = []; });
+    });
+  }
+  // Un partido de la liga cierra con el partido de Santa Bárbara de esa fecha
+  function partidosLiga(csb) {
+    const out = [];
+    ['a', 'b'].forEach(eq => {
+      (fixture[eq] || []).forEach(f => {
+        if (esCSB(f.local) || esCSB(f.visitante)) return;
+        const base = csb.find(p => p.equipo === eq && p.torneo === 'Torneo' && String(p.nFecha) === f.fecha);
+        if (!base) return;
+        out.push({
+          id: `${eq}-l-${base.fecha}-${slugT(f.local)}-${slugT(f.visitante)}`, tipo: 'liga', equipo: eq, fecha: base.fecha,
+          kickoff: base.kickoff, sinHora: base.sinHora, torneo: 'Torneo', nFecha: f.fecha,
+          local: f.local, visitante: f.visitante, rival: f.visitante,
+          jugado: f.gl != null && f.gv != null, gf: f.gl, gc: f.gv,
+        });
+      });
+    });
+    return out;
+  }
   function partidos() {
     const year = hoyAR().slice(0, 4);
     const out = [];
@@ -69,17 +116,22 @@
     const ch = safe(() => _challengerMatch());
     if (ch) out.push(armar('a', ch, 'Copa Challenger'));
     (window.CSB_PRODE_FUENTES || []).forEach(f => (safe(() => typeof f.partidos === 'function' ? f.partidos() : f.partidos) || []).forEach(m => out.push(armar(f.equipo || 'a', m, f.torneo || 'Copa'))));
-    if (prueba) out.push(prueba);
+    if (prueba) {
+      out.push(prueba);
+      // Dos partidos de liga de prueba, que cierran con el de prueba
+      if (!S._pruebaLiga) S._pruebaLiga = [['PRUEBA LOCAL', 'PRUEBA VISITANTE'], ['OTRO LOCAL', 'OTRO VISITANTE']];
+    }
     const vistos = new Set();
-    return out.filter(p => p && p.fecha.slice(0, 4) === year && !vistos.has(p.id) && vistos.add(p.id))
-      .map(p => { const db = S.partidosDb[p.id]; if (db && db.kickoff) p.kickoff = new Date(db.kickoff), p.sinHora = false; return p; })
-      .sort((x, y) => x.kickoff - y.kickoff);
+    const csb = out.filter(p => p && p.fecha.slice(0, 4) === year && !vistos.has(p.id) && vistos.add(p.id))
+      .map(p => { p.tipo = 'csb'; const db = S.partidosDb[p.id]; if (db && db.kickoff) p.kickoff = new Date(db.kickoff), p.sinHora = false; return p; });
+    const pl = prueba ? S._pruebaLiga.map(([l, v]) => ({ id: `a-l-${prueba.fecha}-${slugT(l)}-${slugT(v)}`, tipo: 'liga', equipo: 'a', fecha: prueba.fecha, kickoff: prueba.kickoff, sinHora: false, torneo: 'Prueba', nFecha: '', local: l, visitante: v, rival: v, jugado: false, gf: null, gc: null, prueba: true })) : [];
+    return csb.concat(partidosLiga(csb), pl).sort((x, y) => x.kickoff - y.kickoff || (x.tipo === 'liga') - (y.tipo === 'liga'));
   }
   const empezo = p => p.prueba ? false : Date.now() >= p.kickoff.getTime();
 
   // ── Estado ──
   const S = {
-    tab: 'pron', rank: 'todos', liga: null,
+    tab: 'pron', rank: 'csb', ver: 'csb', liga: null,
     partidosDb: {}, pron: [], perfiles: {}, ligas: [], miembros: [],
     mios: {}, borrador: {}, guardando: {}, guardado: {}, error: '', msg: '',
     cargado: false, cargando: false,
@@ -126,12 +178,19 @@
     if (pr.gf === p.gf && pr.gc === p.gc) return PUNTOS.exacto;
     return signo(pr.gf, pr.gc) === signo(p.gf, p.gc) ? PUNTOS.ganador : 0;
   }
+  // Modalidades: 'csb' solo Santa Bárbara (A y B) · 'a' toda la A · 'b' toda la B · 'ab' todo
+  const MODOS = [['csb', 'Santa Bárbara'], ['a', 'Toda la A'], ['b', 'Toda la B'], ['ab', 'A y B']];
+  function entra(p, modo) {
+    if (modo === 'ab') return true;
+    if (modo === 'a' || modo === 'b') return p.equipo === modo;
+    return p.tipo !== 'liga';
+  }
   function ranking(filtro, soloUsuarios) {
     const ps = {}; partidos().forEach(p => { ps[p.id] = p; });
     const t = {};
     S.pron.forEach(r => {
       const p = ps[r.partido_id]; if (!p || !p.jugado) return;
-      if (filtro === 'a' || filtro === 'b') { if (p.equipo !== filtro) return; }
+      if (!entra(p, filtro)) return;
       if (soloUsuarios && !soloUsuarios.has(r.user_id)) return;
       const pts = puntos(r, p);
       const x = t[r.user_id] || (t[r.user_id] = { uid: r.user_id, pts: 0, exactos: 0, ganador: 0, jugados: 0 });
@@ -151,6 +210,12 @@
     const f = cuenta() && cuenta().foto ? cuenta().foto(p) : p.foto_url;
     const ini = String(p.nombre || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
     return f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span>${esc(ini)}</span>`;
+  }
+  function equipoHtml(nombre) {
+    const ini = String(nombre).split(/\s+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+    const crest = safe(() => _crestImgHtml(nombre)) || `<span>${esc(ini)}</span>`;
+    const nom = safe(() => _rcxTitle(nombre)) || nombre;
+    return `<span class="pd-team"><span class="pd-crest">${crest}</span><b>${esc(nom)}</b></span>`;
   }
   function etiqueta(p) {
     const fechaTxt = p.torneo === 'Torneo' ? (/^\d+$/.test(String(p.nFecha)) ? `Fecha ${p.nFecha}` : 'Torneo') : p.torneo;
@@ -185,29 +250,61 @@
 
   function resumenMio(e) {
     if (!e.conectado) return '';
-    const r = ranking('todos'); const yo = r.find(x => x.uid === e.uid);
+    const r = ranking('csb'); const yo = r.find(x => x.uid === e.uid);
     if (!yo) return '';
     return `<div class="pd-me"><span><b>${yo.pts}</b> pts</span><span><b>${yo.pos}°</b> de ${r.length}</span><span><b>${yo.exactos}</b> exactos</span></div>`;
   }
 
   function vistaPron(e) {
     const ps = partidos();
-    const proximos = ps.filter(p => !p.jugado && !empezo(p));
-    const enJuego = ps.filter(p => !p.jugado && empezo(p));
-    const jugados = ps.filter(p => p.jugado && (S.mios[p.id] || S.partidosDb[p.id])).reverse().slice(0, 8);
+    const ver = S.ver;
+    const proximos = ps.filter(p => entra(p, ver) && !p.jugado && !empezo(p));
+    const enJuego = ps.filter(p => entra(p, ver) && !p.jugado && empezo(p) && (p.tipo !== 'liga' || S.mios[p.id]));
+    const jugados = ps.filter(p => entra(p, ver) && p.jugado && (p.tipo === 'liga' ? S.mios[p.id] : (S.mios[p.id] || S.partidosDb[p.id]))).reverse().slice(0, 10);
     const cta = !e.conectado ? `<div class="pd-cta"><p>Entrá con tu cuenta para pronosticar y aparecer en el ranking.</p><button class="pd-btn" data-pd="entrar">Entrar para jugar</button></div>` : '';
-    const prox = proximos.length
-      ? proximos.slice(0, 12).map(p => cardProximo(p, e)).join('')
+    const filtro = `<div class="v3p-seg pd-seg pd-ver" role="group" aria-label="Qué partidos ver">${MODOS.map(([k, l]) => `<button data-pd="ver" data-v="${k}" class="${ver === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    // Agrupado por fecha: el partido de Santa Bárbara y, abajo, el resto de esa fecha
+    const grupos = []; const idx = {};
+    proximos.forEach(p => {
+      const k = p.prueba ? 'prueba' : p.torneo === 'Torneo' ? `${p.equipo}|${p.nFecha}` : p.id;
+      if (!(k in idx)) { idx[k] = grupos.length; grupos.push({ eq: p.equipo, nFecha: p.torneo === 'Torneo' ? p.nFecha : null, kick: p.kickoff, csb: [], liga: [] }); }
+      grupos[idx[k]][p.tipo === 'liga' ? 'liga' : 'csb'].push(p);
+    });
+    const prox = grupos.length
+      ? grupos.slice(0, 6).map(g => {
+          const head = g.liga.length ? `<div class="pd-gh"><b>Primera ${g.eq.toUpperCase()}${g.nFecha ? ' · Fecha ' + esc(g.nFecha) : ''}</b><span>${g.liga.length + g.csb.length} partidos · ${esc(faltaTxt(g.liga[0] || g.csb[0]))}</span></div>` : '';
+          return `<div class="pd-group">${head}${g.csb.map(p => cardProximo(p, e)).join('')}${g.liga.length ? `<div class="pd-lrows">${g.liga.map(p => cardLiga(p, e)).join('')}</div>` : ''}</div>`;
+        }).join('')
       : `<div class="pd-empty"><b>No hay partidos para pronosticar todavía</b><p>Cuando estén cargados los partidos del Apertura 2027 con su fecha, aparecen acá para que cargues tu resultado.</p></div>`;
     const vivo = enJuego.length ? `<h4 class="pd-h">En juego</h4>${enJuego.map(p => cardJugado(p, e)).join('')}` : '';
     const jug = jugados.length ? `<h4 class="pd-h">Últimos partidos</h4>${jugados.map(p => cardJugado(p, e)).join('')}` : '';
-    return `${resumenMio(e)}${cta}<h4 class="pd-h">Próximos partidos</h4>${prox}${vivo}${jug}
-      <p class="pd-fine pd-rules">3 puntos por resultado exacto y 1 por acertar quién gana o el empate. Se cuenta el resultado de los 90 minutos (sin penales). Podés cambiar tu pronóstico hasta que empieza el partido.</p>`;
+    return `${resumenMio(e)}${cta}${filtro}<h4 class="pd-h">Próximos partidos</h4>${prox}${vivo}${jug}
+      <p class="pd-fine pd-rules">3 puntos por resultado exacto y 1 por acertar quién gana o el empate. Se cuenta el resultado de los 90 minutos (sin penales). Podés pronosticar solo los partidos de Santa Bárbara o también el resto de la fecha de la A y de la B: hay un ranking para cada opción. Los partidos de Santa Bárbara se pueden cambiar hasta que empiezan; el resto de cada fecha cierra cuando empieza el partido de Santa Bárbara de esa fecha.</p>`;
   }
 
   function valor(p, lado) {
     const b = S.borrador[p.id]; if (b && b[lado] != null) return b[lado];
     const m = S.mios[p.id]; return m ? m[lado] : null;
+  }
+  function stepper(p, lado, v, dis) {
+    return `<div class="pd-step">
+        <button ${dis} data-pd="menos" data-id="${esc(p.id)}" data-lado="${lado}" aria-label="Restar un gol">−</button>
+        <output aria-live="polite">${v == null ? '–' : v}</output>
+        <button ${dis} data-pd="mas" data-id="${esc(p.id)}" data-lado="${lado}" aria-label="Sumar un gol">+</button></div>`;
+  }
+  function estadoTxt(p) {
+    return S.guardando[p.id] ? 'Guardando…' : S.guardado[p.id] === 'ok' ? 'Guardado ✓' : S.guardado[p.id] ? S.guardado[p.id] : (S.mios[p.id] ? 'Guardado ✓' : '');
+  }
+  // Partido del resto de la fecha: fila compacta (gf = local, gc = visitante)
+  function cardLiga(p, e) {
+    const dis = e.conectado ? '' : 'disabled';
+    const st = estadoTxt(p);
+    return `<div class="pd-lrow${S.mios[p.id] ? ' done' : ''}">
+        ${equipoHtml(p.local)}
+        <div class="pd-score">${stepper(p, 'gf', valor(p, 'gf'), dis)}<i>:</i>${stepper(p, 'gc', valor(p, 'gc'), dis)}</div>
+        ${equipoHtml(p.visitante)}
+        ${st ? `<small class="pd-st${S.mios[p.id] || S.guardado[p.id] === 'ok' ? ' ok' : ''}">${esc(st)}</small>` : ''}
+      </div>`;
   }
   function cardProximo(p, e) {
     const gf = valor(p, 'gf'), gc = valor(p, 'gc');
@@ -241,7 +338,7 @@
     const chip = pts == null ? '' : `<span class="pd-pts p${pts}">${pts === 3 ? '+3 exacto' : pts === 1 ? '+1 ganador' : '0'}</span>`;
     return `<article class="pd-card played">
         <div class="pd-meta"><span>${etiqueta(p)}</span><span>${esc(fechaCorta(p.fecha))}</span></div>
-        <div class="pd-res"><span class="pd-rv">vs ${esc(p.rival)}</span>
+        <div class="pd-res"><span class="pd-rv">${p.tipo === 'liga' ? `${esc(safe(() => _rcxTitle(p.local)) || p.local)} vs ${esc(safe(() => _rcxTitle(p.visitante)) || p.visitante)}` : 'vs ' + esc(p.rival)}</span>
           <span class="pd-real">${p.jugado ? `${p.gf}-${p.gc}` : 'En juego'}</span>
           <span class="pd-mio">${mio ? `Tu pronóstico: <b>${mio.gf}-${mio.gc}</b>` : (e.conectado ? 'No pronosticaste' : '')}</span>${chip}</div>
         ${todos.length ? `<p class="pd-fine">${todos.length} ${todos.length === 1 ? 'pronóstico' : 'pronósticos'}${acertaron != null ? ` · ${acertaron} ${acertaron === 1 ? 'sumó' : 'sumaron'} puntos` : ''}</p>` : ''}
@@ -260,8 +357,9 @@
     return `<div class="pd-rows">${top.map(x => filaRanking(x, e.uid)).join('')}${yo && !top.includes(yo) ? `<div class="pd-gap">···</div>${filaRanking(yo, e.uid)}` : ''}</div>`;
   }
   function vistaRanking(e) {
-    const seg = [['todos', 'General'], ['a', 'Primera A'], ['b', 'Primera B']];
+    const seg = MODOS;
     return `<div class="v3p-seg pd-seg" role="group" aria-label="Ranking">${seg.map(([k, l]) => `<button data-pd="rank" data-v="${k}" class="${S.rank === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <p class="pd-fine">${S.rank === 'csb' ? 'Solo los partidos de Santa Bárbara (A y B).' : S.rank === 'ab' ? 'Todos los partidos de Primera A y Primera B.' : `Todos los partidos de Primera ${S.rank.toUpperCase()}, incluidos los de Santa Bárbara.`}</p>
       ${listaRanking(ranking(S.rank), e, 'Todavía no hay puntos. El ranking arranca con los primeros partidos jugados del año.')}`;
   }
 
@@ -273,15 +371,16 @@
       return `<button class="pd-link" data-pd="ligas-volver">‹ Mis ligas</button>
         <div class="pd-liga-head"><b>${esc(l.nombre)}</b><span>${miembros.size} ${miembros.size === 1 ? 'jugador' : 'jugadores'}</span></div>
         <div class="pd-code"><span>Código para sumarse</span><b>${esc(l.codigo)}</b><button class="pd-btn sm" data-pd="compartir" data-v="${esc(l.codigo)}" data-n="${esc(l.nombre)}">Compartir</button></div>
-        ${listaRanking(ranking('todos', miembros), e, 'Todavía no hay puntos.')}
+        <div class="v3p-seg pd-seg" role="group" aria-label="Ranking">${MODOS.map(([k, lb]) => `<button data-pd="rank" data-v="${k}" class="${S.rank === k ? 'on' : ''}">${lb}</button>`).join('')}</div>
+        ${listaRanking(ranking(S.rank, miembros), e, 'Todavía no hay puntos.')}
         ${S.confirmarSalir === l.id
           ? `<div class="pd-confirm"><span>¿Salir de ${esc(l.nombre)}?</span><button class="pd-btn sm ghost" data-pd="no-salir">No</button><button class="pd-btn sm red" data-pd="si-salir" data-v="${l.id}">Sí, salir</button></div>`
           : `<button class="pd-link red" data-pd="salir" data-v="${l.id}">Salir de la liga</button>`}`;
     }
-    const general = ranking('todos');
+    const general = ranking('csb');
     const mias = S.ligas.map(l => {
       const set = new Set(S.miembros.filter(m => m.liga_id === l.id).map(m => m.user_id));
-      const r = ranking('todos', set); const yo = r.find(x => x.uid === e.uid);
+      const r = ranking('csb', set); const yo = r.find(x => x.uid === e.uid);
       return `<button class="pd-liga" data-pd="abrir-liga" data-v="${l.id}"><span><b>${esc(l.nombre)}</b><small>${set.size} ${set.size === 1 ? 'jugador' : 'jugadores'} · código ${esc(l.codigo)}</small></span><em>${yo ? yo.pos + '°' : '–'}</em><i>›</i></button>`;
     }).join('');
     void general;
@@ -307,7 +406,9 @@
     if (empezo(p)) { S.guardado[id] = 'El partido ya empezó'; dibujar(); return; }
     S.guardando[id] = true; dibujar();
     const kick = p.prueba ? new Date(`${p.fecha}T23:59:00-03:00`) : p.kickoff;
-    const { error } = await c.rpc('prode_pronosticar', { p_partido: p.id, p_equipo: p.equipo, p_fecha: p.fecha, p_kickoff: kick.toISOString(), p_rival: p.rival, p_torneo: p.torneo, p_gf: gf, p_gc: gc });
+    const { error } = p.tipo === 'liga'
+      ? await c.rpc('prode_pronosticar_liga', { p_partido: p.id, p_equipo: p.equipo, p_fecha: p.fecha, p_kickoff: kick.toISOString(), p_local: p.local, p_visitante: p.visitante, p_torneo: 'Fecha ' + p.nFecha, p_gl: gf, p_gv: gc })
+      : await c.rpc('prode_pronosticar', { p_partido: p.id, p_equipo: p.equipo, p_fecha: p.fecha, p_kickoff: kick.toISOString(), p_rival: p.rival, p_torneo: p.torneo, p_gf: gf, p_gc: gc });
     S.guardando[id] = false;
     if (error) { S.guardado[id] = /empez/i.test(error.message) ? 'El partido ya empezó' : 'No se guardó, probá de nuevo'; dibujar(); return; }
     const e = est();
@@ -336,6 +437,7 @@
     else if (a === 'entrar') location.hash = 'perfil';
     else if (a === 'mas' || a === 'menos') cambiar(b.dataset.id, b.dataset.lado, a === 'mas' ? 1 : -1);
     else if (a === 'rank') { S.rank = b.dataset.v; dibujar(); }
+    else if (a === 'ver') { S.ver = b.dataset.v; dibujar(); }
     else if (a === 'abrir-liga') { S.liga = Number(b.dataset.v); dibujar(); }
     else if (a === 'ligas-volver') { S.liga = null; S.confirmarSalir = null; dibujar(); }
     else if (a === 'salir') { S.confirmarSalir = Number(b.dataset.v); dibujar(); }
@@ -346,7 +448,11 @@
       if (navigator.share) navigator.share({ text: txt }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { S.msg = 'Copiamos la invitación. Pegala en el grupo.'; dibujar(); }, () => {});
     }
-    else if (a === 'borrar-prueba') { prueba = null; rpc('prode_borrar_partido', { p_partido: b.dataset.id }, 'Se borró el partido de prueba.'); }
+    else if (a === 'borrar-prueba') {
+      const ids = [b.dataset.id].concat(partidos().filter(p => p.prueba && p.tipo === 'liga').map(p => p.id));
+      prueba = null;
+      (async () => { for (const id of ids.slice(1)) { const c = client(); if (c) await c.rpc('prode_borrar_partido', { p_partido: id }); } rpc('prode_borrar_partido', { p_partido: ids[0] }, 'Se borraron los partidos de prueba.'); })();
+    }
   }
   async function onSubmit(ev) {
     const f = ev.target.closest('[data-pd-form]'); if (!f || !rootEl.contains(f)) return;
@@ -364,6 +470,7 @@
   function mount(el) {
     if (!el) return;
     if (rootEl !== el) { rootEl = el; el.addEventListener('click', onClick); el.addEventListener('submit', onSubmit); }
+    cargarFixture();
     const e = est();
     if (e.admin && /[?&]prode=prueba/.test(location.search) && !prueba) {
       const f = hoyAR();
@@ -381,17 +488,18 @@
     const prox = ps.filter(p => !p.jugado && !empezo(p));
     let main = 'Pronosticá cada partido', badge = '';
     if (e.conectado && S.cargado) {
-      const r = ranking('todos'); const yo = r.find(x => x.uid === e.uid);
+      const r = ranking('csb'); const yo = r.find(x => x.uid === e.uid);
       main = yo ? `${yo.pts} pts · ${yo.pos}° de ${r.length}` : 'Todavía sin puntos';
-      const faltan = prox.filter(p => !S.mios[p.id]).length;
+      const faltan = prox.filter(p => p.tipo !== 'liga' && !S.mios[p.id]).length;
       if (faltan) badge = faltan === 1 ? '1 por pronosticar' : `${faltan} por pronosticar`;
     }
-    const sub = prox.length ? `Próximo: vs ${prox[0].rival} · ${fechaCorta(prox[0].fecha)}` : 'Sin partidos para pronosticar por ahora';
+    const px = prox.filter(p => p.tipo !== 'liga');
+    const sub = px.length ? `Próximo: vs ${px[0].rival} · ${fechaCorta(px[0].fecha)}` : 'Sin partidos para pronosticar por ahora';
     return { main, sub, badge };
   }
   const avisarHub = () => document.dispatchEvent(new Event('csb-juegos'));
 
-  window.csbProde = { mount, resumen, _ranking: ranking, _partidos: partidos, _puntos: puntos };
+  window.csbProde = { mount, resumen, _ranking: ranking, _partidos: partidos, _puntos: puntos, _fixture: fixture };
 
   { const el = document.getElementById('v3-prode'); if (el) mount(el); }
   // Cuenta: al entrar/salir se recarga
