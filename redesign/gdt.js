@@ -163,6 +163,20 @@
     d.capitan = r.capitan; return d;
   }
   const titularesDe = d => LINEAS.flatMap(l => d.slots[l]);
+  // Borrador: lo que estás armando queda guardado en el teléfono/compu hasta
+  // que lo guardás; con cuenta, "Guardar equipo" lo guarda también afuera de una fecha.
+  const aFila = d => ({ formacion: d.formacion, titulares: titularesDe(d), suplentes: [d.sup.ARQ, d.sup.DEF, d.sup.ATK], capitan: d.capitan || null });
+  const claveLocal = () => { const e = est(); return 'csb-gdt-draft-' + (e.conectado && e.uid ? e.uid : 'anon'); };
+  function guardarLocal() { try { localStorage.setItem(claveLocal(), JSON.stringify({ eq: aFila(S.draft), ts: Date.now() })); } catch (e) {} }
+  function leerLocal() {
+    try {
+      let x = JSON.parse(localStorage.getItem(claveLocal()) || 'null');
+      // Lo que armaste antes de entrar con tu cuenta pasa a tu cuenta
+      if (!x && est().conectado) { x = JSON.parse(localStorage.getItem('csb-gdt-draft-anon') || 'null'); if (x) { localStorage.removeItem('csb-gdt-draft-anon'); localStorage.setItem(claveLocal(), JSON.stringify(x)); } }
+      return x && x.eq && x.eq.formacion ? x : null;
+    } catch (e) { return null; }
+  }
+  function borrarLocal() { try { localStorage.removeItem(claveLocal()); } catch (e) {} }
   const suplentesDe = d => [d.sup.ARQ, d.sup.DEF, d.sup.ATK];
   const todosDe = d => [...titularesDe(d), ...suplentesDe(d)].filter(Boolean);
   const costoDe = d => Math.round(todosDe(d).reduce((a, n) => a + precio(n), 0) * 10) / 10;
@@ -188,6 +202,8 @@
       S.jornadasDb = {}; (jr.data || []).forEach(r => { S.jornadasDb[r.jornada] = r; });
       S.equipos = eq.data || [];
       const e = est();
+      S.borrador = null;
+      if (e.conectado) { const br = await c.from('gdt_borradores').select('equipo,actualizado').eq('user_id', e.uid).maybeSingle(); if (!br.error && br.data) S.borrador = br.data; }
       const uids = new Set(S.equipos.map(r => r.user_id));
       if (e.conectado) {
         const [lg, mb] = await Promise.all([c.from('prode_ligas').select('*').order('creado'), c.from('prode_miembros').select('liga_id,user_id')]);
@@ -208,7 +224,14 @@
       }
       if (!S.dirty) {
         const j = abierta(); const mia = e.conectado ? filaEquipo(e.uid, j ? j.jornada : '9999-12-31') : null;
-        S.draft = mia ? desdeFila(mia) : (S.draft || vacio('4-4-2'));
+        const deFecha = mia && j && mia.jornada === j.jornada;
+        // El más nuevo entre el equipo de la última fecha y el borrador
+        let srv = mia ? { eq: mia, ts: Date.parse(mia.actualizado) || 0 } : null;
+        if (!deFecha && S.borrador && (!srv || Date.parse(S.borrador.actualizado) > srv.ts)) srv = { eq: S.borrador.equipo, ts: Date.parse(S.borrador.actualizado) || 0, borrador: true };
+        const loc = leerLocal();
+        if (loc && (!srv || loc.ts > srv.ts)) { S.draft = desdeFila(loc.eq); S.dirty = true; }
+        else { S.draft = srv ? desdeFila(srv.eq) : (S.draft || vacio('4-4-2')); if (loc) borrarLocal(); }
+        S.desdeBorrador = !!(srv && srv.borrador);
       }
       S.cargado = true; S.error = jr.error ? 'No pudimos cargar el Gran DT.' : '';
     } catch (err) { S.error = 'No pudimos cargar el Gran DT.'; }
@@ -317,7 +340,8 @@
     if (todosDe(d).some(n => !pool()[n])) problemas.push('Hay jugadores que ya no están en el plantel: cambialos.');
     const cabecera = j
       ? `<div class="gd-head"><span><b>Fecha del ${esc(corto(j.jornada))} al ${esc(corto(sumar(j.jornada, 6)))}</b><small>${j.prueba ? 'Fecha de prueba (solo admin)' : `Cierra ${esc(diaHora(j.cierre))}, con el primer partido`}</small></span>${mia && !S.dirty ? '<em class="ok">Guardado</em>' : S.dirty ? '<em>Sin guardar</em>' : ''}</div>`
-      : `<div class="pd-empty"><b>Ahora no hay una fecha abierta</b><p>El Gran DT abre cuando estén cargados los partidos del Apertura 2027. Mientras tanto podés ir armando tu equipo para tenerlo listo.</p></div>`;
+      : `<div class="pd-empty"><b>Ahora no hay una fecha abierta</b><p>El Gran DT abre cuando estén cargados los partidos del Apertura 2027. Mientras tanto podés ir armando tu equipo y guardarlo para tenerlo listo.</p>${e.conectado ? (S.dirty ? '<em class="gd-st">Sin guardar</em>' : S.borrador ? '<em class="gd-st ok">Equipo guardado</em>' : '') : ''}</div>`;
+    const avisoBorrador = j && !mia && e.conectado && S.desdeBorrador && !S.dirty ? `<p class="pd-ok">Este es el equipo que dejaste guardado. Tocá "Guardar equipo" para anotarlo en esta fecha.</p>` : '';
     const forms = `<div class="gd-forms" role="group" aria-label="Formación">${FORMACIONES.map(f => `<button data-gd="form" data-v="${f}" class="${d.formacion === f ? 'on' : ''}">${f}</button>`).join('')}</div>`;
     const cancha = `<div class="gd-pitch">${['DEL', 'MED', 'DEF', 'ARQ'].map(l => `<div class="gd-line">${d.slots[l].map((n, i) => slotHtml(n, l, i)).join('')}</div>`).join('')}</div>`;
     const banco = `<div class="gd-bench"><span>Suplentes</span><div>${slotHtml(d.sup.ARQ, 'ARQ', 0, true)}${slotHtml(d.sup.DEF, 'DEF', 0, true)}${slotHtml(d.sup.ATK, 'ATK', 0, true)}</div></div>`;
@@ -327,9 +351,11 @@
     const accion = !e.conectado
       ? `<div class="pd-cta"><p>Entrá con tu cuenta para guardar tu equipo y sumar puntos.</p><button class="pd-btn" data-gd="entrar">Entrar para jugar</button></div>`
       : j ? `<div class="gd-save">${problemas.length ? `<ul class="gd-probs">${problemas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-          <button class="pd-btn" data-gd="guardar" ${problemas.length || S.guardando || !S.dirty ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : S.dirty ? 'Guardar equipo' : 'Equipo guardado'}</button>
-          ${j.prueba && e.admin ? `<button class="pd-link red" data-gd="borrar-prueba">Borrar fecha de prueba</button>` : ''}</div>` : '';
-    return `${cabecera}${barra}${forms}${cancha}${banco}${accion}
+          <button class="pd-btn" data-gd="guardar" ${problemas.length || S.guardando || (!S.dirty && mia) ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : (S.dirty || !mia) ? 'Guardar equipo' : 'Equipo guardado'}</button>
+          ${j.prueba && e.admin ? `<button class="pd-link red" data-gd="borrar-prueba">Borrar fecha de prueba</button>` : ''}</div>`
+      : `<div class="gd-save"><button class="pd-btn" data-gd="guardar-borrador" ${S.guardando || !S.dirty ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : S.dirty ? 'Guardar equipo' : 'Equipo guardado'}</button>
+          <p class="pd-fine">Queda guardado aunque esté incompleto. Cuando abra la primera fecha lo vas a tener listo para anotarlo.</p></div>`;
+    return `${cabecera}${avisoBorrador}${barra}${forms}${cancha}${banco}${accion}
       <details class="gd-rules"><summary>Cómo se juega</summary>
         <p>Armá 11 titulares y 3 suplentes (un arquero, un defensor y uno de mitad de cancha para adelante) con jugadores de Primera A y B, sin pasarte de ${PRESUPUESTO} millones. Los precios salen de las estadísticas de cada jugador y se actualizan solos.</p>
         <p>Cada fecha es una semana de lunes a domingo y cierra cuando empieza el primer partido. Después del primer equipo podés hacer hasta ${CAMBIOS} cambios por fecha. Si no tocás nada, tu equipo sigue igual.</p>
@@ -426,8 +452,17 @@
       p_titulares: titularesDe(d), p_suplentes: suplentesDe(d), p_capitan: d.capitan, p_costo: costoDe(d) });
     S.guardando = false;
     if (error) { S.error = error.message.replace(/^.*?:\s*/, '') || 'No se pudo guardar.'; dibujar(); return; }
-    S.dirty = false; S.msg = data ? `Equipo guardado (${data} ${data === 1 ? 'cambio' : 'cambios'}).` : 'Equipo guardado.';
+    S.dirty = false; borrarLocal(); S.msg = data ? `Equipo guardado (${data} ${data === 1 ? 'cambio' : 'cambios'}).` : 'Equipo guardado.';
     S.cargando = false; await cargar();
+  }
+  async function guardarBorrador() {
+    const c = client(); const e = est(); if (!c || !e.conectado) return;
+    S.guardando = true; S.error = ''; dibujar();
+    const fila = { user_id: e.uid, equipo: aFila(S.draft), actualizado: new Date().toISOString() };
+    const { error } = await c.from('gdt_borradores').upsert(fila);
+    S.guardando = false;
+    if (error) { S.error = 'No se pudo guardar el equipo. Probá de nuevo.'; dibujar(); return; }
+    S.borrador = fila; S.dirty = false; borrarLocal(); S.msg = 'Equipo guardado.'; dibujar();
   }
   function onClick(ev) {
     const b = ev.target.closest('[data-gd]'); if (!b) return;
@@ -442,11 +477,13 @@
     else if (a === 'sacar') asignar(null);
     else if (a === 'capitan') { S.draft.capitan = S.picker.actual; S.dirty = true; S.picker = null; }
     else if (a === 'guardar') { guardar(); return; }
+    else if (a === 'guardar-borrador') { guardarBorrador(); return; }
     else if (a === 'ver') S.verJornada = S.verJornada === b.dataset.v ? '-' : b.dataset.v;
     else if (a === 'modo') S.rankModo = b.dataset.v;
     else if (a === 'prec') S.precLinea = b.dataset.v;
     else if (a === 'liga') S.rankLiga = b.dataset.v;
     else if (a === 'borrar-prueba') { const c = client(); const j = prueba; prueba = null; if (c && j) c.rpc('gdt_borrar_jornada', { p_jornada: j.jornada }).then(() => { S.msg = 'Se borró la fecha de prueba.'; S.cargando = false; cargar(); }); }
+    if (S.dirty && S.draft && ['form', 'elegir', 'sacar', 'capitan'].includes(a)) guardarLocal();
     dibujar();
     if (a === 'slot') { const q = document.getElementById('gd-q'); if (q && window.matchMedia('(min-width: 768px)').matches) q.focus(); }
   }

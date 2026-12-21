@@ -4562,3 +4562,17 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pd-lrow .pd-step output { min-width: 32px; padding: 1px 0; border-radius: 8px; background: var(--v3-bg-2); border: 1px solid var(--v3-line); font-size: 1.15rem; }
 .pd-lrow .pd-step button { border-color: transparent; background: none; color: var(--v3-muted); }
 .pd-lrow .pd-step button:not(:disabled):hover { color: var(--v3-text); background: var(--v3-surface-3); }
+/* El Nido: los números de cada jugador en fichitas (resaltada la del orden elegido) */
+.nv3-card-stats .nv3-chip { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 8px; border-radius: 8px; background: rgba(186, 240, 210, .06); border: 1px solid var(--v3-line); color: var(--v3-muted); font-size: .64rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.nv3-card-stats .nv3-chip b { margin: 0 !important; }
+.nv3-card-stats .nv3-chip.on { background: color-mix(in srgb, var(--v3-brand) 16%, transparent); border-color: color-mix(in srgb, var(--v3-brand) 45%, transparent); color: var(--v3-brand); }
+@media (max-width: 768px) {
+  .nv3-card-stats { gap: 5px !important; flex-wrap: wrap; padding-left: 68px !important; }
+  .nv3-card-stats .nv3-chip { padding: 2px 6px; }
+  .nv3-card-stats .nv3-chip b { font-size: .78rem !important; }
+}
+/* El Nido: foto más arriba para que "El orgullo de pertenecer" no quede tapado por los números */
+@media (max-width: 768px) { .nv3-hero { padding-top: 140px !important; background-position: center, center 100% !important; } }
+/* Gran DT: estado del equipo guardado en pretemporada */
+.pd-empty .gd-st { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font: 700 .7rem 'Inter', sans-serif; font-style: normal; background: rgba(243,194,79,.14); color: var(--v3-gold); }
+.pd-empty .gd-st.ok { background: color-mix(in srgb, var(--v3-brand) 16%, transparent); color: var(--v3-brand); }
