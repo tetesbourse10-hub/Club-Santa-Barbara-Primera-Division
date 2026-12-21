@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221l">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261221m">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -16088,18 +16088,7 @@ function renderResumen() {
 
   // Historia: palmarés (fichas de títulos) + récords
   const _palmares = `<div class="rv4-card rv4-pal">
-    <div class="rv4-card-head"><span class="rv4-h3">Palmarés</span><span class="rv4-meta">${d.titulos.length} título${d.titulos.length === 1 ? '' : 's'}</span></div>
-    <div class="rv5-titles">${d.titulos.map(t => {
-      const tCompetencia = t.nombre.replace(/^Campeón\s+/i, '');
-      const tNav = TORNEO_NAV_MAP[`${t.anio}|${tCompetencia}|${isA ? 'A' : 'B'}`] || TORNEO_NAV_MAP[`${t.anio}|${tCompetencia}`];
-      const esCopa = /copa|recopa|supercopa|challenger/i.test(tCompetencia);
-      return `<div class="rv5-title${tNav ? ' rv4-click' : ''}"${tNav ? ` onclick="_navPush('Resumen', () => renderResumen()); _navPushTorneosAntiguos(); ${tNav.fn.replace(/"/g, '&quot;')}"` : ''}>
-        <span class="rv5-cup"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg></span>
-        <span class="rv5-title-y">${_e(t.anio)}</span>
-        <span class="rv5-title-n">${_e(tCompetencia)}</span>
-        <span class="rv5-title-k">${esCopa ? 'Copa' : 'Liga'}${tNav ? ' · Ver →' : ''}</span>
-      </div>`;
-    }).join('') || '<div class="rv4-empty">Sin títulos todavía</div>'}</div>
+    <div class="rv4-card-head"><span class="rv4-h3">Récords del club</span><span class="rv4-meta">${d.titulos.length} título${d.titulos.length === 1 ? '' : 's'} en la historia</span></div>
     <div class="rv5-records">
       <div class="rv5-rec" style="--rc:#8fe03a">
         <span class="rv5-rec-ico"><svg viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-6 1-8z"/></svg></span>
@@ -16114,7 +16103,7 @@ function renderResumen() {
         <em>${goleadaNav ? 'Ver partido →' : '&nbsp;'}</em>
       </div>
     </div>
-    <button class="rv4-btn" onclick="_navPush('Resumen', () => renderResumen()); _navGoTab('graficos', document.querySelectorAll('#main-nav button')[4]);">Ver todos los torneos →</button>
+    <button class="rv4-btn" onclick="_navPush('Resumen', () => renderResumen()); _navGoTab('graficos', document.querySelectorAll('#main-nav button')[4]);">Ver el palmarés y todos los torneos →</button>
   </div>`;
 
   const _dgH = h.gf - h.gc;

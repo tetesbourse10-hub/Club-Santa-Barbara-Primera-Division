@@ -4448,3 +4448,5 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .v3p-perfil > :not(.v3p-head):not(#v3-cuenta):not(.v3p-acc) { grid-column: 2; }
   .v3p-perfil > .v3p-h3:first-of-type { margin-top: 0; }
 }
+/* Cada sección con su tema: ganados/empatados/perdidos solo en Historia del club */
+.tax-head .hvx-rec, .tax-head .hvx-bar, .hvx-head .hvx-rec, .hvx-head .hvx-bar { display: none !important; }
