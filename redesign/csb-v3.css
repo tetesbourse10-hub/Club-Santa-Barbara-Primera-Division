@@ -4456,3 +4456,4 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .hvx-head .hvx-kpis { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 10px !important; width: 100% !important; max-width: none !important; }
   .hvx-head .hvx-kpis > .hvx-split { grid-column: 1 / -1; }
 }
+@media (min-width: 769px) { .hvx-head > * { flex: 0 0 auto !important; } }
