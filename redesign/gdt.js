@@ -15,7 +15,7 @@
   const LINEAS = ['ARQ', 'DEF', 'MED', 'DEL'];
   const NOMBRE_LINEA = { ARQ: 'Arquero', DEF: 'Defensor', MED: 'Mediocampista', DEL: 'Delantero', ATK: 'Medio o delantero' };
   // Puntos (escala por puesto)
-  const P = { titular: 2, entro: 1, gol: { ARQ: 6, DEF: 6, MED: 5, DEL: 4 }, asist: 3, valla: { ARQ: 4, DEF: 4, MED: 1, DEL: 0 }, gana: 2, empata: 1, roja: -3, figura: 3 };
+  const P = { titular: 2, entro: 1, gol: { ARQ: 6, DEF: 6, MED: 5, DEL: 4 }, asist: 3, valla: { ARQ: 4, DEF: 4, MED: 1, DEL: 1 }, gana: 2, empata: 1, roja: -3, figura: 3 };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safe = f => { try { return f(); } catch (e) { return undefined; } };
@@ -305,7 +305,7 @@
       <details class="gd-rules"><summary>Cómo se juega</summary>
         <p>Armá 11 titulares y 3 suplentes (un arquero, un defensor y uno de mitad de cancha para adelante) con jugadores de Primera A y B, sin pasarte de ${PRESUPUESTO} millones. Los precios salen de las estadísticas de cada jugador y se actualizan solos.</p>
         <p>Cada fecha es una semana de lunes a domingo y cierra cuando empieza el primer partido. Después del primer equipo podés hacer hasta ${CAMBIOS} cambios por fecha. Si no tocás nada, tu equipo sigue igual.</p>
-        <p><b>Puntos:</b> titular 2, entró 1 · gol de arquero o defensor 6, de mediocampista 5, de delantero 4 · asistencia 3 · valla invicta: arquero y defensor 4, mediocampista 1 · ganar 2, empatar 1 · roja −3 · figura del partido +3. El capitán suma doble. Si un titular no juega, entra el suplente de su puesto.</p>
+        <p><b>Puntos:</b> titular 2, entró 1 · gol de arquero o defensor 6, de mediocampista 5, de delantero 4 · asistencia 3 · valla invicta: arquero y defensor 4, mediocampista y delantero 1 · ganar 2, empatar 1 · roja −3 · figura del partido +3. El capitán suma doble. Si un titular no juega, entra el suplente de su puesto.</p>
       </details>`;
   }
 
