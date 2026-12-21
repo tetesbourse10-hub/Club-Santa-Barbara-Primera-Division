@@ -21886,18 +21886,11 @@ function _csbFinTorneoBanner(isA, d, nombre) {
   const sub = est && est.estado === 'campeon' ? `${own.pts} pts · ${own.pg}G ${own.pe}E ${own.pp}P · ${own.gf}:${own.gc}`
     : campeon && !campeon.csb ? `Campeón: ${_rcxTitle(campeon.equipo)} (${campeon.pts} pts)` : '';
   const ch = isA ? _challengerANextMatch() : null;
-  const chR = isA ? _challengerResultadoCSB() : null;
-  const prox = _csbProximoTorneo(nombre);
   const chMeta = ch ? _fmtProximoMeta(ch) : null;
   return `<section class="ftx${est && est.estado === 'campeon' ? ' champ' : est && est.estado === 'descendido' ? ' down' : ''}">
     <div class="ftx-main"><span class="ftx-kicker">🏁 Torneo finalizado</span><h3>${titulo}</h3>${sub ? `<small>${sub}</small>` : ''}</div>
-    <div class="ftx-next">
-      ${isA && chR && chR.gano ? `<button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">🏆 También campeones</span>
-        <b>Copa Challenger 2026</b><small>Final vs ${_rcxTitle(chR.rival)} · ${chR.csb}-${chR.riv}${chR.pen ? ` (pen. ${chR.pen.csb}-${chR.pen.riv})` : ''}</small><em>Ver la final →</em></button>` : ''}
-      ${ch ? `<button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">Lo que viene · Copa Challenger</span>
-        <b>vs ${_rcxTitle(ch.rival)}</b><small>${[chMeta.weekday, chMeta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}${ch.hora ? ' · ' + ch.hora : ''} · Final</small><em>Ver la previa →</em></button>` : ''}
-      <div class="ftx-card"><span class="ftx-lbl">Próximo torneo de liga</span><b>${prox.nombre}</b><small>Arranca en ${prox.cuando}</small></div>
-    </div>
+    ${ch ? `<div class="ftx-next"><button class="ftx-card ftx-ch" onclick="openChallenger()"><span class="ftx-lbl">Lo que viene · Copa Challenger</span>
+        <b>vs ${_rcxTitle(ch.rival)}</b><small>${[chMeta.weekday, chMeta.diaMes].filter(Boolean).join(' ') || 'Fecha a confirmar'}${ch.hora ? ' · ' + ch.hora : ''} · Final</small><em>Ver la previa →</em></button></div>` : ''}
   </section>`;
 }
 // Vista de la Copa Challenger: previa (cruce, fecha, cancha, cómo llegó
