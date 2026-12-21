@@ -4535,3 +4535,4 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .v3j-banner.v3p-gold img { object-position: 70% 40% !important; }
   .v3j-banner.v3p-blue img { object-position: 60% 40% !important; }
 }
+@media (max-width: 600px) { .v3j-bn-body em { display: none; } .v3j-banner { height: 170px; } }
