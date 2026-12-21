@@ -1302,22 +1302,8 @@
   // El banner del inicio es de la temporada: desde el 1° de enero del año
   // siguiente deja de aparecer (los links #wrapped compartidos siguen andando).
   function bannerVigente() { return new Date().getFullYear() <= YEAR; }
-  function injectBanner() {
-    if (!bannerVigente()) { document.querySelectorAll('.wr-banner').forEach(b => b.remove()); return; }
-    const home = document.querySelector('.v3-home');
-    if (home && !home.querySelector('.wr-banner')) {
-      const champ = home.querySelector('#v3-champ');
-      if (champ) champ.insertAdjacentElement('afterend', makeBanner()); else home.prepend(makeBanner());
-    }
-    const mh = document.getElementById('v3-mhome');
-    if (mh && !mh.querySelector('.wr-banner')) {
-      // Después de los carteles de campeones (todos), o del partido de arriba
-      const champs = mh.querySelectorAll('.mh-champ');
-      const ref = champs.length ? champs[champs.length - 1] : mh.querySelector('.mh-hero');
-      const b = makeBanner(); b.classList.add('m');
-      if (ref) ref.insertAdjacentElement('afterend', b); else mh.prepend(b);
-    }
-  }
+  // Ya no va en el inicio: está en Mi perfil (cuenta.js). Limpia restos.
+  function injectBanner() { document.querySelectorAll('.v3-home .wr-banner, #v3-mhome .wr-banner').forEach(b => b.remove()); }
   function fromHash() {
     const m = /^#wrapped(?:\/([a-z0-9-]+))?$/.exec(location.hash);
     if (m) { open(m[1] || null); return true; }
@@ -1334,5 +1320,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.csbWrapped = { open, close, share, _search, _data: () => build(), _scope: scope, _pers: personality, _an: analytics, _style: styleOf, _slides: { club: sc => clubSlides(sc), player: n => { const x = scope('all').players.find(p => p.name === n); return x ? playerSlides(x) : null; } }, _hist: HIST };
+  window.csbWrapped = { open, close, share, slug, year: YEAR, vigente: bannerVigente, makeBanner, _search, _data: () => build(), _scope: scope, _pers: personality, _an: analytics, _style: styleOf, _slides: { club: sc => clubSlides(sc), player: n => { const x = scope('all').players.find(p => p.name === n); return x ? playerSlides(x) : null; } }, _hist: HIST };
 })();

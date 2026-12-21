@@ -228,6 +228,14 @@
         <button class="cu-btn ghost" data-cu="ver-ficha">Ver mi ficha completa</button>
       </section>`;
   }
+  // Wrapped de la temporada: el del jugador verificado o, si no, el del club
+  function vistaWrapped() {
+    const w = window.csbWrapped; if (!w || (w.vigente && !w.vigente())) return '';
+    const n = st.perfil && st.perfil.jugador;
+    return `<button class="wr-banner cu-wr" type="button" data-cu="wrapped"><span class="wr-banner-art"><i></i><i></i><i></i></span>
+      <span class="wr-banner-txt"><small>Temporada ${w.year}</small><b>${n ? 'Ver mi Wrapped' : 'Ver el Wrapped del club'}</b><span>${n ? 'Tu año en la cancha, en historias' : 'El año de Santa Bárbara, en historias'}</span></span>
+      <span class="wr-banner-go">Ver ›</span></button>`;
+  }
   function vistaPerfil() {
     const p = st.perfil || {};
     const mail = st.session.user.email || '';
@@ -244,6 +252,7 @@
         ${vistaVinculo()}
       </section>
       ${vistaFicha()}
+      ${vistaWrapped()}
       <h3 class="v3p-h3">Mi equipo</h3>
       <section class="v3p-list">
         <div class="v3p-item"><span>Equipo favorito</span>
@@ -294,6 +303,7 @@
     else if (a === 'vincular') pedirVinculo(b.dataset.n);
     else if (a === 'aprobar' || a === 'rechazar') resolver(Number(b.dataset.id), a === 'aprobar');
     else if (a === 'foto-club') guardar({ foto_url: null }).then(ok => { if (ok) avisar(); });
+    else if (a === 'wrapped') { const n = st.perfil && st.perfil.jugador; const w = window.csbWrapped; if (w) w.open(n ? w.slug(n) : null); }
     else if (a === 'ver-ficha') { const n = st.perfil && st.perfil.jugador; if (n && window.goToPlayer) window.goToPlayer(n); }
     else if (a === 'borrar') { st.ui.confirmarBorrar = true; dibujar(); }
     else if (a === 'no-borrar') { st.ui.confirmarBorrar = false; dibujar(); }

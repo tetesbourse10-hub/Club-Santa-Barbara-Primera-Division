@@ -128,7 +128,6 @@
         <div class="v3-squad-switch" role="tablist" aria-label="Plantel">
           <button data-sq="a">Primera A</button><button data-sq="b">Primera B</button>
         </div>
-        <small>Cambia Partidos y Estadísticas. El Nido y Cara a cara muestran A + B juntas.</small>
       </div>
       <div class="v3-nav-label">Partidos</div>
       <div class="v3-nav">
@@ -244,6 +243,8 @@
       // ganó (Fecha a Fecha, tabla…), no lo que muestre En Vivo ahora (que
       // con la liga terminada pasa a la Copa Challenger o al aviso).
       else if (nav === 'liga') { goTab('posiciones', el.dataset.sqTarget); safe(() => showTorneo('apertura')); window.scrollTo(0, 0); }
+      // Un torneo ya jugado: Todos los torneos > ese torneo (con su foto de fondo)
+      else if (nav === 'torneo') { goTab('graficos', el.dataset.sqTarget); safe(() => showHistoricoTorneo(el.dataset.torneo)); window.scrollTo(0, 0); }
       else goTab(nav, el.dataset.sqTarget);
       return;
     }
@@ -302,9 +303,12 @@
   // ── Juegos: portada con una tarjeta por juego y cada juego en su vista ──
   let juegoOn = '';
   const JUEGOS = {
-    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde },
-    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt },
-    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura },
+    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde, foto: 'partidoA-03',
+      long: 'Pronosticá el resultado de cada partido de Primera A y B. 3 puntos por resultado exacto y 1 por acertar quién gana.' },
+    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt, foto: 'clausura26-3',
+      long: 'Armá tu equipo con jugadores de Primera A y B, con 100 de presupuesto. Suman por lo que hacen en cada fecha.' },
+    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura, foto: 'challenger26-1',
+      long: 'Después de cada partido, votá al mejor jugador. La votación queda abierta hasta tres días después.' },
   };
   const JUEGO_IC = {
     prode: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h2M14 13h2M8 16.5h2M14 16.5h2"/></svg>',
@@ -328,6 +332,7 @@
         </div>
       </div>
       <div class="v3j-game">
+        <div class="v3j-banner" data-jbanner></div>
         <div class="v3j-bar"><button class="v3j-back" data-juego="" aria-label="Volver a Juegos">‹</button>
           <div class="v3j-seg" role="tablist">${Object.entries(JUEGOS).map(([k, g]) => `<button role="tab" data-juego="${k}">${k === 'figura' ? 'Figura' : g.t}</button>`).join('')}</div></div>
         <div class="v3j-pane" data-pane="prode"><div id="v3-prode"><p class="pd-fine">Cargando…</p></div></div>
@@ -346,6 +351,10 @@
     $$('.v3j-pane', root).forEach(p => { p.hidden = p.dataset.pane !== k; });
     $$('.v3j-seg [data-juego]', root).forEach(b => { b.classList.toggle('on', b.dataset.juego === k); b.setAttribute('aria-selected', b.dataset.juego === k); });
     if (k) document.title = `${JUEGOS[k].t} · Club Santa Bárbara`;
+    const bn = $('[data-jbanner]', root);
+    if (bn && k) { const g = JUEGOS[k]; bn.className = 'v3j-banner ' + g.c;
+      bn.innerHTML = `<img src="/fotos/portada/${g.foto}.webp?v=3" alt=""><span class="v3j-bn-shade"></span>
+        <span class="v3j-bn-body"><span class="v3j-bn-ic">${JUEGO_IC[k]}</span><span><small>Juegos</small><b>${g.t}</b><em>${g.long}</em></span></span>`; }
     resumenJuegos();
     queueSync();
     if (cambio) window.scrollTo(0, 0);
@@ -470,6 +479,8 @@
 
   // Envuelve las funciones de navegación originales: llaman a la original
   // tal cual y después re-sincronizan el shell.
+  let lastUserNav = 0, noTopUntil = 0;
+  ['click', 'keydown', 'popstate', 'hashchange'].forEach(ev => window.addEventListener(ev, () => { lastUserNav = Date.now(); }, true));
   function wrapNav() {
     ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToPlayer',
       'closePlayerProfile', 'volverAtras', '_navPush', '_updateBackBtnVisibility', 'renderPlayerProfile', 'goToMatchFecha',
@@ -477,7 +488,16 @@
       const orig = window[name];
       if (typeof orig !== 'function' || orig.__v3) return;
       const leaves = ['openSection', 'goBack', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToMatchFecha', 'goToPlayer'].includes(name);
-      const wrapped = function () { if (leaves) leavePage(); const r = orig.apply(this, arguments); queueSync(); return r; };
+      const toTop = ['openSection', 'showTab', 'showTorneo', 'showHistoricoTorneo', 'showJugSub', 'goToPlayer', 'renderPlayerProfile'].includes(name);
+      const wrapped = function () {
+        if (leaves) leavePage();
+        if (name === 'goToMatchFecha') noTopUntil = Date.now() + 2500; // va a un partido puntual
+        const r = orig.apply(this, arguments);
+        // Al entrar a otra página por un toque del usuario, siempre desde arriba
+        // (no en las actualizaciones automáticas de datos).
+        if (toTop && Date.now() - lastUserNav < 1500 && Date.now() > noTopUntil) { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); setTimeout(() => window.scrollTo(0, 0), 120); }
+        queueSync(); return r;
+      };
       wrapped.__v3 = true;
       window[name] = wrapped;
     });

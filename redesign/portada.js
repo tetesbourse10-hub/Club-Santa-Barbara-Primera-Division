@@ -14,14 +14,10 @@
 
   // ── Títulos que rotan en la portada (en este orden) ──
   const TITULOS = [
-    { id: 'doble26', equipo: 'a', kicker: 'Temporada 2026 · Primera A', titulo: 'Doble<br>campeón',
+    { id: 'bicampeon26', equipo: 'a', kicker: 'Temporada 2026 · Primera A', titulo: 'Bicampeón',
       texto: 'Ganó el Clausura AIFA A con 33 puntos y la Copa Challenger ante Regatas por penales.',
-      fotos: ['clausura26-1', 'clausura26-3', 'clausura26-5', 'challenger26-3', 'clausura26-4'],
-      botones: [{ t: 'Ver el Clausura', nav: 'liga', sq: 'a', main: true }, { t: 'La final de la Challenger', act: 'challenger' }] },
-    { id: 'challenger26', equipo: 'a', kicker: 'Copa Challenger 2026 · Primera A', titulo: 'Campeones de<br>la Challenger',
-      texto: 'Final contra Regatas: 1-1 en los 90 minutos y 4-3 por penales.',
-      fotos: ['challenger26-1', 'challenger26-2'],
-      botones: [{ t: 'Ver la final', act: 'challenger', main: true }] },
+      fotos: ['clausura26-1', 'challenger26-1', 'clausura26-3', 'challenger26-2', 'clausura26-5', 'challenger26-3', 'clausura26-4', 'clausura26-2'],
+      botones: [{ t: 'Ver el Clausura', nav: 'torneo', sq: 'a', torneo: 'actual', main: true }, { t: 'Ver la final de la Challenger', nav: 'torneo', sq: 'a', torneo: 'challenger-2026a' }] },
   ];
   // Fotos de fondo al entrar a cada torneo ganado (Todos los torneos)
   const FONDOS = {
@@ -82,7 +78,7 @@
   function boton(b) {
     const cls = `pt-btn${b.main ? ' main' : ''}`;
     if (b.href) return `<a class="${cls}" href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.t)}</a>`;
-    const attrs = b.nav ? `data-nav="${b.nav}"${b.sq ? ` data-sq-target="${b.sq}"` : ''}` : b.act ? `data-pt-act="${b.act}"${b.v ? ` data-v="${esc(b.v)}"` : ''}` : '';
+    const attrs = b.nav ? `data-nav="${b.nav}"${b.sq ? ` data-sq-target="${b.sq}"` : ''}${b.torneo ? ` data-torneo="${esc(b.torneo)}"` : ''}` : b.act ? `data-pt-act="${b.act}"${b.v ? ` data-v="${esc(b.v)}"` : ''}` : '';
     return `<button class="${cls}" ${attrs}>${esc(b.t)}</button>`;
   }
   function slideTitulo(t) {
@@ -123,7 +119,20 @@
     const cur = s.lista[st.i];
     const key = (s.dia ? 'dia|' : 'tit|') + st.i + '|' + cur.f + '|' + cur.html;
     if (el.__key === key) return;
-    el.__key = key;
+    // Mismo slide, otra foto: fundido suave en vez de redibujar todo
+    if (el.__html === cur.html && el.__n === n && n === 1) {
+      const media = el.querySelector('.pt-media');
+      if (media) {
+        el.__key = key;
+        const img = new Image(); img.alt = ''; img.style.objectPosition = cur.pos;
+        img.onload = () => { media.appendChild(img); requestAnimationFrame(() => requestAnimationFrame(() => {
+          [...media.children].forEach(x => { if (x !== img) x.classList.remove('on'); }); img.classList.add('on');
+          setTimeout(() => [...media.children].forEach(x => { if (x !== img) x.remove(); }), 1500); })); };
+        img.src = foto(cur.f);
+        return;
+      }
+    }
+    el.__key = key; el.__html = cur.html; el.__n = n;
     el.classList.toggle('is-dia', s.dia);
     el.innerHTML = `<div class="pt-media">${s.lista.map((x, i) => `<img src="${foto(x.f)}" alt="" style="object-position:${x.pos}" class="${i === st.i ? 'on' : ''}" ${i === st.i ? '' : 'loading="lazy"'}>`).join('')}</div>
       <div class="pt-shade"></div>
@@ -137,7 +146,7 @@
     const n = slides().lista.length; if (!n) return;
     const prev = st.i; st.i = (i + n) % n;
     // Al volver a un título, mostrar otra de sus fotos
-    if (manual === 'rot' && st.i !== prev) { const t = TITULOS[st.i]; if (t) st.fotoIdx[t.id] = ((st.fotoIdx[t.id] || 0) + 1) % t.fotos.length; }
+    if (manual === 'rot' && (st.i !== prev || n === 1)) { const t = TITULOS[st.i]; if (t) st.fotoIdx[t.id] = ((st.fotoIdx[t.id] || 0) + 1) % t.fotos.length; }
     st.els.forEach(el => { if (el.isConnected) pintar(el); else st.els.delete(el); });
   }
   function arrancar() {

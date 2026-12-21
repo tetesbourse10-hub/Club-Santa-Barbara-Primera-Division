@@ -4467,3 +4467,21 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 /* Campeones de AIFA: el trofeo no ocupa medio banner */
 .cmp-banner > span:first-child { flex: 0 0 auto !important; width: auto !important; }
 .cmp-banner { gap: 14px !important; }
+/* Juegos: banner grande de cada juego y, en escritorio, ancho completo y sin
+   el selector de arriba (se cambia de juego desde la barra izquierda) */
+.v3j-banner { position: relative; overflow: hidden; border-radius: 22px; min-height: 150px; display: flex; align-items: flex-end; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.v3j-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.v3j-bn-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,14,10,.94) 0%, rgba(6,14,10,.75) 45%, rgba(6,14,10,.25) 100%), linear-gradient(0deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%); }
+.v3j-bn-body { position: relative; display: flex; align-items: center; gap: 16px; padding: 20px 22px; max-width: 760px; }
+.v3j-bn-ic { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c) 22%, rgba(0,0,0,.35)); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.v3j-bn-ic svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v3j-bn-body small { display: block; color: var(--c); font: 800 .68rem 'Inter', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.v3j-bn-body b { display: block; font: 800 2.2rem/1 var(--v3-display); text-transform: uppercase; color: #fff; margin: 4px 0 6px; }
+.v3j-bn-body em { display: block; font-style: normal; font-size: .88rem; color: rgba(255,255,255,.82); line-height: 1.4; }
+@media (max-width: 1024px) { .v3j-banner { min-height: 120px; } .v3j-bn-body { padding: 16px; gap: 12px; } .v3j-bn-ic { width: 44px; height: 44px; } .v3j-bn-body b { font-size: 1.6rem; } .v3j-bn-body em { font-size: .8rem; } }
+@media (min-width: 1025px) {
+  .v3p.v3j { max-width: none; }
+  .v3j .v3j-game { max-width: none; }
+  .v3j .v3j-bar { display: none; }
+  .v3j-banner { min-height: 190px; }
+}
