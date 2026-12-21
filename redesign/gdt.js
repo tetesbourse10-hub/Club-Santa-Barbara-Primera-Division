@@ -77,10 +77,22 @@
 
   // ── Jugadores y precios ──
   let poolCache = null, poolKey = '';
+  // Torneo anterior (pesa 40% en los precios; el actual, 60%).
+  // Al cambiar de torneo, poner acá las planillas del torneo que terminó.
+  const TORNEO_ANTERIOR = () => [
+    ...(safe(() => DATA_A_APERTURA2026.jugadores) || []),
+    ...(safe(() => DATA_B_APERTURA2026.jugadores) || []),
+  ];
+  const PESO_ACTUAL = 1.2, PESO_ANTERIOR = 0.8;   // 60/40 (sumados dan 2 para no achicar los partidos)
+  // Ajustes a mano sobre el precio calculado (en millones), por rendimiento
+  // que los números no muestran. Se mantienen aunque los precios se recalculen.
+  const AJUSTES = { 'Juan Cruz Aleixo': +1.5, 'Jaime Cafferata': -1.5 };
+
   function pool() {
     const A = safe(() => DATA_A.jugadores) || [], B = safe(() => DATA_B.jugadores) || [];
+    const ANT = TORNEO_ANTERIOR();
     const nido = safe(() => window._nidoGetMerged && window._nidoGetMerged()) || [];
-    const key = A.length + '|' + B.length + '|' + nido.length;
+    const key = A.length + '|' + B.length + '|' + ANT.length + '|' + nido.length;
     if (poolCache && key === poolKey) return poolCache;
     const hist = {}; nido.forEach(p => { hist[p.nombre] = p; });
     // Puesto según las planillas de los partidos (para los que todavía no están en El Nido)
@@ -95,20 +107,26 @@
       const prev = por[j.nombre];
       if (!prev || (j.pj || 0) > (prev.s.pj || 0)) por[j.nombre] = { s: j, eq };
     }));
+    // Estadísticas combinadas: torneo actual x1,2 + torneo anterior x0,8
+    const comb = {};
+    const sumar = (l, m) => l.forEach(j => { if (!j || !j.nombre) return; const c = comb[j.nombre] || (comb[j.nombre] = { pj: 0, titular: 0, entro: 0, goles: 0, asist: 0, rojas: 0 });
+      ['pj', 'titular', 'entro', 'goles', 'asist', 'rojas'].forEach(k => { c[k] += (j[k] || 0) * m; }); });
+    sumar([...A, ...B], PESO_ACTUAL); sumar(ANT, PESO_ANTERIOR);
     const lista = Object.entries(por).map(([nombre, { s, eq }]) => {
       const h = hist[nombre] || {};
       const posTxt = h.pos || posMasUsada(nombre) || s.pos || '';
       const linea = lineaDe(posTxt || 'MC');
-      const pj = s.pj || 0;
-      const ppgS = pj ? (P.titular * (s.titular || 0) + P.entro * (s.entro || 0) + P.gol[linea] * (s.goles || 0) + P.asist * (s.asist || 0) + P.roja * (s.rojas || 0)) / pj + P.valla[linea] * (h.vallasProm || 0) : 0;
+      const pj = s.pj || 0;          // partidos del torneo actual (lo que se muestra)
+      const c = comb[nombre] || {}; const n = c.pj || 0;   // partidos combinados (pesados)
+      const ppgS = n ? (P.titular * c.titular + P.entro * c.entro + P.gol[linea] * c.goles + P.asist * c.asist + P.roja * c.rojas) / n + P.valla[linea] * (h.vallasProm || 0) : 0;
       const ppgH = h.pj ? (P.titular * (h.titular || 0) + P.entro * (h.suplente || 0) + P.gol[linea] * (h.goles || 0) + P.asist * (h.asist || 0) + P.valla[linea] * (h.vallas || 0) + P.roja * (h.rojas || 0)) / h.pj : 0;
       // Con pocos partidos, los números cuentan menos: se acercan a un promedio bajo (1,5 pts)
       // hasta que el jugador suma partidos. Y pesa más cuánto jugó en este torneo.
       const BASE = 1.5, nH = h.pj || 0;
-      const aS = (ppgS * pj + BASE * 4) / (pj + 4), aH = (ppgH * nH + BASE * 10) / (nH + 10);
-      const w = pj / (pj + 6);
+      const aS = (ppgS * n + BASE * 4) / (n + 4), aH = (ppgH * nH + BASE * 10) / (nH + 10);
+      const w = n / (n + 6);
       const ppg = w * aS + (1 - w) * aH;
-      const valor = ppg * (0.35 + 0.65 * Math.min(1, pj / 12));
+      const valor = ppg * (0.35 + 0.65 * Math.min(1, n / 24));
       return { nombre, eq, linea, pos: posTxt, pj, ppg: Math.round(ppg * 10) / 10, valor };
     });
     // Precio por puesto: cada jugador se compara con los de su misma línea
@@ -117,6 +135,7 @@
       const orden = lista.filter(p => p.linea === l).sort((x, y) => x.valor - y.valor);
       orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((3 + 7 * pct) * 2) / 2; });
     });
+    lista.forEach(p => { if (AJUSTES[p.nombre]) p.precio = Math.min(10, Math.max(3, p.precio + AJUSTES[p.nombre])); });
     poolCache = {}; lista.forEach(p => { poolCache[p.nombre] = p; }); poolKey = key;
     return poolCache;
   }
@@ -357,7 +376,7 @@
       .sort((a, b) => b.precio - a.precio || b.ppg - a.ppg || a.nombre.localeCompare(b.nombre, 'es'));
     const chips = [['todos', 'Todos'], ['ARQ', 'Arqueros'], ['DEF', 'Defensores'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
     return `<div class="gd-forms" role="group" aria-label="Puesto">${chips.map(([k, l]) => `<button data-gd="prec" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido en este torneo y en su historia, y de cuántos partidos jugó: con pocos partidos, los números pesan menos. Cada jugador se compara con los de su puesto. Se actualiza solo con cada fecha.</p>
+      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido de los últimos dos torneos (el actual pesa más) y de su historia, y de cuántos partidos jugó: con pocos partidos, los números pesan menos. Cada jugador se compara con los de su puesto. Se actualiza solo con cada fecha.</p>
       <div class="pd-rows">${lista.map((p, i) => `<div class="pd-row"><span class="pd-pos">${i + 1}</span><span class="pd-av">${foto(p.nombre)}</span>
         <span class="pd-rn"><b>${esc(p.nombre)}</b><small>${esc(NOMBRE_LINEA[p.linea])} · Primera ${p.eq.toUpperCase()} · ${p.pj} PJ · ${p.ppg.toFixed(1)} pts por partido</small></span>
         <span class="pd-rp" style="color:var(--v3-gold)">${p.precio.toFixed(1)}</span></div>`).join('')}</div>`;
