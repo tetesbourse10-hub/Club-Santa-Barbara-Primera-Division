@@ -324,7 +324,7 @@
       }
       dibujar();
     },
-    estado() { return { listo: st.ready, conectado: !!st.session, perfil: st.perfil, admin: st.admin }; },
+    estado() { return { listo: st.ready, conectado: !!st.session, uid: st.session ? st.session.user.id : null, perfil: st.perfil, admin: st.admin }; },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     client,
   };

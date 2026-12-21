@@ -284,18 +284,15 @@
     pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
     if (name === 'perfil' && window.csbCuenta) window.csbCuenta.mount($('#v3-cuenta'));
     if (name === 'juegos' && window.csbFigura) window.csbFigura.mountJuegos($('#v3-figura'));
+    if (name === 'juegos' && window.csbProde) window.csbProde.mount($('#v3-prode'));
   }
   function pageJuegos() {
     return `<div class="v3p">
       <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>Votá la figura de cada partido con tu cuenta. El Prode y el Gran DT arrancan con el Apertura 2027.</p></div>
+        <p>Pronosticá los partidos de Primera A y B y votá la figura de cada partido con tu cuenta. El Gran DT llega con el Apertura 2027.</p></div>
+      <h3 class="v3p-h3">Prode</h3><div id="v3-prode"><p class="pd-fine">Cargando…</p></div>
       <h3 class="v3p-h3">Figura del partido</h3><div id="v3-figura"><p class="fg-fine">Cargando…</p></div><h3 class="v3p-h3">Próximamente</h3>
       <div class="v3p-grid">
-        <article class="v3p-card v3p-gold">
-          <div class="v3p-row"><span class="v3p-tag">Prode · Primera A y B</span>${soon('Con el Apertura 2027')}</div>
-          <h2>Pronosticá cada fecha</h2>
-          <p>Cargá el resultado de los partidos de Primera A y B antes de que empiecen. 3 puntos si acertás el resultado exacto, 1 si acertás quién gana. Ranking por fecha, por temporada y ligas con amigos.</p>
-        </article>
         <article class="v3p-card v3p-green">
           <div class="v3p-row"><span class="v3p-tag">Gran DT del club</span>${soon('Con el Apertura 2027')}</div>
           <h2>Armá tu 11</h2>
@@ -481,7 +478,7 @@
     const games = document.createElement('button');
     games.className = 'v3-games';
     games.dataset.nav = 'juegos';
-    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · votá la figura de cada partido</small><b>Figura del partido, Prode y Gran DT</b><em>Entrá con tu cuenta y votá al mejor de cada partido. El Prode y el Gran DT llegan con el Apertura 2027.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
+    games.innerHTML = `<span class="v3-games-ic">${I.juegos}</span><span class="v3-games-t"><small>Nuevo · Prode y Figura del partido</small><b>Pronosticá y votá con tu cuenta</b><em>Cargá tus resultados, armá una liga con amigos y votá al mejor de cada partido. El Gran DT llega con el Apertura 2027.</em></span><span class="v3-games-go">Conocé los juegos ›</span>`;
     home.appendChild(games);
     // Reusa el texto "Partidos en vivo"/"Próximos partidos" que ya calcula renderLandingNextMatch
     const lbl = $('#pm-carousel-label');
@@ -1445,7 +1442,7 @@
       ${hero}
       ${(safe(() => window._challengerResultadoCSB && window._challengerResultadoCSB()) || {}).gano && challengerVigente() ? `<button class="mh-champ" data-act="challenger"><span>🏆</span><span><small>¡Campeones! · Primera A</small><b>Copa Challenger 2026</b></span><i>›</i></button>` : ''}
       ${champs.map(k => `<button class="mh-champ" data-nav="liga" data-sq-target="${k}"><span>🏆</span><span><small>¡Campeones! · Primera ${k.toUpperCase()}</small><b>${esc((getData(k) || {}).badge || 'Torneo')}</b></span><i>›</i></button>`).join('')}
-      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · votá la figura de cada partido</small><b>Figura del partido, Prode y Gran DT</b></span><i>›</i></button>
+      <button class="mh-games" data-nav="juegos"><span class="mh-games-ic">${I.juegos}</span><span><small>Nuevo · Prode y Figura del partido</small><b>Pronosticá y votá con tu cuenta</b></span><i>›</i></button>
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
       <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
