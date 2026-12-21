@@ -4500,3 +4500,11 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .nv3-hero { padding: 96px 8px 8px !important; border-radius: 20px !important; border: 1px solid var(--v3-line-2) !important;
     background: linear-gradient(0deg, rgba(6,16,10,.96) 30%, rgba(6,16,10,.15) 100%), url(/fotos/portada/nido-1.webp?v=3) center 22%/cover no-repeat !important; }
 }
+@media (min-width: 1025px) {
+  .v3j-banner { background: #081610; min-height: 230px; }
+  .v3j-banner img { left: auto; right: 0; width: 64%; }
+  .v3j-bn-shade { background: linear-gradient(90deg, #081610 0%, #081610 36%, rgba(8,22,16,.55) 52%, rgba(8,22,16,.05) 80%), linear-gradient(0deg, color-mix(in srgb, var(--c) 16%, transparent), transparent 55%); }
+  .v3j-banner.v3p-green img { object-position: center 72%; }
+  .v3j-banner.v3p-gold img { object-position: center 50%; }
+  .v3j-banner.v3p-blue img { object-position: center 50%; }
+}
