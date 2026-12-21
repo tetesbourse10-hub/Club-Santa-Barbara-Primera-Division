@@ -102,8 +102,13 @@
       const pj = s.pj || 0;
       const ppgS = pj ? (P.titular * (s.titular || 0) + P.entro * (s.entro || 0) + P.gol[linea] * (s.goles || 0) + P.asist * (s.asist || 0) + P.roja * (s.rojas || 0)) / pj + P.valla[linea] * (h.vallasProm || 0) : 0;
       const ppgH = h.pj ? (P.titular * (h.titular || 0) + P.entro * (h.suplente || 0) + P.gol[linea] * (h.goles || 0) + P.asist * (h.asist || 0) + P.valla[linea] * (h.vallas || 0) + P.roja * (h.rojas || 0)) / h.pj : 0;
-      const ppg = pj >= 3 ? 0.65 * ppgS + 0.35 * ppgH : (pj ? 0.4 * ppgS + 0.6 * ppgH : ppgH * 0.8);
-      const valor = ppg * (0.45 + 0.55 * Math.min(1, pj / 10));
+      // Con pocos partidos, los números cuentan menos: se acercan a un promedio bajo (1,5 pts)
+      // hasta que el jugador suma partidos. Y pesa más cuánto jugó en este torneo.
+      const BASE = 1.5, nH = h.pj || 0;
+      const aS = (ppgS * pj + BASE * 4) / (pj + 4), aH = (ppgH * nH + BASE * 10) / (nH + 10);
+      const w = pj / (pj + 6);
+      const ppg = w * aS + (1 - w) * aH;
+      const valor = ppg * (0.35 + 0.65 * Math.min(1, pj / 12));
       return { nombre, eq, linea, pos: posTxt, pj, ppg: Math.round(ppg * 10) / 10, valor };
     });
     const orden = [...lista].sort((x, y) => x.valor - y.valor);
@@ -348,7 +353,7 @@
       .sort((a, b) => b.precio - a.precio || b.ppg - a.ppg || a.nombre.localeCompare(b.nombre, 'es'));
     const chips = [['todos', 'Todos'], ['ARQ', 'Arqueros'], ['DEF', 'Defensores'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
     return `<div class="gd-forms" role="group" aria-label="Puesto">${chips.map(([k, l]) => `<button data-gd="prec" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido de este año y de su historia, y de cuánto jugó este año. Se actualiza solo con cada fecha.</p>
+      <p class="pd-fine">${lista.length} jugadores. El precio sale de los puntos por partido en este torneo y en su historia, y de cuántos partidos jugó: con pocos partidos, los números pesan menos. Se actualiza solo con cada fecha.</p>
       <div class="pd-rows">${lista.map((p, i) => `<div class="pd-row"><span class="pd-pos">${i + 1}</span><span class="pd-av">${foto(p.nombre)}</span>
         <span class="pd-rn"><b>${esc(p.nombre)}</b><small>${esc(NOMBRE_LINEA[p.linea])} · Primera ${p.eq.toUpperCase()} · ${p.pj} PJ · ${p.ppg.toFixed(1)} pts por partido</small></span>
         <span class="pd-rp" style="color:var(--v3-gold)">${p.precio.toFixed(1)}</span></div>`).join('')}</div>`;
