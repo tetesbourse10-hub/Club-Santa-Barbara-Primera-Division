@@ -107,7 +107,7 @@
       return { nombre, eq, linea, pos: posTxt, pj, ppg: Math.round(ppg * 10) / 10, valor };
     });
     const orden = [...lista].sort((x, y) => x.valor - y.valor);
-    orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((4 + 8 * pct) * 2) / 2; });
+    orden.forEach((p, i) => { const pct = orden.length > 1 ? i / (orden.length - 1) : 0.5; p.precio = Math.round((3 + 7 * pct) * 2) / 2; });
     poolCache = {}; lista.forEach(p => { poolCache[p.nombre] = p; }); poolKey = key;
     return poolCache;
   }
