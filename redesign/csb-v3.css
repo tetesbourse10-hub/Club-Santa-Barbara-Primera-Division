@@ -4267,3 +4267,5 @@ div.v3p-item { cursor: default; }
 .gd-dn b { font-size: 0.8rem; }
 .gd-dn small { font-size: 0.66rem; color: var(--v3-muted); }
 .gd-dr em { font: 800 1rem var(--v3-display); font-style: normal; }
+html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
+.gd-sheet-in { box-sizing: border-box; }

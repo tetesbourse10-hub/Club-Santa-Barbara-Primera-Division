@@ -238,12 +238,16 @@
     const tabs = [['equipo', 'Mi equipo'], ['puntos', 'Puntos'], ['rank', 'Ranking']];
     let cuerpo = !S.cargado ? `<p class="pd-fine pd-pad">${S.error ? esc(S.error) : 'Cargando…'}</p>`
       : S.tab === 'equipo' ? vistaEquipo(e) : S.tab === 'puntos' ? vistaPuntos(e) : vistaRanking(e);
-    const foco = document.activeElement && rootEl.contains(document.activeElement) ? document.activeElement.id : null;
+    const foco = document.activeElement && document.activeElement.id && (rootEl.contains(document.activeElement) || document.activeElement.closest('#gd-sheet-root')) ? document.activeElement.id : null;
     rootEl.innerHTML = `<section class="pd gd">
         <div class="pd-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-gd="tab" data-v="${k}">${l}</button>`).join('')}</div>
         ${S.msg ? `<p class="pd-ok">${esc(S.msg)}</p>` : ''}${S.error && S.cargado ? `<p class="pd-err">${esc(S.error)}</p>` : ''}
         ${cuerpo}
-      </section>${S.picker ? vistaPicker() : ''}`;
+      </section>`;
+    let hoja = document.getElementById('gd-sheet-root');
+    if (!hoja) { hoja = document.createElement('div'); hoja.id = 'gd-sheet-root'; document.body.appendChild(hoja); hoja.addEventListener('click', onClick); hoja.addEventListener('input', onInput); }
+    hoja.innerHTML = S.picker ? vistaPicker() : '';
+    document.documentElement.classList.toggle('gd-sheet-open', !!S.picker);
     if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } }
   }
 
