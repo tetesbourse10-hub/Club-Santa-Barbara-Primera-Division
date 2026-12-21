@@ -4462,3 +4462,5 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .rv4-pal .rv5-records { grid-template-columns: 1fr !important; gap: 12px !important; }
   .rv4-pal .rv5-records > * { padding: 16px 18px !important; }
 }
+/* Aro de efectividad: que "EFECTIVIDAD" entre dentro del círculo */
+.rv4-ring > div span { font-size: 8px !important; letter-spacing: .04em !important; }
