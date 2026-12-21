@@ -364,7 +364,7 @@
   });
   function pagePerfil() {
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
-    return `<div class="v3p">
+    return `<div class="v3p v3p-perfil">
       <div class="v3p-head"><span class="v3p-kick">Tu cuenta</span><h1>Perfil</h1></div>
       ${window.csbCuenta ? '<div id="v3-cuenta" class="cu-wrap"></div>' : `<section class="v3p-card v3p-acc">
         <span class="v3p-avatar">${I.user}</span>

@@ -4434,3 +4434,17 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 @media (min-width: 769px) {
   #tab-historial .hvx > .jx-controls { position: sticky; top: calc(var(--v3-top-h, 56px) + 6px); z-index: 20; background: rgba(5,12,8,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
 }
+
+/* Páginas propias en compu: el título ya está en la barra de arriba */
+@media (min-width: 769px) {
+  .v3p .v3p-head .v3p-kick, .v3p .v3p-head h1 { display: none; }
+  .v3p .v3p-head:not(:has(p)) { display: none; }
+}
+/* Perfil en compu: cuenta a la izquierda, preferencias a la derecha */
+@media (min-width: 1100px) {
+  .v3p-perfil { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 24px; row-gap: 14px; align-items: start; max-width: 1180px; }
+  .v3p-perfil > .v3p-head { grid-column: 1 / -1; }
+  .v3p-perfil > #v3-cuenta, .v3p-perfil > .v3p-acc { grid-column: 1; grid-row: 2 / span 30; max-width: none; }
+  .v3p-perfil > :not(.v3p-head):not(#v3-cuenta):not(.v3p-acc) { grid-column: 2; }
+  .v3p-perfil > .v3p-h3:first-of-type { margin-top: 0; }
+}
