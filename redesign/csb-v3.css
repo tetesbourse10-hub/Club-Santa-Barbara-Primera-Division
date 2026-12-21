@@ -4464,3 +4464,6 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 }
 /* Aro de efectividad: que "EFECTIVIDAD" entre dentro del círculo */
 .rv4-ring > div span { font-size: 8px !important; letter-spacing: .04em !important; }
+/* Campeones de AIFA: el trofeo no ocupa medio banner */
+.cmp-banner > span:first-child { flex: 0 0 auto !important; width: auto !important; }
+.cmp-banner { gap: 14px !important; }
