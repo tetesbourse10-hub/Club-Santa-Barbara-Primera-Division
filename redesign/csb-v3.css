@@ -4269,3 +4269,33 @@ div.v3p-item { cursor: default; }
 .gd-dr em { font: 800 1rem var(--v3-display); font-style: normal; }
 html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .gd-sheet-in { box-sizing: border-box; }
+
+/* ════════════════ Juegos: portada + vista de cada juego ════════════════ */
+.v3j .v3j-game { display: none; }
+.v3j.in-game .v3j-hub { display: none; }
+.v3j.in-game .v3j-game { display: flex; flex-direction: column; gap: 14px; }
+.v3j-hub { display: flex; flex-direction: column; gap: 16px; }
+.v3j-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 900px) { .v3j-cards { grid-template-columns: repeat(3, 1fr); } }
+.v3j-card { position: relative; display: grid; grid-template-columns: 46px 1fr 14px; grid-template-areas: "ic t go" "st st st"; gap: 12px 12px; align-items: center; padding: 16px; border-radius: 20px; border: 1px solid var(--v3-line); background: linear-gradient(150deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%), var(--v3-surface); color: var(--v3-text); text-align: left; cursor: pointer; font: inherit; overflow: hidden; transition: border-color .15s, transform .15s; }
+.v3j-card:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); transform: translateY(-1px); }
+.v3j-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+.v3j-ic { grid-area: ic; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.v3j-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v3j-t { grid-area: t; display: flex; flex-direction: column; min-width: 0; }
+.v3j-t b { font: 800 1.15rem var(--v3-display); text-transform: uppercase; letter-spacing: .01em; }
+.v3j-t small { font-size: 0.76rem; color: var(--v3-muted); }
+.v3j-card > i { grid-area: go; font-style: normal; color: var(--v3-dim); font-size: 1.2rem; }
+.v3j-st { grid-area: st; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.18); min-height: 40px; justify-content: center; }
+.v3j-st b { font-size: 0.86rem; }
+.v3j-st small { font-size: 0.72rem; color: var(--v3-muted); }
+.v3j-st em { font-style: normal; font-size: 0.74rem; color: var(--v3-dim); }
+.v3j-badge { align-self: flex-start; margin-bottom: 4px; padding: 3px 9px; border-radius: 999px; background: var(--c); color: #07120c; font: 800 0.62rem 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.v3j-bar { position: sticky; top: var(--v3-top-h, 0px); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 0; background: var(--v3-bg); }
+.v3j-back { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--v3-line-2); background: var(--v3-surface); color: var(--v3-text); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.v3j-seg { flex: 1; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--v3-surface); border: 1px solid var(--v3-line); }
+.v3j-seg button { flex: 1; min-height: 34px; border: 0; border-radius: 10px; background: none; color: var(--v3-muted); font: 700 0.8rem 'Inter', sans-serif; cursor: pointer; white-space: nowrap; }
+.v3j-seg button.on { background: var(--v3-text); color: var(--v3-bg); }
+.v3j-pane[hidden] { display: none; }
+.v3j-game { max-width: 720px; }
+.v3p-green { --c: var(--v3-brand); }

@@ -116,7 +116,7 @@
       S.cargado = true; S.error = pp.error ? 'No pudimos cargar el Prode.' : '';
     } catch (err) { S.error = 'No pudimos cargar el Prode.'; }
     S.cargando = false;
-    dibujar();
+    dibujar(); avisarHub();
   }
 
   // ── Puntos y ranking ──
@@ -315,7 +315,7 @@
     const i = S.pron.findIndex(r => r.partido_id === id && r.user_id === e.uid);
     if (i >= 0) S.pron[i] = S.mios[id]; else S.pron.push(S.mios[id]);
     if (!S.partidosDb[id]) S.partidosDb[id] = { partido_id: id, kickoff: kick.toISOString() };
-    delete S.borrador[id]; S.guardado[id] = 'ok'; dibujar();
+    delete S.borrador[id]; S.guardado[id] = 'ok'; dibujar(); avisarHub();
   }
   async function rpc(nombre, args, ok) {
     const c = client(); if (!c) return null;
@@ -376,7 +376,22 @@
     S.cargado = false; cargar();
   }
 
-  window.csbProde = { mount, _ranking: ranking, _partidos: partidos, _puntos: puntos };
+  function resumen() {
+    const e = est(); const ps = partidos();
+    const prox = ps.filter(p => !p.jugado && !empezo(p));
+    let main = 'Pronosticá cada partido', badge = '';
+    if (e.conectado && S.cargado) {
+      const r = ranking('todos'); const yo = r.find(x => x.uid === e.uid);
+      main = yo ? `${yo.pts} pts · ${yo.pos}° de ${r.length}` : 'Todavía sin puntos';
+      const faltan = prox.filter(p => !S.mios[p.id]).length;
+      if (faltan) badge = faltan === 1 ? '1 por pronosticar' : `${faltan} por pronosticar`;
+    }
+    const sub = prox.length ? `Próximo: vs ${prox[0].rival} · ${fechaCorta(prox[0].fecha)}` : 'Sin partidos para pronosticar por ahora';
+    return { main, sub, badge };
+  }
+  const avisarHub = () => document.dispatchEvent(new Event('csb-juegos'));
+
+  window.csbProde = { mount, resumen, _ranking: ranking, _partidos: partidos, _puntos: puntos };
 
   { const el = document.getElementById('v3-prode'); if (el) mount(el); }
   // Cuenta: al entrar/salir se recarga

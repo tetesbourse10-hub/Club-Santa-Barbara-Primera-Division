@@ -262,9 +262,11 @@
   // #perfil) para que el atrás del navegador y los links compartidos anden.
   let pageOn = null;
   const PAGE_TITLES = { juegos: ['Comunidad', 'Juegos'], perfil: ['Tu cuenta', 'Perfil'] };
-  function openPage(name, fromPop) {
+  function openPage(name, fromPop, sub) {
     closeProfileIfOpen(); closeMore();
-    if (!fromPop && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+    juegoOn = name === 'juegos' ? (JUEGOS[sub] ? sub : '') : '';
+    const h = '#' + name + (juegoOn ? '/' + juegoOn : '');
+    if (!fromPop && location.hash !== h) history.pushState(null, '', h);
     pageOn = name;
     renderPage(name);
     document.body.classList.add('v3-page-on');
@@ -283,25 +285,75 @@
     const pg = $('#v3-page'); if (!pg) return;
     pg.innerHTML = name === 'juegos' ? pageJuegos() : pagePerfil();
     if (name === 'perfil' && window.csbCuenta) window.csbCuenta.mount($('#v3-cuenta'));
-    if (name === 'juegos' && window.csbFigura) window.csbFigura.mountJuegos($('#v3-figura'));
-    if (name === 'juegos' && window.csbProde) window.csbProde.mount($('#v3-prode'));
-    if (name === 'juegos' && window.csbGdt) window.csbGdt.mount($('#v3-gdt'));
+    if (name === 'juegos') {
+      if (window.csbFigura) window.csbFigura.mountJuegos($('#v3-figura'));
+      if (window.csbProde) window.csbProde.mount($('#v3-prode'));
+      if (window.csbGdt) window.csbGdt.mount($('#v3-gdt'));
+      setJuego(juegoOn, true);
+    }
   }
+  // ── Juegos: portada con una tarjeta por juego y cada juego en su vista ──
+  let juegoOn = '';
+  const JUEGOS = {
+    prode: { t: 'Prode', d: 'Pronosticá el resultado de cada partido', c: 'v3p-gold', mod: () => window.csbProde },
+    gdt: { t: 'Gran DT', d: 'Armá tu equipo con jugadores de A y B', c: 'v3p-green', mod: () => window.csbGdt },
+    figura: { t: 'Figura del partido', d: 'Votá al mejor de cada partido', c: 'v3p-blue', mod: () => window.csbFigura },
+  };
+  const JUEGO_IC = {
+    prode: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h2M14 13h2M8 16.5h2M14 16.5h2"/></svg>',
+    gdt: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
+    figura: '<svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+  };
   function pageJuegos() {
-    return `<div class="v3p">
-      <div class="v3p-head"><span class="v3p-kick">Prode · Gran DT · Figura del partido</span><h1>Juegos</h1>
-        <p>Con tu cuenta pronosticá los partidos, armá tu equipo de Primera A y B y votá la figura de cada partido.</p></div>
-      <h3 class="v3p-h3">Prode</h3><div id="v3-prode"><p class="pd-fine">Cargando…</p></div>
-      <h3 class="v3p-h3">Gran DT</h3><div id="v3-gdt"><p class="pd-fine">Cargando…</p></div>
-      <h3 class="v3p-h3">Figura del partido</h3><div id="v3-figura"><p class="fg-fine">Cargando…</p></div>
-      <h3 class="v3p-h3">Más adelante</h3>
-      <div class="v3p-mini">
-        <div><b>¿Quién es?</b><span>Adiviná al jugador por su foto</span></div>
-        <div><b>Palabra del día</b><span>Apellidos y rivales</span></div>
-        <div><b>Trivia</b><span>La historia del club</span></div>
+    return `<div class="v3p v3j">
+      <div class="v3j-hub">
+        <div class="v3p-head"><span class="v3p-kick">Comunidad</span><h1>Juegos</h1>
+          <p>Jugá con tu cuenta y competí con el resto del club y con tus amigos.</p></div>
+        <div class="v3j-cards">${Object.entries(JUEGOS).map(([k, g]) => `<button class="v3j-card ${g.c}" data-juego="${k}">
+            <span class="v3j-ic">${JUEGO_IC[k]}</span>
+            <span class="v3j-t"><b>${g.t}</b><small>${g.d}</small></span>
+            <span class="v3j-st" data-jres="${k}"><em>Cargando…</em></span><i>›</i></button>`).join('')}</div>
+        <h3 class="v3p-h3">Más adelante</h3>
+        <div class="v3p-mini">
+          <div><b>¿Quién es?</b><span>Adiviná al jugador por su foto</span></div>
+          <div><b>Palabra del día</b><span>Apellidos y rivales</span></div>
+          <div><b>Trivia</b><span>La historia del club</span></div>
+        </div>
+      </div>
+      <div class="v3j-game">
+        <div class="v3j-bar"><button class="v3j-back" data-juego="" aria-label="Volver a Juegos">‹</button>
+          <div class="v3j-seg" role="tablist">${Object.entries(JUEGOS).map(([k, g]) => `<button role="tab" data-juego="${k}">${k === 'figura' ? 'Figura' : g.t}</button>`).join('')}</div></div>
+        <div class="v3j-pane" data-pane="prode"><div id="v3-prode"><p class="pd-fine">Cargando…</p></div></div>
+        <div class="v3j-pane" data-pane="gdt"><div id="v3-gdt"><p class="pd-fine">Cargando…</p></div></div>
+        <div class="v3j-pane" data-pane="figura"><div id="v3-figura"><p class="fg-fine">Cargando…</p></div></div>
       </div>
     </div>`;
   }
+  function setJuego(k, fromPop) {
+    k = JUEGOS[k] ? k : '';
+    const cambio = k !== juegoOn;
+    juegoOn = k;
+    if (!fromPop) { const h = '#juegos' + (k ? '/' + k : ''); if (location.hash !== h) history.pushState(null, '', h); }
+    const root = $('#v3-page .v3j'); if (!root) return;
+    root.classList.toggle('in-game', !!k);
+    $$('.v3j-pane', root).forEach(p => { p.hidden = p.dataset.pane !== k; });
+    $$('.v3j-seg [data-juego]', root).forEach(b => { b.classList.toggle('on', b.dataset.juego === k); b.setAttribute('aria-selected', b.dataset.juego === k); });
+    if (k) document.title = `${JUEGOS[k].t} · Club Santa Bárbara`;
+    resumenJuegos();
+    if (cambio) window.scrollTo(0, 0);
+  }
+  function resumenJuegos() {
+    Object.keys(JUEGOS).forEach(k => {
+      const el = $(`[data-jres="${k}"]`); if (!el) return;
+      const m = JUEGOS[k].mod(); const r = m && m.resumen ? safe(() => m.resumen()) : null;
+      el.innerHTML = r ? `${r.badge ? `<span class="v3j-badge">${esc(r.badge)}</span>` : ''}<b>${esc(r.main || '')}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}` : '<em>Cargando…</em>';
+    });
+  }
+  document.addEventListener('csb-juegos', () => { if (pageOn === 'juegos') resumenJuegos(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#v3-page [data-juego]'); if (!b) return;
+    e.preventDefault(); setJuego(b.dataset.juego);
+  });
   function pagePerfil() {
     const on = !!$('#header-notif-btn.header-notif-on') || /🔔/.test(($('#header-notif-btn') || {}).textContent || '');
     return `<div class="v3p">
@@ -325,7 +377,13 @@
   }
   function pageFromHash() {
     const h = location.hash.replace('#', '');
-    if (h === 'juegos' || h === 'perfil') { if (pageOn !== h) openPage(h, true); return true; }
+    const [base, sub] = h.split('/');
+    if (base === 'juegos') {
+      if (pageOn !== 'juegos') openPage('juegos', true, sub || '');
+      else if ((sub || '') !== juegoOn) setJuego(sub || '', true);
+      return true;
+    }
+    if (h === 'perfil') { if (pageOn !== h) openPage(h, true); return true; }
     if (pageOn) leavePage();
     return false;
   }

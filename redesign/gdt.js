@@ -175,7 +175,7 @@
       }
       S.cargado = true; S.error = jr.error ? 'No pudimos cargar el Gran DT.' : '';
     } catch (err) { S.error = 'No pudimos cargar el Gran DT.'; }
-    S.cargando = false; dibujar();
+    S.cargando = false; dibujar(); avisarHub();
   }
 
   // ── Puntos ──
@@ -420,7 +420,22 @@
     S.cargado = false; cargar();
   }
 
-  window.csbGdt = { mount, _pool: pool, _puntosEquipo: puntosEquipo, _jornadas: jornadas, _ranking: ranking };
+  function resumen() {
+    const e = est(); const j = abierta();
+    let main = j ? (j.prueba ? 'Fecha de prueba abierta' : `Fecha abierta · cierra ${diaHora(j.cierre)}`) : 'Sin fecha abierta por ahora';
+    let sub = `Armá tu equipo con ${PRESUPUESTO} M`, badge = '';
+    if (e.conectado && S.cargado) {
+      const mia = filaEquipo(e.uid, j ? j.jornada : '9999-12-31');
+      const { lista } = ranking('total'); const yo = lista.find(x => x.uid === e.uid);
+      if (yo && yo.pts) sub = `${yo.pts} pts · ${yo.pos}° de ${lista.length}`;
+      else if (mia) sub = `Tu equipo vale ${Number(mia.costo).toFixed(1)} M`;
+      if (j && !mia) badge = 'Armá tu equipo';
+    }
+    return { main, sub, badge };
+  }
+  const avisarHub = () => document.dispatchEvent(new Event('csb-juegos'));
+
+  window.csbGdt = { mount, resumen, _pool: pool, _puntosEquipo: puntosEquipo, _jornadas: jornadas, _ranking: ranking };
   { const el = document.getElementById('v3-gdt'); if (el) mount(el); }
   let hook = 0;
   (function engancharCuenta() {

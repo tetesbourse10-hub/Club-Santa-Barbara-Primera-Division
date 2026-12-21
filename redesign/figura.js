@@ -99,6 +99,7 @@
     } catch (err) { s.error = 'No pudimos cargar la votación.'; }
     s.cargando = false;
     repintar(p.id);
+    document.dispatchEvent(new Event('csb-juegos'));
   }
 
   // ── Dibujo ──
@@ -313,7 +314,20 @@
     return [...rankCache.a, ...rankCache.b].filter(x => x.jugador === nombre).reduce((a, x) => a + x.veces, 0);
   }
 
-  window.csbFigura = { mountJuegos, vecesFigura, ganadoresTorneo, _partidoDe: partidoDe };
+  function resumen() {
+    const ultimos = ['a', 'b'].map(eq => { const l = partidosTorneo(eq); return l[l.length - 1]; }).filter(Boolean);
+    const ab = ultimos.filter(abierta);
+    const e = est();
+    if (ab.length) {
+      const sinVoto = e.conectado ? ab.filter(p => cache[p.id] && cache[p.id].cargado && !cache[p.id].mio) : [];
+      return { main: 'Votación abierta', sub: ab.map(p => `${p.equipo.toUpperCase()} vs ${p.rival}`).join(' · '), badge: sinVoto.length ? 'Te falta votar' : '' };
+    }
+    const ult = ultimos.map(p => ({ p, c: cache[p.id] })).filter(x => x.c && x.c.conteo && x.c.conteo.length);
+    if (ult.length) return { main: `Última figura: ${ult[0].c.conteo[0].jugador}`, sub: `Primera ${ult[0].p.equipo.toUpperCase()} vs ${ult[0].p.rival}` };
+    return { main: 'Votá al mejor de cada partido', sub: 'Se abre el día de cada partido' };
+  }
+
+  window.csbFigura = { mountJuegos, resumen, vecesFigura, ganadoresTorneo, _partidoDe: partidoDe };
 
   { const el = document.getElementById('v3-figura'); if (el) mountJuegos(el); }
   // Arranque: engancha la ficha cuando el motor ya definió renderFechaDetail
