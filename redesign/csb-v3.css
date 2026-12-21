@@ -4430,3 +4430,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .rv4[data-pane="torneo"] [data-mpane="historia"] { display: none !important; }
   .rv4[data-pane="historia"] section[data-mpane="historia"] > .rv4-sec-h { display: none; }
 }
+/* Historial vs clubes: el buscador y los filtros quedan fijos arriba al bajar por la lista */
+@media (min-width: 769px) {
+  #tab-historial .hvx > .jx-controls { position: sticky; top: calc(var(--v3-top-h, 56px) + 6px); z-index: 20; background: rgba(5,12,8,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+}
