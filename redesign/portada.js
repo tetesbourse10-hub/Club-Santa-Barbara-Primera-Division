@@ -22,15 +22,14 @@
       texto: 'Final contra Regatas: 1-1 en los 90 minutos y 4-3 por penales.',
       fotos: ['challenger26-1', 'challenger26-2'],
       botones: [{ t: 'Ver la final', act: 'challenger', main: true }] },
-    { id: 'aperturaD24', equipo: 'b', kicker: 'Primera B · 2024', titulo: 'Campeones del<br>Apertura AIFA D',
-      texto: 'Primera B salió campeón del Apertura AIFA D 2024.',
-      fotos: ['aperturaD24-1', 'aperturaD24-2'],
-      botones: [{ t: 'Ver los títulos', act: 'titles', main: true }] },
-    { id: 'ascensoC24', equipo: 'b', kicker: 'Primera B · 2024', titulo: 'Ascenso en el<br>Clausura AIFA C',
-      texto: 'Primera B consiguió el ascenso en el Clausura AIFA C 2024.',
-      fotos: ['ascensoC24-1', 'ascensoC24-2'],
-      botones: [{ t: 'Ver los títulos', act: 'titles', main: true }] },
   ];
+  // Fotos de fondo al entrar a cada torneo ganado (Todos los torneos)
+  const FONDOS = {
+    actual: { soloA: true, kicker: 'Primera A · Campeón', titulo: 'Clausura AIFA A 2026', fotos: ['clausura26-1', 'clausura26-3', 'clausura26-4', 'clausura26-2'] },
+    'challenger-2026a': { kicker: 'Primera A · Campeón', titulo: 'Copa Challenger 2026', fotos: ['challenger26-1', 'challenger26-2', 'challenger26-3'] },
+    'apertura-2024d-b': { kicker: 'Primera B · Campeón', titulo: 'Apertura AIFA D 2024', fotos: ['aperturaD24-1', 'aperturaD24-2'] },
+    'clausura-2024c-b': { kicker: 'Primera B · Ascenso', titulo: 'Clausura AIFA C 2024', fotos: ['ascensoC24-1', 'ascensoC24-2'] },
+  };
   // Fotos para los días de partido de cada plantel (rotan por fecha)
   const FOTOS_PARTIDO = {
     a: ['clausura26-4', 'clausura26-3', 'challenger26-3', 'clausura26-1'],
@@ -231,6 +230,45 @@
     return `<div class="dd-head">${svg('spark', 16)}<span>Dato del día</span></div>
       <button class="dd-body" data-player="${esc(d.p.nombre)}">${f ? `<span class="dd-ph">${f}</span>` : ''}<p>${d.txt}</p></button>`;
   }
+
+  // ── Foto de fondo en los torneos ganados ──
+  const fondoIdx = {};
+  function quitarFondos() { document.querySelectorAll('.tf-hero').forEach(x => x.remove()); }
+  function ponerFondo(key) {
+    quitarFondos();
+    const cfg = FONDOS[key]; if (!cfg) return;
+    if (cfg.soloA && safe(() => currentData !== DATA_A)) return;
+    const panel = document.querySelector('#app .panel.active'); if (!panel) return;
+    fondoIdx[key] = fondoIdx[key] == null ? Math.floor(Math.random() * cfg.fotos.length) : (fondoIdx[key] + 1) % cfg.fotos.length;
+    const pintarFoto = el => { const f = cfg.fotos[fondoIdx[key]]; el.querySelector('img').src = foto(f); el.querySelector('img').style.objectPosition = POS[f] || 'center 35%'; };
+    const el = document.createElement('section');
+    el.className = 'tf-hero'; el.dataset.key = key;
+    el.innerHTML = `<img alt="" src=""><div class="tf-shade"></div><div class="tf-body"><span class="pt-kick">${esc(cfg.kicker)}</span><h2>${esc(cfg.titulo)}</h2></div>
+      ${cfg.fotos.length > 1 ? `<button class="tf-next" aria-label="Ver otra foto">${svg('arrow', 18)}</button>` : ''}`;
+    pintarFoto(el);
+    const b = el.querySelector('.tf-next');
+    if (b) b.addEventListener('click', () => { fondoIdx[key] = (fondoIdx[key] + 1) % cfg.fotos.length; pintarFoto(el); });
+    panel.insertBefore(el, panel.firstChild);
+  }
+  function engancharTorneos(n) {
+    const sh = window.showHistoricoTorneo, st2 = window.showTorneoTerminado;
+    if (typeof sh !== 'function') { if ((n || 0) < 40) setTimeout(() => engancharTorneos((n || 0) + 1), 250); return; }
+    if (!sh.__tf) {
+      const w = function (key) { const r = sh.apply(this, arguments); safe(() => ponerFondo(key)); return r; };
+      w.__tf = true; Object.keys(sh).forEach(k => { w[k] = sh[k]; }); window.showHistoricoTorneo = w;
+    }
+    if (typeof st2 === 'function' && !st2.__tf) {
+      const w2 = function () { const r = st2.apply(this, arguments); safe(() => ponerFondo('actual')); return r; };
+      w2.__tf = true; Object.keys(st2).forEach(k => { w2[k] = st2[k]; }); window.showTorneoTerminado = w2;
+    }
+    // Al ir a cualquier otra vista, se saca la foto
+    ['showTab', 'showTorneo', 'openSection', 'goBack', 'showJugSub', 'goToPlayer'].forEach(name => {
+      const f = window[name]; if (typeof f !== 'function' || f.__tfq) return;
+      const w3 = function () { quitarFondos(); return f.apply(this, arguments); };
+      w3.__tfq = true; Object.keys(f).forEach(k => { w3[k] = f[k]; }); window[name] = w3;
+    });
+  }
+  setTimeout(engancharTorneos, 600);
 
   window.csbPortada = { mount, mountJuegos, refrescarJuegos, datoHtml, _slides: slides };
   // Re-evalúa cada minuto (para que el día del partido cambie solo y la cuenta regresiva avance)

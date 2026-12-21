@@ -4395,3 +4395,12 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 #v3-mhome section.pt .pt-body { align-self: stretch; }
 .v3-now-row > #v3-home-now { display: flex; flex-direction: column; }
 .v3-now-row > #v3-home-now.off .v3-off { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+/* Foto de fondo al entrar a un torneo ganado */
+.tf-hero { position: relative; height: 280px; border-radius: 22px; overflow: hidden; margin: 0 0 18px; background: #0a2416; isolation: isolate; color: #fff; }
+.tf-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.tf-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(5,12,8,.92) 0%, rgba(5,12,8,.35) 55%, rgba(5,12,8,.05) 100%); }
+.tf-body { position: absolute; left: 28px; bottom: 24px; right: 80px; display: flex; flex-direction: column; gap: 6px; }
+.tf-body h2 { margin: 0; font-family: var(--v3-display); font-weight: 800; font-size: clamp(1.9rem, 4vw, 3rem); line-height: .95; text-transform: uppercase; }
+.tf-next { position: absolute; right: 18px; bottom: 22px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(5,12,8,.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); }
+@media (max-width: 768px) { .tf-hero { height: 210px; border-radius: 18px; margin: 0 0 14px; } .tf-body { left: 16px; bottom: 16px; right: 64px; } .tf-next { right: 12px; bottom: 14px; } }
