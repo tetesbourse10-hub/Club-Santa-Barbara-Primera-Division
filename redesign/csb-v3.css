@@ -4576,3 +4576,19 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 /* Gran DT: estado del equipo guardado en pretemporada */
 .pd-empty .gd-st { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font: 700 .7rem 'Inter', sans-serif; font-style: normal; background: rgba(243,194,79,.14); color: var(--v3-gold); }
 .pd-empty .gd-st.ok { background: color-mix(in srgb, var(--v3-brand) 16%, transparent); color: var(--v3-brand); }
+/* Estadísticas anuales: instancia o resultado escrito (Octavos de final, Campeón y Ascenso…) sin "puesto" abajo */
+.jxyp-t-pos.txt { justify-content: center; max-width: 46%; padding: 7px 12px; }
+.jxyp-t-pos.txt b { font-size: .95rem; line-height: 1.1; text-align: center; text-transform: uppercase; letter-spacing: .02em; color: var(--pc); }
+/* Gran DT: apellido completo y fichitas de precio y puesto en la cancha */
+.gd-slot { width: 74px; }
+.gd-slot b { max-width: 86px; font-size: .62rem; text-overflow: clip; padding: 2px 6px; }
+.gd-tags { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 1px; }
+.gd-tags em { font-style: normal; font: 800 .56rem/1 'Inter', sans-serif; letter-spacing: .02em; padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+.gd-pr { background: #f3c24f; color: #1a1405; }
+.gd-ln { background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.18); }
+.gd-ln-ARQ { color: #d6c8ff; border-color: rgba(196,181,253,.5); }
+.gd-ln-DEF { color: #a8e2ff; border-color: rgba(125,211,252,.5); }
+.gd-ln-MED { color: #ffe08a; border-color: rgba(243,194,79,.5); }
+.gd-ln-DEL { color: #ffc2cb; border-color: rgba(253,164,175,.5); }
+.gd-bench .gd-ln { background: var(--v3-surface-2, rgba(255,255,255,.06)); }
+@media (max-width: 420px) { .gd-slot { width: 64px; } .gd-slot b { font-size: .58rem; } .gd-tags em { font-size: .52rem; padding: 2px 5px; } }

@@ -293,7 +293,21 @@
     if (f) return f;
     return `<span class="gd-ini">${esc(String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span>`;
   }
-  const apellido = n => { const p = String(n).split(/\s+/); return p.length > 1 ? p.slice(1).join(' ') : n; };
+  // Apellido completo: la última palabra, con "de/del/la" y los apellidos dobles conocidos.
+  // Si dos jugadores comparten apellido (Elhaiek, Fossa, Garcia) va la inicial del nombre.
+  const DOBLES = ['fernandez king', 'garcia lanusse'];
+  function soloApellido(n) {
+    const w = String(n).trim().split(/\s+/); if (w.length < 2) return w[0] || '';
+    const dos = w.slice(-2).join(' ');
+    if (DOBLES.includes(dos.toLowerCase())) return dos;
+    if (w.length > 2 && /^(de|del|la|las|los|van|von|di|da|dos)$/i.test(w[w.length - 2])) return dos;
+    return w[w.length - 1];
+  }
+  function apellido(n) {
+    const ap = soloApellido(n);
+    const repetido = Object.keys(pool()).some(o => o !== n && soloApellido(o).toLowerCase() === ap.toLowerCase());
+    return repetido ? `${String(n).trim()[0]}. ${ap}` : ap;
+  }
   function avatarU(uid) {
     const p = S.perfiles[uid] || {}; const f = cuenta() && cuenta().foto ? cuenta().foto(p) : p.foto_url;
     return f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span>${esc(String(p.nombre || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span>`;
@@ -324,7 +338,7 @@
     if (!n) return `<button class="gd-slot empty" ${attrs}><span class="gd-ph">+</span><small>${sup ? (linea === 'ATK' ? 'MED/DEL' : linea) : linea}</small></button>`;
     return `<button class="gd-slot" ${attrs}>
         <span class="gd-ph">${foto(n)}${d.capitan === n ? '<i class="gd-c">C</i>' : ''}</span>
-        <b>${esc(apellido(n))}</b><small>${p ? `${p.precio.toFixed(1)} M · ${p.eq.toUpperCase()}` : 'No disponible'}</small></button>`;
+        <b>${esc(apellido(n))}</b>${p ? `<span class="gd-tags"><em class="gd-pr">${p.precio.toFixed(1)} M</em><em class="gd-ln gd-ln-${esc(p.linea)}">${esc(p.linea)} · ${p.eq.toUpperCase()}</em></span>` : '<small>No disponible</small>'}</button>`;
   }
   function vistaEquipo(e) {
     const j = abierta(); const d = S.draft;
