@@ -179,7 +179,9 @@
     return signo(pr.gf, pr.gc) === signo(p.gf, p.gc) ? PUNTOS.ganador : 0;
   }
   // Modalidades: 'csb' solo Santa Bárbara (A y B) · 'a' toda la A · 'b' toda la B · 'ab' todo
-  const MODOS = [['csb', 'Santa Bárbara'], ['a', 'Toda la A'], ['b', 'Toda la B'], ['ab', 'A y B']];
+  // Primera A juega la AIFA A y Primera B la AIFA C (desde 2027)
+  const LIGA = { a: 'AIFA A', b: 'AIFA C' };
+  const MODOS = [['csb', 'Santa Bárbara'], ['a', LIGA.a], ['b', LIGA.b], ['ab', 'Todos los partidos']];
   function entra(p, modo) {
     if (modo === 'ab') return true;
     if (modo === 'a' || modo === 'b') return p.equipo === modo;
@@ -272,14 +274,14 @@
     });
     const prox = grupos.length
       ? grupos.slice(0, 6).map(g => {
-          const head = g.liga.length ? `<div class="pd-gh"><b>Primera ${g.eq.toUpperCase()}${g.nFecha ? ' · Fecha ' + esc(g.nFecha) : ''}</b><span>${g.liga.length + g.csb.length} partidos · ${esc(faltaTxt(g.liga[0] || g.csb[0]))}</span></div>` : '';
+          const head = g.liga.length ? `<div class="pd-gh"><b>${LIGA[g.eq]}${g.nFecha ? ' · Fecha ' + esc(g.nFecha) : ''}</b><span>${g.liga.length + g.csb.length} partidos · ${esc(faltaTxt(g.liga[0] || g.csb[0]))}</span></div>` : '';
           return `<div class="pd-group">${head}${g.csb.map(p => cardProximo(p, e)).join('')}${g.liga.length ? `<div class="pd-lrows">${g.liga.map(p => cardLiga(p, e)).join('')}</div>` : ''}</div>`;
         }).join('')
       : `<div class="pd-empty"><b>No hay partidos para pronosticar todavía</b><p>Cuando estén cargados los partidos del Apertura 2027 con su fecha, aparecen acá para que cargues tu resultado.</p></div>`;
     const vivo = enJuego.length ? `<h4 class="pd-h">En juego</h4>${enJuego.map(p => cardJugado(p, e)).join('')}` : '';
     const jug = jugados.length ? `<h4 class="pd-h">Últimos partidos</h4>${jugados.map(p => cardJugado(p, e)).join('')}` : '';
     return `${resumenMio(e)}${cta}${filtro}<h4 class="pd-h">Próximos partidos</h4>${prox}${vivo}${jug}
-      <p class="pd-fine pd-rules">3 puntos por resultado exacto y 1 por acertar quién gana o el empate. Se cuenta el resultado de los 90 minutos (sin penales). Podés pronosticar solo los partidos de Santa Bárbara o también el resto de la fecha de la A y de la B: hay un ranking para cada opción. Los partidos de Santa Bárbara se pueden cambiar hasta que empiezan; el resto de cada fecha cierra cuando empieza el partido de Santa Bárbara de esa fecha.</p>`;
+      <p class="pd-fine pd-rules">3 puntos por resultado exacto y 1 por acertar quién gana o el empate. Se cuenta el resultado de los 90 minutos (sin penales). Podés pronosticar solo los partidos de Santa Bárbara o también el resto de la fecha de la AIFA A y la AIFA C: hay un ranking para cada opción. Los partidos de Santa Bárbara se pueden cambiar hasta que empiezan; el resto de cada fecha cierra cuando empieza el partido de Santa Bárbara de esa fecha.</p>`;
   }
 
   function valor(p, lado) {
@@ -359,7 +361,7 @@
   function vistaRanking(e) {
     const seg = MODOS;
     return `<div class="v3p-seg pd-seg" role="group" aria-label="Ranking">${seg.map(([k, l]) => `<button data-pd="rank" data-v="${k}" class="${S.rank === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="pd-fine">${S.rank === 'csb' ? 'Solo los partidos de Santa Bárbara (A y B).' : S.rank === 'ab' ? 'Todos los partidos de Primera A y Primera B.' : `Todos los partidos de Primera ${S.rank.toUpperCase()}, incluidos los de Santa Bárbara.`}</p>
+      <p class="pd-fine">${S.rank === 'csb' ? 'Solo los partidos de Santa Bárbara (Primera A y Primera B).' : S.rank === 'ab' ? 'Todos los partidos de la AIFA A y la AIFA C.' : `Todos los partidos de la ${LIGA[S.rank]}, incluidos los de Santa Bárbara.`}</p>
       ${listaRanking(ranking(S.rank), e, 'Todavía no hay puntos. El ranking arranca con los primeros partidos jugados del año.')}`;
   }
 
