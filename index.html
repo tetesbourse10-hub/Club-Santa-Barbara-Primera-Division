@@ -18694,11 +18694,25 @@ function _anualesTorneo2026Recopa() {
     maxPJ:    topPJ ? `${topPJ.nombre} (${numVal(topPJ.pj)})` : '',
   };
 }
+// Copa Challenger 2026 (final única, se juega al cerrar el año)
+function _anualesTorneo2026Challenger() {
+  const r = typeof _challengerResultadoCSB === 'function' ? _challengerResultadoCSB() : null;
+  if (!r) return null;
+  const jugs = _aggregatePlayerStats([r.m]);
+  const numVal = v => Number(v) || 0;
+  const topG = [...jugs].sort((a, b) => numVal(b.goles) - numVal(a.goles))[0];
+  return {
+    nombre: 'Copa Challenger', icon: '🏆', pos: r.gano ? 'Campeón' : 'Subcampeón', pts: null,
+    pj: 1, g: r.csb > r.riv ? 1 : 0, e: r.csb === r.riv ? 1 : 0, p: r.csb < r.riv ? 1 : 0, gf: r.csb, gc: r.riv,
+    maxGol: topG && numVal(topG.goles) > 0 ? `${topG.nombre} (${numVal(topG.goles)})` : '', maxAsist: '', maxPJ: '',
+  };
+}
 function _anualesTorneos2026A() {
   return [
     _anualesTorneo2026FromLiga(DATA_A_APERTURA2026, 'Apertura', '🍂'),
     _anualesTorneo2026FromLiga(DATA_A, 'Clausura', '🌸'),
     _anualesTorneo2026Recopa(),
+    _anualesTorneo2026Challenger(),
   ].filter(Boolean);
 }
 
@@ -18722,6 +18736,21 @@ const SEED_ANUALES = {
       { nombre:'Apertura', icon:'🍂', pos:'4°', pts:30, pj:15, g:9, e:3, p:3, gf:25, gc:10, maxGol:'Felipe Bello (5)',    maxAsist:'Bautista Elhaiek / Santiago Bassi / M. Schwartz (3)', maxPJ:'Theo Jurs, Bautista Elhaiek (15)' },
       { nombre:'Clausura', icon:'🌸', pos:'5°',  pts:23, pj:15, g:7, e:2, p:6, gf:22, gc:18, maxGol:'Ramiro Hermida (7)', maxAsist:'Hermida / Vittar / Bello (3)',                    maxPJ:'Usandizaga, B. Elhaiek, F. Bello (15)' },
       { nombre:'Recopa',   icon:'🏆', pos:'Subcampeón', pts:null, pj:4, g:2, e:1, p:1, gf:9, gc:2, maxGol:'', maxAsist:'', maxPJ:'' },
+    ]
+  },
+  // 2021 y 2022: números del equipo de SEED_GRAFICOS; los jugadores salen de
+  // las planillas de cada torneo (ANUALES_DESDE_TORNEOS). En 2021 se jugó un
+  // solo torneo de liga, así que el año es ese torneo (más la Supercopa).
+  '2022': {
+    torneos: [
+      { nombre:'Apertura', icon:'🍂', pos:'6°', pts:23, pj:15, g:6, e:3, p:6, gf:25, gc:23, maxGol:'', maxAsist:'', maxPJ:'' },
+      { nombre:'Clausura', icon:'🌸', pos:'5°', pts:22, pj:15, g:6, e:5, p:4, gf:22, gc:23, maxGol:'', maxAsist:'', maxPJ:'' },
+    ]
+  },
+  '2021': {
+    torneos: [
+      { nombre:'Apertura',  icon:'🍂', pos:'13°', pts:6, pj:12, g:2, e:0, p:10, gf:12, gc:22, maxGol:'', maxAsist:'', maxPJ:'' },
+      { nombre:'Supercopa', icon:'🏆', pos:'Octavos de Final', pts:null, pj:1, g:0, e:0, p:1, gf:0, gc:3, maxGol:'', maxAsist:'', maxPJ:'' },
     ]
   },
   // Temporada en curso — el resumen de torneos (Bloque 1/2 más abajo) se
@@ -18941,7 +18970,7 @@ function renderJugAnualesMenu() {
   const years = Object.keys(SEED_ANUALES).sort((a, b) => b - a);
   const cards = years.map(y => {
     const { torneos, total } = _anualesComputeYear(y);
-    return { year: y, live: y === '2026', pj: total.pj, g: total.g, e: total.e, p: total.p, gf: total.gf, gc: total.gc,
+    return { year: y, live: _anualesEnCurso(y, false), pj: total.pj, g: total.g, e: total.e, p: total.p, gf: total.gf, gc: total.gc,
       torneos: torneos.map(t => ({ n: t.nombre, pos: t.pos })),
       onclick: `_navPush('Estadísticas Anuales', () => renderJugAnualesMenu());renderJugAnualesYear('${y}')` };
   });
@@ -18953,6 +18982,11 @@ function renderJugAnualesMenu() {
 // también por el arranque directo en la última temporada de
 // renderJugAnualesMenu(), para no repetir la lógica de "2026 en vivo vs
 // seed cerrado" en tres lugares distintos.
+// "En curso" solo mientras la temporada del año actual no terminó
+function _anualesEnCurso(y, isB) {
+  if (String(y) !== String(new Date().getFullYear())) return false;
+  try { return !_csbLigaTerminada(isB ? DATA_B : DATA_A, _csbLigaNombre(!isB)); } catch (e) { return false; }
+}
 function _anualesComputeYear(year) {
   const seed = SEED_ANUALES[year];
   if (!seed) return { torneos: [], total: { pj:0,g:0,e:0,p:0,gf:0,gc:0 } };
@@ -18991,7 +19025,7 @@ function _anualesMobileHtml(year, years, torneos, total) {
       const posColor = posStyle(t.pos);
       const posBadge = `<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${posColor}1f;border:1px solid ${posColor}59;color:${posColor};font-size:0.75rem;font-weight:800;flex-shrink:0">${t.pos}</span>`;
       const statBadge = (val, label, color) => `<span style="display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,0.06);font-size:0.72rem;font-weight:700;color:${color}">${val}<span style="font-weight:400;color:rgba(255,255,255,0.4);font-size:0.65rem">&thinsp;${label}</span></span>`;
-      const competenciaFull = t.nombre === 'Recopa' ? 'Recopa' : `${t.nombre} AIFA A`;
+      const competenciaFull = /^(Recopa|Supercopa|Copa)/.test(t.nombre) ? t.nombre : `${t.nombre} AIFA A`;
       const LIVE_2026_NAV_A = { Clausura: "showTorneo('apertura')", Recopa: "showTorneo('recopa')" };
       const nav = (year === '2026' && LIVE_2026_NAV_A[t.nombre])
         ? { fn: LIVE_2026_NAV_A[t.nombre] }
@@ -19391,8 +19425,9 @@ function renderJugAnualesYear(year) {
 
   const LIVE_2026_NAV_A = { Clausura: "showTorneo('apertura')", Recopa: "showTorneo('recopa')" };
   const tN = [...torneos].sort((a, b) => _ppTorneoRank(a.nombre) - _ppTorneoRank(b.nombre)).map(t => {
-    const competenciaFull = t.nombre === 'Recopa' ? 'Recopa' : `${t.nombre} AIFA A`;
-    const nav = (year === '2026' && LIVE_2026_NAV_A[t.nombre]) ? { fn: LIVE_2026_NAV_A[t.nombre] }
+    const competenciaFull = /^(Recopa|Supercopa|Copa)/.test(t.nombre) ? t.nombre : `${t.nombre} AIFA A`;
+    const nav = (year === '2026' && t.nombre === 'Copa Challenger') ? { fn: "showHistoricoTorneo('challenger-2026a')" }
+      : (year === '2026' && LIVE_2026_NAV_A[t.nombre]) ? { fn: LIVE_2026_NAV_A[t.nombre] }
       : (TORNEO_NAV_MAP[`${year}|${competenciaFull}|A`] || TORNEO_NAV_MAP[`${year}|${competenciaFull}`]);
     return { nombre: t.nombre, icon: t.icon, pos: t.pos, pts: t.pts, g: t.g, e: t.e, p: t.p, gf: t.gf, gc: t.gc, pj: t.pj, maxGol: t.maxGol, nav: nav ? nav.fn : null };
   });
@@ -19442,6 +19477,12 @@ function _anualesLoadPlayersB(year) {
     _anualesBuildTableB(year);
     return;
   }
+  if (ANUALES_DESDE_TORNEOS.b[year]) {
+    _anualesPlayersB[year] = [];
+    _anualesBuildRankingsB(year); _anualesBuildTableB(year);
+    _anualesPlayersDesdeTorneos('b', year).then(ps => { if (ps) { _anualesPlayersB[year] = ps; if (String(_anualesYearB) === String(year)) { _anualesBuildRankingsB(year); _anualesBuildTableB(year); } } });
+    return;
+  }
   if (!ANUALES_LIVE_GID_B[year]) return;
   _anualesPlayersB[year] = [];
   _anualesBuildRankingsB(year);
@@ -19484,7 +19525,7 @@ function renderJugAnualesMenuB() {
   const cards = years.map(y => {
     const ts = _anualesSourceB().filter(t => t.anio === y);
     const t = ts.reduce((acc, x) => { acc.pj += x.pj || 0; acc.g += x.pg || 0; acc.e += x.pe || 0; acc.p += x.pp || 0; acc.gf += x.gf || 0; acc.gc += x.gc || 0; return acc; }, { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 });
-    return { year: y, live: String(y) === '2026', ...t, torneos: ts.map(x => ({ n: x.competencia, pos: x.pos })),
+    return { year: y, live: _anualesEnCurso(y, true), ...t, torneos: ts.map(x => ({ n: x.competencia, pos: x.pos })),
       onclick: `_navPush('Estadísticas Anuales', () => renderJugAnualesMenuB());renderJugAnualesYearB('${y}')` };
   });
   document.getElementById('jug-anuales-content').innerHTML = back + _jxYearCards(cards);
@@ -19624,10 +19665,39 @@ function _anualesBuildTableB(year) {
 // que los años anteriores — ver fetchGvizByGid más abajo.
 const ANUALES_LIVE_GID = { '2026': '2135980915' };
 
+// Años sin planilla anual de jugadores: se arma sumando las planillas de
+// cada torneo de ese año (2021 tuvo un solo torneo de liga).
+const ANUALES_DESDE_TORNEOS = {
+  a: { '2021': { gen: ['apertura-2021a'] }, '2022': { gen: ['apertura-2022a', 'clausura-2022a'] } },
+  b: { '2021': { gen: ['apertura-2021d-b'], extra: () => DATA_B_RECOPA2021 } },
+};
+async function _anualesPlayersDesdeTorneos(cat, year) {
+  const cfg = (ANUALES_DESDE_TORNEOS[cat] || {})[year]; if (!cfg) return null;
+  const objs = [];
+  await Promise.all(cfg.gen.map(async k => {
+    const c = HISTORICO_GENERIC[k]; if (!c) return;
+    try { await _loadHistoricoGeneric(k, c.d, c); } catch (e) {}
+    objs.push(c.d);
+  }));
+  if (cfg.extra) { try { const x = cfg.extra(); if (x) objs.push(x); } catch (e) {} }
+  const posDe = {}; try { (window._nidoGetMerged ? window._nidoGetMerged() : []).forEach(p => { posDe[String(p.nombre).toLowerCase()] = p.pos; }); } catch (e) {}
+  const acc = {};
+  objs.forEach(d => (d.jugadores || []).forEach(j => {
+    const n = String(j.nombre || '').trim(); if (!n) return;
+    const r = acc[n] || (acc[n] = { nombre: n, pos: posDe[n.toLowerCase()] || j.pos || '', goles: 0, asist: 0, gmas: 0, pj: 0, promGmas: 0 });
+    r.goles += Number(j.goles) || 0; r.asist += Number(j.asist) || 0; r.pj += Number(j.pj) || 0;
+  }));
+  const out = Object.values(acc).filter(p => p.pj > 0).map(p => { p.gmas = p.goles + p.asist; p.promGmas = p.pj ? p.gmas / p.pj : 0; return p; });
+  return out.length ? out : null;
+}
 function _anualesLoadPlayers(year) {
   if (_anualesPlayers[year]) { _anualesBuildAll(year); return; }
   _anualesPlayers[year] = SEED_ANUALES_PLAYERS[year] || [];
   _anualesBuildAll(year);
+  if (!SEED_ANUALES_PLAYERS[year] && ANUALES_DESDE_TORNEOS.a[year]) {
+    _anualesPlayersDesdeTorneos('a', year).then(ps => { if (ps) { _anualesPlayers[year] = ps; if (String(_anualesYear) === String(year)) _anualesBuildAll(year); } });
+    return;
+  }
 
   function applyRows(rows) {
     if (!rows || rows.length < 2) return;
