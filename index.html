@@ -4410,7 +4410,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261222e">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261222f">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -24750,7 +24750,9 @@ function _jxyYearView(o) {
     const attrs = t.nav ? `class="jxyp-t is-link" onclick="_navPush('Estadísticas Anuales', () => _navRestoreAnualesYear('${year}', ${isB})); ${t.nav}"` : 'class="jxyp-t"';
     return `<div ${attrs}>
       <div class="jxyp-t-h"><span class="jxyp-t-ic">${t.icon || '🏟️'}</span><span class="jxyp-t-n"><b>${_jxEsc(t.nombre)}</b><small>${year}</small></span>
-        <span class="jxyp-t-pos" style="--pc:${pc}"><b>${_jxEsc(t.pos || '—')}</b><small>puesto</small></span></div>
+        ${/^\s*\d+\s*[°ºª]?\s*$/.test(String(t.pos || '')) || !t.pos
+          ? `<span class="jxyp-t-pos" style="--pc:${pc}"><b>${_jxEsc(t.pos || '—')}</b><small>puesto</small></span>`
+          : `<span class="jxyp-t-pos txt" style="--pc:${pc}"><b>${_jxEsc(t.pos)}</b></span>`}</div>
       <div class="jxyp-t-rec">
         ${t.pts != null ? `<div><b>${t.pts}</b><span>Pts</span></div>` : `<div><b>${t.pj || 0}</b><span>PJ</span></div>`}
         <div class="w"><b>${t.g}</b><span>G</span></div><div class="d"><b>${t.e}</b><span>E</span></div><div class="l"><b>${t.p}</b><span>P</span></div>
@@ -25260,7 +25262,7 @@ if (window.__OG_BUILD__) {
 <script src="/redesign/cuenta.js?v=7" defer></script>
 <script src="/redesign/figura.js?v=6" defer></script>
 <script src="/redesign/prode.js?v=6" defer></script>
-<script src="/redesign/gdt.js?v=12" defer></script>
+<script src="/redesign/gdt.js?v=13" defer></script>
 <script src="/redesign/portada.js?v=8" defer></script>
 <script src="/redesign/campeones.js?v=5" defer></script>
 <script src="/redesign/wrapped.js?v=28" defer></script>
