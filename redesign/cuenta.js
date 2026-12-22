@@ -63,13 +63,15 @@
   // Foto del usuario en el botón Perfil de la barra de abajo
   // Foto de una cuenta: la que subió el usuario o, si es jugador verificado
   // y no subió ninguna, la del plantel.
+  // Foto subida por el usuario (no la de Google que viene al crear la cuenta)
+  const esSubida = u => /\/storage\/v1\/object\/public\/fotos-perfil\//.test(u || '');
   function fotoDe(p) {
     if (!p) return '';
+    // Jugador verificado: va la foto del plantel salvo que haya subido una propia
+    const club = p.jugador && window._playerPhotoClub ? window._playerPhotoClub(p.jugador) : null;
+    if (p.foto_url && (esSubida(p.foto_url) || !club)) return p.foto_url;
+    if (club) return new URL(club, location.origin + '/').href;
     if (p.foto_url) return p.foto_url;
-    if (p.jugador) {
-      const u = window._playerPhotoClub ? window._playerPhotoClub(p.jugador) : null;
-      if (u) return new URL(u, location.origin + '/').href;
-    }
     return '';
   }
   function pintarBarra() {
@@ -109,7 +111,7 @@
     const c = client(); if (!c) return;
     const { data, error } = await c.from('perfiles').select('jugador,foto_url').not('jugador', 'is', null).not('foto_url', 'is', null);
     if (error) return;
-    const m = {}; (data || []).forEach(r => { m[normK(r.jugador)] = r.foto_url; });
+    const m = {}; (data || []).forEach(r => { if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url; });
     const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
     window.CSB_FOTOS_CUENTA = m;
     try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
@@ -259,7 +261,7 @@
           ${avatar(p, 'cu-avatar')}
           <label class="cu-cam" title="Cambiar foto" aria-label="Cambiar foto"><input type="file" accept="image/*" data-cu-file hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
         </div>
-        ${st.ui.subiendo ? '<span class="cu-fine">Subiendo foto…</span>' : (p.foto_url && p.jugador && fotoDe({ jugador: p.jugador }) ? '<button class="cu-link" data-cu="foto-club">Usar mi foto del plantel</button>' : '')}
+        ${st.ui.subiendo ? '<span class="cu-fine">Subiendo foto…</span>' : (esSubida(p.foto_url) && p.jugador && fotoDe({ jugador: p.jugador }) ? '<button class="cu-link" data-cu="foto-club">Usar mi foto del plantel</button>' : '')}
         ${st.ui.editNombre
           ? `<form class="cu-name" data-cu-form="nombre"><label class="cu-sr" for="cu-nombre">Tu nombre</label><input id="cu-nombre" maxlength="60" value="${esc(p.nombre || '')}" required><button class="cu-btn sm" type="submit">Guardar</button></form>`
           : `<h2>${esc(p.nombre || 'Sin nombre')}</h2><button class="cu-link" data-cu="editar-nombre">Editar nombre</button>`}
