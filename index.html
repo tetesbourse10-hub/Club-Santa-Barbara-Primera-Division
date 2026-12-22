@@ -19555,7 +19555,7 @@ function _anualesMobileHtmlB(year, years, torneosYear, total) {
     const badgesHtml = `${isLeague ? statBadge(t.pts + ' pts', '', '#f2f8f5') : ''}${statBadge(t.pg, 'G', '#22c55e')}${statBadge(t.pe, 'E', '#f59e0b')}${statBadge(t.pp, 'P', '#ef4444')}${statBadge(t.gf + ':' + t.gc, '', '#f2f8f5')}`;
     return _anuMobileTorneoCardHtml({ title: `${t.competencia} ${year}`, posBadge, badgesHtml, maxGolHtml: '', navAttrs });
   }).join('');
-  const hasRankings = SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year];
+  const hasRankings = SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year] || ANUALES_DESDE_TORNEOS.b[year];
   return `<div class="anu-mobile" style="margin-top:16px">
     ${_anuMobilePillsHtml(years, year, '_anualesMobileGoYearB')}
     <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--gris-texto);margin:14px 0 8px">📊 Resumen del equipo (Liga + Copa)</div>
@@ -19604,13 +19604,13 @@ function renderJugAnualesYearB(year) {
     const nav = TORNEO_NAV_MAP[`${year}|${t.competencia}|B`] || TORNEO_NAV_MAP[`${year}|${t.competencia}`];
     return { nombre: t.competencia, icon: t.pts != null ? '🏆' : '🏅', pos: t.pos, pts: t.pts, g: t.pg || 0, e: t.pe || 0, p: t.pp || 0, gf: t.gf || 0, gc: t.gc || 0, pj: t.pj || 0, nav: nav ? nav.fn : null };
   });
-  const hasPlayersB = !!(SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year]);
+  const hasPlayersB = !!(SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year] || ANUALES_DESDE_TORNEOS.b[year]);
   document.getElementById('jug-anuales-content').innerHTML = backMenu + _jxyYearView({ isB: true, year, years, torneos: tN, total, hasPlayers: hasPlayersB });
 
   _anualesCombinadaOpen = { year: String(year), isB: true };
   _anualesEnsureCombinada(String(year), true);
 
-  if (SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year]) {
+  if (SEED_ANUALES_PLAYERS_B[year] || ANUALES_LIVE_GID_B[year] || ANUALES_DESDE_TORNEOS.b[year]) {
     _anualesYearB = year;
     _anualesQueryB = '';
     _anualesSortColB = 1;
