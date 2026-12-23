@@ -4695,3 +4695,19 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 /* Número según el plantel: Primera A camiseta blanca, Primera B camiseta negra */
 .pp-num-b.pp-num-sqa { background: #f4f6f3 !important; border-color: #4f9a45 !important; }
 .pp-num-b.pp-num-sqb { background: #0b0d0c !important; border-color: rgba(142,240,182,.45) !important; }
+/* Perfil del jugador en el celular: foto + nombre arriba en una fila; frase y logros a lo ancho abajo */
+@media (max-width: 768px) {
+  .ppv3-hero-id { display: grid !important; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 0; align-items: center; }
+  .ppv3-hero-id > .ppv3-avatar { grid-row: 1 / span 2; width: 84px !important; height: 84px !important; font-size: 1.6rem !important; align-self: center; }
+  .ppv3-hero-txt { display: contents; }
+  .ppv3-hero-txt .ppv3-name { grid-column: 2; margin: 0 0 4px !important; font-size: 1.7rem !important; line-height: 1; align-self: end; }
+  .ppv3-hero-txt .ppv3-meta { grid-column: 2; align-self: start; margin: 0 !important; gap: 4px 6px; }
+  .ppv3-meta .pp-apodo { font-size: .9rem; }
+  .ppv3-meta .ppv3-pos { font-size: .7rem; }
+  .ppv3-meta .ppv3-sq { font-size: .58rem; padding: 2px 7px; }
+  .ppv3-hero-txt .pp-frase { grid-column: 1 / -1; margin: 14px 0 0 !important; font-size: .9rem; }
+  .ppv3-hero-txt .ppv3-logros { grid-column: 1 / -1; margin-top: 12px; }
+  .ppv3-avatar .ppv3-avatar-c { width: 22px; height: 22px; font-size: .62rem; border-width: 2px; }
+  .ppv3-avatar .pp-num-b { right: -8px; bottom: -6px; padding: 2px 4px !important; border-radius: 8px !important; }
+  .pp-num-b img { height: 16px; }
+}
