@@ -1547,16 +1547,17 @@
     const hero = liveK.length
       ? `<section class="mh-hero live"><div class="mh-sec"><b><i class="mh-live-dot"></i>En vivo</b></div><div class="mh-matches" data-noptr>${liveK.map(mhMatch).join('')}</div><button class="mh-vivo-btn" data-act="vivo">Seguir el partido en vivo</button></section>`
       : ms ? `<section class="mh-hero"><div class="mh-sec"><b>Próximos partidos</b><button data-nav="posiciones">Fixture ›</button></div><div class="mh-matches" data-noptr>${ms}</div></section>`
-      : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido aparece acá.</span></section>`;
+      : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo</span></section>`;
     void champs; void tit;
     const pt = window.csbPortada;
     const html = `
-      ${pt ? '<section id="v3-portada-m"></section><section id="v3-tj-m"></section>' : ''}
+      ${pt ? '<section id="v3-portada-m"></section>' : ''}
       ${hero}
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
+      ${pt ? '<section id="v3-tj-m"></section>' : ''}
+      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
-      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>
-      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}`;
+      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
     if (home.__last !== html) {
       home.innerHTML = html; home.__last = html;
       if (pt) { pt.mount($('#v3-portada-m')); pt.mountJuegos($('#v3-tj-m')); }

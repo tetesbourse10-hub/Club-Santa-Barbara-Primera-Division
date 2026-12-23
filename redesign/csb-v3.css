@@ -4638,3 +4638,10 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   #v3-mhome #v3-tj-m .tj-row { flex: 0 0 auto !important; width: 100%; padding: 11px 12px; }
   #v3-mhome #v3-tj-m .tj-ic { width: 36px; height: 36px; }
 }
+/* Inicio en el celular: "Próxima temporada" más baja (en pretemporada) */
+@media (max-width: 768px) {
+  #v3-mhome .mh-hero.off { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 12px 16px; }
+  #v3-mhome .mh-hero.off small { grid-column: 1 / -1; }
+  #v3-mhome .mh-hero.off b { font-size: 1.35rem; }
+  #v3-mhome .mh-hero.off span { font-size: .76rem; white-space: nowrap; }
+}
