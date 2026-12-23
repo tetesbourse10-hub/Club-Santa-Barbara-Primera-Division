@@ -1486,12 +1486,14 @@
     const res = p => { const gg = safe(() => _csbGoles(p)) || { csb: p.gf, riv: p.gc }; return gg.csb > gg.riv ? 'w' : gg.csb < gg.riv ? 'l' : 'd'; };
     const last = played.slice(-5);
     const tag = est && est.estado === 'campeon' ? '<em class="gold">Campeón</em>' : est && est.estado === 'descendido' ? '<em class="red">Descendido</em>' : '';
-    return `<button class="mh-sq${est && est.estado === 'campeon' ? ' champ' : ''}" data-nav="resumen" data-sq-target="${k}">
-      <span class="mh-sq-top"><span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${k.toUpperCase()}</b></span><b>Primera ${k.toUpperCase()}</b></span>
+    const cls = est && est.estado === 'campeon' ? ' champ' : est && est.estado === 'descendido' ? ' desc' : '';
+    return `<button class="mh-sq mh-sq2${cls}" data-nav="resumen" data-sq-target="${k}">
+      <span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${k.toUpperCase()}</b></span>
+      <span class="mh-sq-name">Primera ${k.toUpperCase()}</span>
       <span class="mh-sq-pos">${own ? esc(String(own.pos).replace(/[°º]/g, '')) : '–'}<small>°</small></span>
+      ${tag ? `<span class="mh-sq-tag">${tag}</span>` : ''}
       <span class="mh-sq-sub">${own ? `${esc(own.pts)} pts · ${esc(own.pj)} PJ` : 'Cargando…'}</span>
       <span class="mh-sq-form">${last.map(p => `<i class="${res(p)}"></i>`).join('')}</span>
-      ${tag ? `<span class="mh-sq-tag">${tag}</span>` : ''}
     </button>`;
   }
   function mhMatch(k) {
