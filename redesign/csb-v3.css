@@ -4692,3 +4692,6 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pp-num-b, .ppv3-avatar .pp-num-b { gap: 1px; height: auto !important; min-width: 0 !important; padding: 4px 6px !important; background: #0d1a12 !important; border: 2px solid rgba(142,240,182,.45) !important; border-radius: 10px !important; }
 .pp-num-b img { display: block; height: 26px; width: auto; }
 @media (max-width: 768px) { .pp-num-b img { height: 20px; } .ppv3-avatar .pp-num-b { padding: 3px 5px !important; } }
+/* Número según el plantel: Primera A camiseta blanca, Primera B camiseta negra */
+.pp-num-b.pp-num-a { background: #f4f6f3 !important; border-color: #4f9a45 !important; }
+.pp-num-b.pp-num-b { background: #0b0d0c !important; border-color: rgba(142,240,182,.45) !important; }

@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223k">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223l">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -8354,7 +8354,7 @@ function _ppV2RenderLegacy() {
             <div class="w-20 h-20 sm:w-[5.5rem] sm:h-[5.5rem] rounded-full bg-[#0d3a22] flex items-center justify-center shadow-lg">
               <span class="text-2xl sm:text-3xl font-black text-[#8ef0b6] tracking-widest">${initials}</span>
             </div>
-            ${_ppFichaNum(_ppFichaDe(s.nombre))}
+            ${_ppFichaNum(_ppFichaDe(s.nombre), s.nombre)}
             ${esCapitanEquipo ? `<span class="absolute -bottom-1 -right-1 bg-[#8ef0b6] text-[#0d3a22] text-[10px] font-black px-1.5 py-0.5 rounded-full border border-slate-900 shadow" title="Capitán en al menos un partido">(C)</span>` : ''}
           </div>
           <div class="space-y-2">
@@ -8664,7 +8664,7 @@ function _ppV2RenderLegacy() {
       <div class="flex items-center gap-3">
         <div class="relative shrink-0">
           <div class="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-xl shadow-lg" style="background:#0d3a22;border:2px solid rgba(142,240,182,0.3);color:#8ef0b6">${initials}</div>
-          ${_ppFichaNum(_ppFichaDe(s.nombre))}
+          ${_ppFichaNum(_ppFichaDe(s.nombre), s.nombre)}
           ${esCapitanEquipo ? `<span class="absolute -bottom-1 -right-1 bg-[#8ef0b6] text-[#0d3a22] text-[9px] font-black px-1 py-0.5 rounded-full border border-slate-900 shadow" title="Capitán en al menos un partido">(C)</span>` : ''}
         </div>
         <div class="space-y-1 overflow-hidden">
@@ -9105,7 +9105,7 @@ function _ppV2Render() {
   const hero = `<section class="ppv3-hero" style="--pc:${posC}">
     <svg class="ppv3-hero-lines" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c8ffe0" stroke-width="2"><circle cx="520" cy="150" r="80"/><line x1="520" y1="0" x2="520" y2="300"/><rect x="-20" y="70" width="130" height="160"/></svg>
     <div class="ppv3-hero-id">
-      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}${_ppFichaNum(fc)}</div>
+      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}${_ppFichaNum(fc, s.nombre)}</div>
       <div class="ppv3-hero-txt">
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}${_ppFichaCheck(fc)}</h1>
         <div class="ppv3-hero-kicker ppv3-meta">${fc && fc.apodo ? `${_ppFichaApodo(fc)}<i class="ppv3-dot">·</i>` : ''}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
@@ -9262,7 +9262,17 @@ function _ppFichaEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp
 // Número sobre la foto, tilde de verificado, apodo y frase dentro del encabezado
 // El número con la tipografía de la camiseta (una imagen por dígito, sacada del manual de indumentaria)
 function _ppCamisetaHtml(n) { return String(n).split('').filter(c => /\d/.test(c)).map(c => `<img src="/fotos/numeros/${c}.webp?v=1" alt="">`).join(''); }
-function _ppFichaNum(f) { return f && f.camiseta != null ? `<span class="pp-num-b" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
+// Plantel en el que juega ahora (el de más partidos en el torneo actual; si no, el de El Nido):
+// Primera A va con la camiseta blanca y Primera B con la negra.
+function _ppPlantelDe(nombre) {
+  const k = String(nombre || '').toLowerCase().trim();
+  const pj = d => { const j = ((d && d.jugadores) || []).find(x => String(x.nombre || '').toLowerCase().trim() === k); return j ? (Number(j.pj) || 1) : 0; };
+  let a = 0, b = 0; try { a = pj(DATA_A); b = pj(DATA_B); } catch (e) {}
+  if (a || b) return a >= b ? 'a' : 'b';
+  try { const n = window._nidoFindPlayer && window._nidoFindPlayer(nombre); const t = (n && n.teams) || []; if (t.length) return t.includes('a') ? 'a' : 'b'; } catch (e) {}
+  return 'a';
+}
+function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-num-${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
 window._ppCamisetaHtml = _ppCamisetaHtml;
 function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }
 function _ppFichaApodo(f) { return f && f.apodo ? `<span class="pp-apodo">"${_ppFichaEsc(f.apodo)}"</span>` : ''; }
