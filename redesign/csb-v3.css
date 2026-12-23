@@ -4743,7 +4743,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pp-num-b.pp-tee.pp-num-sqb { filter: drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 
 /* Palmarés: logros y premios en su propia tarjeta, debajo de Récord / Rivales / Historia */
-.ppv3-palm { margin-top: 14px; }
+.ppv3-palm { margin-top: 12px; }
 .ppv3-palm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .ppv3-palm-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--v3-line-2, rgba(255,255,255,.1)); min-width: 0; }
 .ppv3-palm-it b { display: block; font-size: .84rem; font-weight: 800; color: #fff; line-height: 1.2; }
