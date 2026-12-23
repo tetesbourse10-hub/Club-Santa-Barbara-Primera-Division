@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223p">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223q">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -9344,7 +9344,7 @@ function _ppPlantelDe(nombre) {
   return 'a';
 }
 // El número va sobre una camisetita de Santa Bárbara (blanca la A, negra la B, con vivos verdes)
-const _PP_TEE_SVG = '<svg class="pp-tee-svg" viewBox="0 0 64 54" aria-hidden="true"><path class="pp-tee-body" d="M21 3 L9 7.5 L2.5 17.5 L11 21.5 L14.5 17.5 L14.5 51 L49.5 51 L49.5 17.5 L53 21.5 L61.5 17.5 L55 7.5 L43 3 C40 8 24 8 21 3 Z"/></svg>';
+const _PP_TEE_SVG = '<svg class="pp-tee-svg" viewBox="0 0 64 54" aria-hidden="true"><path class="pp-tee-body" d="M21 3 L9 8 L2.5 18 L11 22 L15 18.5 C13.5 30 16.5 40 15 50 Q32 54 49 50 C47.5 40 50.5 30 49 18.5 L53 22 L61.5 18 L55 8 L43 3 C40 8 24 8 21 3 Z"/></svg>';
 function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-tee pp-num-sq${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_PP_TEE_SVG}<span class="pp-tee-n">${_ppCamisetaHtml(f.camiseta)}</span></span>` : ''; }
 window._ppCamisetaHtml = _ppCamisetaHtml;
 function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }

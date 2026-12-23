@@ -4735,3 +4735,9 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .pp-tee .pp-tee-n { margin-top: 5px; }
   .pp-tee .pp-tee-n img { height: 12px !important; }
 }
+/* Camisetita: silueta lisa entallada, número a la altura del pecho */
+.pp-tee .pp-tee-body, .pp-tee.pp-num-sqb .pp-tee-body { stroke: none !important; }
+.pp-tee.pp-num-sqa .pp-tee-body { fill: #f4f6f3; }
+.pp-tee.pp-num-sqb .pp-tee-body { fill: #0b0d0c; }
+.pp-tee .pp-tee-n { position: absolute !important; left: 0; right: 0; top: 30%; margin: 0 !important; }
+.pp-num-b.pp-tee.pp-num-sqb { filter: drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
