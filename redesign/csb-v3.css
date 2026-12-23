@@ -4688,3 +4688,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .ppv3-hero-txt .pp-frase { margin: 0 0 12px; font-size: .95rem; }
 .ppv3-avatar .pp-num-b { left: auto; right: -6px; bottom: -4px; }
 .ppv3-avatar:has(.pp-num-b) .ppv3-avatar-c { left: -2px; right: auto; }
+/* Número de camiseta con la tipografía oficial */
+.pp-num-b, .ppv3-avatar .pp-num-b { gap: 1px; height: auto !important; min-width: 0 !important; padding: 4px 6px !important; background: #0d1a12 !important; border: 2px solid rgba(142,240,182,.45) !important; border-radius: 10px !important; }
+.pp-num-b img { display: block; height: 26px; width: auto; }
+@media (max-width: 768px) { .pp-num-b img { height: 20px; } .ppv3-avatar .pp-num-b { padding: 3px 5px !important; } }

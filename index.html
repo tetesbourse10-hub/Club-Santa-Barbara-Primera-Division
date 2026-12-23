@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223j">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223k">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -9260,7 +9260,10 @@ function _ppFichaDe(nombre) {
 }
 function _ppFichaEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 // Número sobre la foto, tilde de verificado, apodo y frase dentro del encabezado
-function _ppFichaNum(f) { return f && f.camiseta != null ? `<span class="pp-num-b" title="Número de camiseta">${_ppFichaEsc(f.camiseta)}</span>` : ''; }
+// El número con la tipografía de la camiseta (una imagen por dígito, sacada del manual de indumentaria)
+function _ppCamisetaHtml(n) { return String(n).split('').filter(c => /\d/.test(c)).map(c => `<img src="/fotos/numeros/${c}.webp?v=1" alt="">`).join(''); }
+function _ppFichaNum(f) { return f && f.camiseta != null ? `<span class="pp-num-b" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
+window._ppCamisetaHtml = _ppCamisetaHtml;
 function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }
 function _ppFichaApodo(f) { return f && f.apodo ? `<span class="pp-apodo">"${_ppFichaEsc(f.apodo)}"</span>` : ''; }
 function _ppFichaFrase(f) { return f && f.frase ? `<p class="pp-frase">${_ppFichaEsc(f.frase)}</p>` : ''; }
