@@ -4630,3 +4630,5 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .fg-pl { margin: 8px 0 4px; font-size: .82rem; color: var(--v3-text); }
 .fg-pl .pd-jug { margin: 0 6px 0 0; }
 .fg-pl span { color: var(--v3-muted); }
+.gd-ver > * { flex-shrink: 0; }
+.gd-ver { overflow-y: auto; }
