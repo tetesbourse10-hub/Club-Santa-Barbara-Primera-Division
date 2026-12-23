@@ -1486,12 +1486,14 @@
     const res = p => { const gg = safe(() => _csbGoles(p)) || { csb: p.gf, riv: p.gc }; return gg.csb > gg.riv ? 'w' : gg.csb < gg.riv ? 'l' : 'd'; };
     const last = played.slice(-5);
     const tag = est && est.estado === 'campeon' ? '<em class="gold">Campeón</em>' : est && est.estado === 'descendido' ? '<em class="red">Descendido</em>' : '';
-    return `<button class="mh-sq${est && est.estado === 'campeon' ? ' champ' : ''}" data-nav="resumen" data-sq-target="${k}">
-      <span class="mh-sq-top"><span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${k.toUpperCase()}</b></span><b>Primera ${k.toUpperCase()}</b></span>
+    const cls = est && est.estado === 'campeon' ? ' champ' : est && est.estado === 'descendido' ? ' desc' : '';
+    return `<button class="mh-sq mh-sq2${cls}" data-nav="resumen" data-sq-target="${k}">
+      <span class="lc-crest sm"><img src="logo-csb.webp" alt=""><b>${k.toUpperCase()}</b></span>
+      <span class="mh-sq-name">Primera ${k.toUpperCase()}</span>
       <span class="mh-sq-pos">${own ? esc(String(own.pos).replace(/[°º]/g, '')) : '–'}<small>°</small></span>
+      ${tag ? `<span class="mh-sq-tag">${tag}</span>` : ''}
       <span class="mh-sq-sub">${own ? `${esc(own.pts)} pts · ${esc(own.pj)} PJ` : 'Cargando…'}</span>
       <span class="mh-sq-form">${last.map(p => `<i class="${res(p)}"></i>`).join('')}</span>
-      ${tag ? `<span class="mh-sq-tag">${tag}</span>` : ''}
     </button>`;
   }
   function mhMatch(k) {
@@ -1547,16 +1549,17 @@
     const hero = liveK.length
       ? `<section class="mh-hero live"><div class="mh-sec"><b><i class="mh-live-dot"></i>En vivo</b></div><div class="mh-matches" data-noptr>${liveK.map(mhMatch).join('')}</div><button class="mh-vivo-btn" data-act="vivo">Seguir el partido en vivo</button></section>`
       : ms ? `<section class="mh-hero"><div class="mh-sec"><b>Próximos partidos</b><button data-nav="posiciones">Fixture ›</button></div><div class="mh-matches" data-noptr>${ms}</div></section>`
-      : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo. Cuando esté el fixture, el próximo partido aparece acá.</span></section>`;
+      : `<section class="mh-hero off"><small>Próxima temporada</small><b>Apertura AIFA 2027</b><span>Arranca en marzo</span></section>`;
     void champs; void tit;
     const pt = window.csbPortada;
     const html = `
-      ${pt ? '<section id="v3-portada-m"></section><section id="v3-tj-m"></section>' : ''}
+      ${pt ? '<section id="v3-portada-m"></section>' : ''}
       ${hero}
       <section><div class="mh-sec"><b>Los planteles</b><button data-nav="posiciones">Torneo ›</button></div><div class="mh-squads">${mhSquad('a')}${mhSquad('b')}</div></section>
+      ${pt ? '<section id="v3-tj-m"></section>' : ''}
+      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}
       <section><div class="mh-sec"><b>Desde El Nido</b><button data-nav="nido">Ver todo ›</button></div>${mhLeaders()}</section>
-      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>
-      ${pt && pt.datoHtml() ? `<section class="dd mh-dd">${pt.datoHtml()}</section>` : ''}`;
+      <section><div class="mh-sec"><b>El club en números</b><button data-nav="graficos">Torneos ›</button></div>${mhNums()}</section>`;
     if (home.__last !== html) {
       home.innerHTML = html; home.__last = html;
       if (pt) { pt.mount($('#v3-portada-m')); pt.mountJuegos($('#v3-tj-m')); }
@@ -1720,8 +1723,22 @@
   }
 
   // ════════════════ ARRANQUE ════════════════
+  // Sacar el escudo de carga cuando la versión nueva ya está armada
+  const listo = () => {
+    // Se muestra al menos un instante (que se vea la presentación) y se va con un fundido
+    let hecho = false;
+    const fin = () => {
+      const h = document.documentElement; if (hecho || !h.classList.contains('v3-boot')) return; hecho = true;
+      const falta = Math.max(0, 650 - performance.now());
+      setTimeout(() => { h.classList.add('v3-boot-out'); window.__v3Listo = Math.round(performance.now()); setTimeout(() => h.classList.remove('v3-boot', 'v3-boot-out'), 480); }, falta);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(fin)); setTimeout(fin, 120);
+  };
   function boot() {
-    if (!$('#landing') || !$('#app')) return;
+    if (!$('#landing') || !$('#app')) { listo(); return; }
+    try { bootIn(); } finally { listo(); }
+  }
+  function bootIn() {
     buildShell();
     buildHome();
     buildSearch();

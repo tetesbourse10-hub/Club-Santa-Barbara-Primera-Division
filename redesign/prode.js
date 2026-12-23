@@ -350,7 +350,7 @@
   function filaRanking(x, uid) {
     const p = S.perfiles[x.uid] || {};
     return `<div class="pd-row${x.uid === uid ? ' me' : ''}"><span class="pd-pos">${x.pos}</span><span class="pd-av">${avatar(x.uid)}</span>
-        <span class="pd-rn"><b>${esc(p.nombre || 'Sin nombre')}</b><small>${x.exactos} exactos · ${x.ganador} ganador · ${x.jugados} PJ</small></span><span class="pd-rp">${x.pts}</span></div>`;
+        <span class="pd-rn"><b>${esc(p.nombre || 'Sin nombre')}${p.jugador ? ' <i class="pd-jug" title="Jugador del plantel">Jugador</i>' : ''}</b><small>${x.exactos} exactos · ${x.ganador} ganador · ${x.jugados} PJ</small></span><span class="pd-rp">${x.pts}</span></div>`;
   }
   function listaRanking(l, e, vacio) {
     if (!l.length) return `<p class="pd-fine pd-pad">${vacio}</p>`;
@@ -362,8 +362,12 @@
     const seg = MODOS;
     return `<div class="v3p-seg pd-seg" role="group" aria-label="Ranking">${seg.map(([k, l]) => `<button data-pd="rank" data-v="${k}" class="${S.rank === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="pd-fine">${S.rank === 'csb' ? 'Solo los partidos de Santa Bárbara (Primera A y Primera B).' : S.rank === 'ab' ? 'Todos los partidos de la AIFA A y la AIFA C.' : `Todos los partidos de la ${LIGA[S.rank]}, incluidos los de Santa Bárbara.`}</p>
-      ${listaRanking(ranking(S.rank), e, 'Todavía no hay puntos. El ranking arranca con los primeros partidos jugados del año.')}`;
+      <div class="gd-forms pd-quien" role="group" aria-label="Quiénes"><button data-pd="quien" data-v="todos" class="${S.quien !== 'plantel' ? 'on' : ''}">Todos</button><button data-pd="quien" data-v="plantel" class="${S.quien === 'plantel' ? 'on' : ''}">Liga del plantel</button></div>
+      ${S.quien === 'plantel' ? '<p class="pd-fine">Solo los jugadores del club que vincularon su cuenta.</p>' : ''}
+      ${listaRanking(ranking(S.rank, S.quien === 'plantel' ? plantel() : null), e, S.quien === 'plantel' ? 'Todavía no hay jugadores del plantel con puntos.' : 'Todavía no hay puntos. El ranking arranca con los primeros partidos jugados del año.')}`;
   }
+  // Liga del plantel: cuentas vinculadas a una ficha de jugador
+  function plantel() { return new Set(Object.values(S.perfiles).filter(p => p && p.jugador).map(p => p.id)); }
 
   function vistaLigas(e) {
     if (!e.conectado) return `<div class="pd-cta"><p>Con tu cuenta podés crear una liga privada y competir con tus amigos.</p><button class="pd-btn" data-pd="entrar">Entrar para jugar</button></div>`;
@@ -440,6 +444,7 @@
     else if (a === 'mas' || a === 'menos') cambiar(b.dataset.id, b.dataset.lado, a === 'mas' ? 1 : -1);
     else if (a === 'rank') { S.rank = b.dataset.v; dibujar(); }
     else if (a === 'ver') { S.ver = b.dataset.v; dibujar(); }
+    else if (a === 'quien') { S.quien = b.dataset.v; dibujar(); }
     else if (a === 'abrir-liga') { S.liga = Number(b.dataset.v); dibujar(); }
     else if (a === 'ligas-volver') { S.liga = null; S.confirmarSalir = null; dibujar(); }
     else if (a === 'salir') { S.confirmarSalir = Number(b.dataset.v); dibujar(); }

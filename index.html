@@ -2,6 +2,24 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <!-- Mientras arranca la versión nueva se muestra el escudo, así no se ve un instante la página vieja -->
+  <script>document.documentElement.classList.add('v3-boot');setTimeout(function(){document.documentElement.classList.remove('v3-boot')},6000);</script>
+  <link rel="preload" as="image" href="/logo-csb.webp">
+  <style>
+    html.v3-boot,html.v3-boot body{background:#0A120E}
+    html.v3-boot body>*{visibility:hidden!important}
+    html.v3-boot body::before,html.v3-boot body::after{position:fixed;left:0;right:0;z-index:2147483647;visibility:visible;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+    /* Escudo grande con un resplandor verde */
+    html.v3-boot body::before{content:'';top:0;bottom:0;background:url(/logo-csb.webp) center calc(50% - 34px)/auto clamp(150px,24vmin,220px) no-repeat,radial-gradient(circle at 50% 46%,rgba(52,209,123,.22) 0,rgba(52,209,123,.08) 22%,rgba(10,18,14,0) 48%),#0A120E;animation:v3bootIn .6s cubic-bezier(.2,.8,.2,1) both,v3bootGlow 1.6s ease-in-out .6s infinite alternate}
+    /* Nombre del club debajo */
+    html.v3-boot body::after{content:'SANTA B\00C1RBARA';top:calc(50% + clamp(56px,10vmin,90px));text-align:center;color:#f2f8f5;font:800 clamp(22px,3.6vmin,30px)/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.14em;animation:v3bootTxt .7s .15s cubic-bezier(.2,.8,.2,1) both}
+    html.v3-boot.v3-boot-out body>*{visibility:visible!important}
+    html.v3-boot.v3-boot-out body::before,html.v3-boot.v3-boot-out body::after{opacity:0;transform:scale(1.04)}
+    @keyframes v3bootIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+    @keyframes v3bootTxt{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes v3bootGlow{from{filter:brightness(.92)}to{filter:brightness(1.08)}}
+    @media (prefers-reduced-motion:reduce){html.v3-boot body::before,html.v3-boot body::after{animation:none}}
+  </style>
   <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
   <link rel="icon" type="image/png" href="/favicon-64.png?v=3" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -4410,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261222f">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223e">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -9226,6 +9244,15 @@ function _pp2RankRow(label, rank, color, unit, value) {
   </div>`;
 }
 
+// Lo que el propio jugador completa en su cuenta (apodo, número y frase)
+function _ppFichaCuentaHtml(nombre) {
+  const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  const f = window.CSB_FICHAS && window.CSB_FICHAS[k]; if (!f) return '';
+  const e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (!f.apodo && f.camiseta == null && !f.frase) return '';
+  return `<div class="pp-ficha-cuenta">${f.camiseta != null ? `<span class="pp-fc-num">${e(f.camiseta)}</span>` : ''}
+    <span class="pp-fc-t">${f.apodo ? `<b>"${e(f.apodo)}"</b>` : ''}${f.frase ? `<q>${e(f.frase)}</q>` : ''}<small>✓ Jugador verificado</small></span></div>`;
+}
 function renderPlayerProfile(nombre) {
   // Stashed so a match row's "Volver" (via _navPush, see _ppStatRowHtml) can
   // reopen this exact profile regardless of which player it belongs to.
@@ -9495,6 +9522,7 @@ function renderPlayerProfile(nombre) {
         <span class="pp-topbar-name">${_ppv3Esc ? _ppv3Esc(s.nombre) : s.nombre}</span>
         <button class="pp-share-trigger-btn" onclick="_ppShareCard('${s.nombre.replace(/'/g, "\\'")}', this)">${_ppShareIconSvg()}<span>Compartir</span></button>
       </div>
+      ${_ppFichaCuentaHtml(s.nombre)}
       <div class="pp2-wrap" id="pp2-wrap"></div>
       <div class="pp-m2-wrap" id="pp-m2-wrap"></div>
       <div id="pp2-modals"></div>
@@ -25328,11 +25356,11 @@ if (window.__OG_BUILD__) {
      supabase/schema.sql); la clave secreta nunca va en la página. -->
 <script>window.CSB_SUPABASE = { url: 'https://fqxkabguimryhqdvocnb.supabase.co', key: 'sb_publishable_Md5PHBk4pL0sAyyuzRnUxA_6kvKLWzR' };</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="/redesign/csb-v3.js?v=20261221k" defer></script>
-<script src="/redesign/cuenta.js?v=8" defer></script>
-<script src="/redesign/figura.js?v=6" defer></script>
-<script src="/redesign/prode.js?v=7" defer></script>
-<script src="/redesign/gdt.js?v=13" defer></script>
+<script src="/redesign/csb-v3.js?v=20261223e" defer></script>
+<script src="/redesign/cuenta.js?v=9" defer></script>
+<script src="/redesign/figura.js?v=7" defer></script>
+<script src="/redesign/prode.js?v=8" defer></script>
+<script src="/redesign/gdt.js?v=14" defer></script>
 <script src="/redesign/portada.js?v=8" defer></script>
 <script src="/redesign/campeones.js?v=5" defer></script>
 <script src="/redesign/wrapped.js?v=28" defer></script>

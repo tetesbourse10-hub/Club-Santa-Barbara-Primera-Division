@@ -203,15 +203,24 @@
       S.equipos = eq.data || [];
       const e = est();
       S.borrador = null;
-      if (e.conectado) { const br = await c.from('gdt_borradores').select('equipo,actualizado').eq('user_id', e.uid).maybeSingle(); if (!br.error && br.data) S.borrador = br.data; }
-      const uids = new Set(S.equipos.map(r => r.user_id));
+      // Todos los equipos guardados (se ven en el ranking); el mío es el borrador
+      S.borradores = {};
+      const brs = await c.from('gdt_borradores').select('user_id,equipo,actualizado');
+      if (!brs.error) (brs.data || []).forEach(r => { S.borradores[r.user_id] = r; });
+      if (e.conectado) {
+        if (S.borradores[e.uid]) S.borrador = S.borradores[e.uid];
+        else { const br = await c.from('gdt_borradores').select('equipo,actualizado').eq('user_id', e.uid).maybeSingle(); if (!br.error && br.data) S.borrador = br.data; }
+      }
+      const uids = new Set(S.equipos.map(r => r.user_id).concat(Object.keys(S.borradores)));
+      if (e.conectado) uids.add(e.uid);
       if (e.conectado) {
         const [lg, mb] = await Promise.all([c.from('prode_ligas').select('*').order('creado'), c.from('prode_miembros').select('liga_id,user_id')]);
         S.ligas = lg.data || []; S.miembros = mb.data || [];
       } else { S.ligas = []; S.miembros = []; }
       const ids = [...uids];
       for (let i = 0; i < ids.length; i += 80) {
-        const r = await c.from('perfiles').select('id,nombre,foto_url,jugador').in('id', ids.slice(i, i + 80));
+        let r = await c.from('perfiles').select('id,nombre,foto_url,jugador,gdt_nombre').in('id', ids.slice(i, i + 80));
+        if (r.error) r = await c.from('perfiles').select('id,nombre,foto_url,jugador').in('id', ids.slice(i, i + 80));
         (r.data || []).forEach(p => { S.perfiles[p.id] = p; });
       }
       // Figuras del partido (para el +3)
@@ -275,7 +284,7 @@
   function ranking(modo, soloUsuarios) {
     const js = jornadas().filter(j => j.partidos.some(p => p.jugado) && j.cierre.getTime() <= Date.now());
     const ultima = js[js.length - 1];
-    const uids = new Set(S.equipos.map(e => e.user_id));
+    const uids = new Set(S.equipos.map(e => e.user_id).concat(Object.keys(S.borradores || {})));
     const l = [...uids].filter(u => !soloUsuarios || soloUsuarios.has(u)).map(u => {
       let pts = 0;
       (modo === 'ultima' ? (ultima ? [ultima] : []) : js).forEach(j => { const r = puntosEquipo(filaEquipo(u, j.jornada), j); if (r) pts += r.total; });
@@ -308,6 +317,18 @@
     const repetido = Object.keys(pool()).some(o => o !== n && soloApellido(o).toLowerCase() === ap.toLowerCase());
     return repetido ? `${String(n).trim()[0]}. ${ap}` : ap;
   }
+  // El equipo que tiene armado cada uno ahora: el de la fecha abierta, el último que
+  // guardó en una fecha o el borrador de pretemporada (el más nuevo).
+  function equipoActual(uid) {
+    const cands = S.equipos.filter(r => r.user_id === uid).map(r => ({ eq: r, ts: Date.parse(r.actualizado) || 0 }));
+    const j = abierta(); const deFecha = j && S.equipos.find(r => r.user_id === uid && r.jornada === j.jornada);
+    if (deFecha) return deFecha;
+    const b = (S.borradores || {})[uid]; if (b) cands.push({ eq: b.equipo, ts: Date.parse(b.actualizado) || 0 });
+    cands.sort((x, y) => y.ts - x.ts);
+    return cands.length ? cands[0].eq : null;
+  }
+  const nombreEquipo = uid => { const p = S.perfiles[uid] || {}; return (p.gdt_nombre || '').trim() || `Equipo de ${String(p.nombre || 'alguien').split(/\s+/)[0]}`; };
+  const insignia = uid => (S.perfiles[uid] || {}).jugador ? '<i class="pd-jug" title="Jugador del plantel">Jugador</i>' : '';
   function avatarU(uid) {
     const p = S.perfiles[uid] || {}; const f = cuenta() && cuenta().foto ? cuenta().foto(p) : p.foto_url;
     return f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span>${esc(String(p.nombre || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span>`;
@@ -327,7 +348,7 @@
       </section>`;
     let hoja = document.getElementById('gd-sheet-root');
     if (!hoja) { hoja = document.createElement('div'); hoja.id = 'gd-sheet-root'; document.body.appendChild(hoja); hoja.addEventListener('click', onClick); hoja.addEventListener('input', onInput); }
-    hoja.innerHTML = S.picker ? vistaPicker() : '';
+    hoja.innerHTML = S.picker ? vistaPicker() : S.ver ? vistaVer() : '';
     document.documentElement.classList.toggle('gd-sheet-open', !!S.picker);
     if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } }
   }
@@ -369,7 +390,11 @@
           ${j.prueba && e.admin ? `<button class="pd-link red" data-gd="borrar-prueba">Borrar fecha de prueba</button>` : ''}</div>`
       : `<div class="gd-save"><button class="pd-btn" data-gd="guardar-borrador" ${S.guardando || !S.dirty ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : S.dirty ? 'Guardar equipo' : 'Equipo guardado'}</button>
           <p class="pd-fine">Queda guardado aunque esté incompleto. Cuando abra la primera fecha lo vas a tener listo para anotarlo.</p></div>`;
-    return `${cabecera}${avisoBorrador}${barra}${forms}${cancha}${banco}${accion}
+    const pn = (S.perfiles[e.uid] || {}).gdt_nombre || '';
+    const nombreBox = !e.conectado ? '' : (S.editNombre || !pn)
+      ? `<div class="gd-nombre"><label for="gd-nombre">Nombre de tu equipo</label><div><input id="gd-nombre" maxlength="30" placeholder="Ej: La Peste FC" value="${esc(pn)}" autocomplete="off"><button class="pd-btn sm" data-gd="guardar-nombre">Guardar</button></div></div>`
+      : `<div class="gd-nombre show"><span><small>Tu equipo</small><b>${esc(pn)}</b></span><button class="pd-link" data-gd="editar-nombre">Cambiar nombre</button></div>`;
+    return `${cabecera}${avisoBorrador}${nombreBox}${barra}${forms}${cancha}${banco}${accion}
       <details class="gd-rules"><summary>Cómo se juega</summary>
         <p>Armá 11 titulares y 3 suplentes (un arquero, un defensor y uno de mitad de cancha para adelante) con jugadores de Primera A y B, sin pasarte de ${PRESUPUESTO} millones. Los precios salen de las estadísticas de cada jugador y se actualizan solos.</p>
         <p>Cada fecha es una semana de lunes a domingo y cierra cuando empieza el primer partido. Después del primer equipo podés hacer hasta ${CAMBIOS} cambios por fecha. Si no tocás nada, tu equipo sigue igual.</p>
@@ -377,6 +402,26 @@
       </details>`;
   }
 
+  function slotVer(n, linea, cap) {
+    if (!n) return `<span class="gd-slot empty"><span class="gd-ph">·</span><small>${linea === 'ATK' ? 'MED/DEL' : linea}</small></span>`;
+    const p = pool()[n];
+    return `<span class="gd-slot"><span class="gd-ph">${foto(n)}${cap === n ? '<i class="gd-c">C</i>' : ''}</span>
+        <b>${esc(apellido(n))}</b>${p ? `<span class="gd-tags"><em class="gd-pr">${p.precio.toFixed(1)} M</em><em class="gd-ln gd-ln-${esc(p.linea)}">${esc(p.linea)} · ${p.eq.toUpperCase()}</em></span>` : ''}</span>`;
+  }
+  function vistaVer() {
+    const uid = S.ver; const fila = equipoActual(uid); const p = S.perfiles[uid] || {};
+    const d = fila ? desdeFila(fila) : null;
+    const cuerpo = d ? `<div class="gd-pitch gd-ro">${['DEL', 'MED', 'DEF', 'ARQ'].map(l => `<div class="gd-line">${d.slots[l].map(n => slotVer(n, l, d.capitan)).join('')}</div>`).join('')}</div>
+        <div class="gd-bench"><span>Suplentes</span><div>${slotVer(d.sup.ARQ, 'ARQ')}${slotVer(d.sup.DEF, 'DEF')}${slotVer(d.sup.ATK, 'ATK')}</div></div>
+        <p class="pd-fine">${esc(d.formacion)} · ${costoDe(d).toFixed(1)} M de ${PRESUPUESTO} M</p>`
+      : '<p class="pd-fine pd-pad">Todavía no armó su equipo.</p>';
+    return `<div class="gd-sheet" role="dialog" aria-modal="true" aria-label="${esc(nombreEquipo(uid))}">
+        <div class="gd-sheet-bg" data-gd="cerrar"></div>
+        <div class="gd-sheet-in gd-ver">
+          <div class="gd-sheet-h"><span class="gd-ver-h"><span class="pd-av">${avatarU(uid)}</span><span><b>${esc(nombreEquipo(uid))}</b><small>DT: ${esc(p.nombre || 'Sin nombre')} ${insignia(uid)}</small></span></span><button class="gd-x" data-gd="cerrar" aria-label="Cerrar">✕</button></div>
+          ${cuerpo}
+        </div></div>`;
+  }
   function vistaPicker() {
     const { linea, sup, actual } = S.picker; const d = S.draft;
     const lineasOk = linea === 'ATK' ? ['MED', 'DEL'] : [linea];
@@ -433,14 +478,20 @@
   function vistaRanking(e) {
     const ligas = e.conectado ? S.ligas : [];
     const liga = ligas.find(l => String(l.id) === String(S.rankLiga));
-    const solo = liga ? new Set(S.miembros.filter(m => m.liga_id === liga.id).map(m => m.user_id)) : null;
+    const solo = liga ? new Set(S.miembros.filter(m => m.liga_id === liga.id).map(m => m.user_id))
+      : S.rankLiga === 'plantel' ? new Set(Object.values(S.perfiles).filter(p => p && p.jugador).map(p => p.id)) : null;
     const { lista, ultima } = ranking(S.rankModo, solo);
     const seg = `<div class="v3p-seg pd-seg" role="group" aria-label="Período"><button data-gd="modo" data-v="total" class="${S.rankModo === 'total' ? 'on' : ''}">Total</button><button data-gd="modo" data-v="ultima" class="${S.rankModo === 'ultima' ? 'on' : ''}">Última fecha</button></div>`;
-    const chips = ligas.length ? `<div class="gd-forms" role="group" aria-label="Liga"><button data-gd="liga" data-v="todos" class="${!liga ? 'on' : ''}">General</button>${ligas.map(l => `<button data-gd="liga" data-v="${l.id}" class="${liga && liga.id === l.id ? 'on' : ''}">${esc(l.nombre)}</button>`).join('')}</div>` : '';
-    const top = lista.slice(0, 50); const yo = e.conectado ? lista.find(x => x.uid === e.uid) : null;
-    const fila = x => `<div class="pd-row${x.uid === e.uid ? ' me' : ''}"><span class="pd-pos">${x.pos}</span><span class="pd-av">${avatarU(x.uid)}</span><span class="pd-rn"><b>${esc((S.perfiles[x.uid] || {}).nombre || 'Sin nombre')}</b></span><span class="pd-rp">${x.pts}</span></div>`;
-    return `${seg}${chips}${S.rankModo === 'ultima' && ultima ? `<p class="pd-fine">Fecha del ${esc(corto(ultima.jornada))}</p>` : ''}
-      ${top.length ? `<div class="pd-rows">${top.map(fila).join('')}${yo && !top.includes(yo) ? `<div class="pd-gap">···</div>${fila(yo)}` : ''}</div>` : '<p class="pd-fine pd-pad">Todavía no hay equipos con puntos. El ranking arranca con la primera fecha jugada.</p>'}
+    const plantel = S.rankLiga === 'plantel';
+    const chips = `<div class="gd-forms" role="group" aria-label="Liga"><button data-gd="liga" data-v="todos" class="${!liga && !plantel ? 'on' : ''}">General</button><button data-gd="liga" data-v="plantel" class="${plantel ? 'on' : ''}">Liga del plantel</button>${ligas.map(l => `<button data-gd="liga" data-v="${l.id}" class="${liga && liga.id === l.id ? 'on' : ''}">${esc(l.nombre)}</button>`).join('')}</div>`;
+    const conEquipo = lista.filter(x => equipoActual(x.uid));
+    const top = conEquipo.slice(0, 50); const yo = e.conectado ? conEquipo.find(x => x.uid === e.uid) : null;
+    const sinPuntos = !conEquipo.some(x => x.pts > 0);
+    const fila = x => `<button class="pd-row gd-rrow${x.uid === e.uid ? ' me' : ''}" data-gd="ver" data-u="${esc(x.uid)}"><span class="pd-pos">${sinPuntos ? '·' : x.pos}</span><span class="pd-av">${avatarU(x.uid)}</span>
+        <span class="pd-rn"><b>${esc(nombreEquipo(x.uid))}</b><small>DT: ${esc((S.perfiles[x.uid] || {}).nombre || 'Sin nombre')} ${insignia(x.uid)}</small></span>
+        <span class="pd-rp">${sinPuntos ? '<em class="gd-ver-b">Ver</em>' : x.pts}</span></button>`;
+    return `${seg}${chips}${plantel ? '<p class="pd-fine">Solo los jugadores del club que vincularon su cuenta.</p>' : ''}${S.rankModo === 'ultima' && ultima ? `<p class="pd-fine">Fecha del ${esc(corto(ultima.jornada))}</p>` : ''}
+      ${top.length ? `${sinPuntos ? '<p class="pd-fine">Todavía no hay puntos: estos son los equipos armados. Tocá uno para verlo.</p>' : '<p class="pd-fine">Tocá un equipo para verlo.</p>'}<div class="pd-rows">${top.map(fila).join('')}${yo && !top.includes(yo) ? `<div class="pd-gap">···</div>${fila(yo)}` : ''}</div>` : `<p class="pd-fine pd-pad">${plantel ? 'Todavía no hay jugadores del plantel con equipo armado.' : 'Todavía no hay equipos armados.'}</p>`}
       ${ligas.length ? '' : (e.conectado ? '<p class="pd-fine">Las ligas privadas del Prode también tienen su ranking del Gran DT. Creá o sumate a una desde la pestaña Ligas del Prode.</p>' : '')}`;
   }
 
@@ -469,6 +520,15 @@
     S.dirty = false; borrarLocal(); S.msg = data ? `Equipo guardado (${data} ${data === 1 ? 'cambio' : 'cambios'}).` : 'Equipo guardado.';
     S.cargando = false; await cargar();
   }
+  async function guardarNombre() {
+    const c = client(); const e = est(); if (!c || !e.conectado) return;
+    const inp = document.getElementById('gd-nombre'); const v = (inp ? inp.value : '').trim().slice(0, 30);
+    S.error = ''; S.msg = '';
+    const { error } = await c.from('perfiles').update({ gdt_nombre: v || null }).eq('id', e.uid);
+    if (error) { S.error = 'No se pudo guardar el nombre del equipo.'; dibujar(); return; }
+    S.perfiles[e.uid] = Object.assign({}, S.perfiles[e.uid] || {}, { gdt_nombre: v || null });
+    S.editNombre = false; S.msg = v ? `Tu equipo se llama "${v}".` : 'Sacaste el nombre del equipo.'; dibujar();
+  }
   async function guardarBorrador() {
     const c = client(); const e = est(); if (!c || !e.conectado) return;
     S.guardando = true; S.error = ''; dibujar();
@@ -486,12 +546,15 @@
     else if (a === 'entrar') { location.hash = 'perfil'; return; }
     else if (a === 'form') setForm(b.dataset.v);
     else if (a === 'slot') { const sup = !!b.dataset.sup, l = b.dataset.l, i = Number(b.dataset.i); S.picker = { linea: l, idx: i, sup, actual: sup ? S.draft.sup[l] : S.draft.slots[l][i] }; S.q = ''; }
-    else if (a === 'cerrar') { S.picker = null; }
+    else if (a === 'cerrar') { S.picker = null; S.ver = null; }
+    else if (a === 'ver') { S.ver = b.dataset.u; }
+    else if (a === 'guardar-nombre') { guardarNombre(); return; }
     else if (a === 'elegir') asignar(b.dataset.n);
     else if (a === 'sacar') asignar(null);
     else if (a === 'capitan') { S.draft.capitan = S.picker.actual; S.dirty = true; S.picker = null; }
     else if (a === 'guardar') { guardar(); return; }
     else if (a === 'guardar-borrador') { guardarBorrador(); return; }
+    else if (a === 'editar-nombre') { S.editNombre = true; }
     else if (a === 'ver') S.verJornada = S.verJornada === b.dataset.v ? '-' : b.dataset.v;
     else if (a === 'modo') S.rankModo = b.dataset.v;
     else if (a === 'prec') S.precLinea = b.dataset.v;

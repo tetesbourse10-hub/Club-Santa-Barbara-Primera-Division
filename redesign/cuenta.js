@@ -109,9 +109,16 @@
   try { window.CSB_FOTOS_CUENTA = JSON.parse(localStorage.getItem('csb-fotos-cuenta') || '{}') || {}; } catch (e) { window.CSB_FOTOS_CUENTA = {}; }
   async function cargarFotosJugadores() {
     const c = client(); if (!c) return;
-    const { data, error } = await c.from('perfiles').select('jugador,foto_url').not('jugador', 'is', null).not('foto_url', 'is', null);
+    let res = await c.from('perfiles').select('jugador,foto_url,apodo,camiseta,frase').not('jugador', 'is', null);
+    if (res.error) res = await c.from('perfiles').select('jugador,foto_url').not('jugador', 'is', null);
+    const { data, error } = res;
     if (error) return;
-    const m = {}; (data || []).forEach(r => { if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url; });
+    const m = {}; const fichas = {};
+    (data || []).forEach(r => {
+      if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url;
+      if (r.apodo || r.camiseta != null || r.frase) fichas[normK(r.jugador)] = { apodo: r.apodo, camiseta: r.camiseta, frase: r.frase };
+    });
+    window.CSB_FICHAS = fichas;
     const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
     window.CSB_FOTOS_CUENTA = m;
     try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
@@ -242,8 +249,25 @@
           <span class="cu-ft"><b>${esc(nombre)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}<small>Datos históricos de El Nido</small></span>
         </div>
         ${cuerpo}
+        ${vistaFichaEditable()}
         <button class="cu-btn ghost" data-cu="ver-ficha">Ver mi ficha completa</button>
       </section>`;
+  }
+  // Apodo, número de camiseta y frase: se ven en tu perfil de jugador
+  function vistaFichaEditable() {
+    const p = st.perfil || {};
+    if (!('apodo' in p) && !('frase' in p)) return '';
+    if (!st.ui.editFicha) {
+      const hay = p.apodo || p.camiseta != null || p.frase;
+      return `<div class="cu-fed">${hay ? `<p>${p.camiseta != null ? `<b>#${esc(p.camiseta)}</b> ` : ''}${p.apodo ? `"${esc(p.apodo)}" ` : ''}${p.frase ? `· ${esc(p.frase)}` : ''}</p>` : '<p class="cu-fine">Sumá tu apodo, tu número y una frase: se ven en tu perfil de jugador.</p>'}
+        <button class="cu-link" data-cu="editar-ficha">${hay ? 'Editar' : 'Completar mi ficha'}</button></div>`;
+    }
+    return `<form class="cu-fed-f" data-cu-form="ficha">
+        <label>Apodo<input name="apodo" maxlength="30" value="${esc(p.apodo || '')}" placeholder="Opcional"></label>
+        <label>Número<input name="camiseta" type="number" min="0" max="99" inputmode="numeric" value="${p.camiseta == null ? '' : esc(p.camiseta)}" placeholder="10"></label>
+        <label class="w">Frase<input name="frase" maxlength="120" value="${esc(p.frase || '')}" placeholder="Algo que te represente"></label>
+        <div class="w"><button class="cu-btn sm" type="submit">Guardar</button> <button class="cu-link" type="button" data-cu="cancelar-ficha">Cancelar</button></div>
+      </form>`;
   }
   // Wrapped de la temporada: el del jugador verificado o, si no, el del club
   function vistaWrapped() {
@@ -313,6 +337,8 @@
     if (a === 'google') entrarGoogle();
     else if (a === 'otro-mail') { st.ui.enviado = null; dibujar(); }
     else if (a === 'salir') salir();
+    else if (a === 'editar-ficha') { st.ui.editFicha = true; dibujar(); }
+    else if (a === 'cancelar-ficha') { st.ui.editFicha = false; dibujar(); }
     else if (a === 'editar-nombre') { st.ui.editNombre = true; dibujar(); const i = document.getElementById('cu-nombre'); if (i) i.focus(); }
     else if (a === 'equipo') guardar({ equipo: b.dataset.v }).then(ok => { if (ok) { try { localStorage.setItem('v3-sq', b.dataset.v); } catch (er) {} avisar(); } });
     else if (a === 'buscar') { st.ui.buscando = true; st.ui.q = ''; dibujar(); jugadoresDelClub().then(l => { st.ui.jugadores = l; dibujar(); const i = document.getElementById('cu-q'); if (i) i.focus(); }); }
@@ -330,6 +356,12 @@
     const f = e.target.closest('[data-cu-form]'); if (!f || !mountEl.contains(f)) return;
     e.preventDefault(); st.error = '';
     if (f.dataset.cuForm === 'mail') entrarMail(f.querySelector('input').value);
+    else if (f.dataset.cuForm === 'ficha') {
+      const v = n => (f.querySelector(`[name="${n}"]`).value || '').trim();
+      const num = v('camiseta'); const cam = num === '' ? null : Math.max(0, Math.min(99, parseInt(num, 10) || 0));
+      guardar({ apodo: v('apodo').slice(0, 30) || null, camiseta: cam, frase: v('frase').slice(0, 120) || null })
+        .then(ok => { if (ok) { st.ui.editFicha = false; avisar(); cargarFotosJugadores().catch(() => {}); } });
+    }
     else if (f.dataset.cuForm === 'nombre') { const v = f.querySelector('input').value.trim(); if (v) guardar({ nombre: v.slice(0, 60) }).then(ok => { if (ok) { st.ui.editNombre = false; avisar(); } }); }
   }
   function onInput(e) {
