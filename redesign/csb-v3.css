@@ -4592,3 +4592,38 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .gd-ln-DEL { color: #ffc2cb; border-color: rgba(253,164,175,.5); }
 .gd-bench .gd-ln { background: var(--v3-surface-2, rgba(255,255,255,.06)); }
 @media (max-width: 420px) { .gd-slot { width: 64px; } .gd-slot b { font-size: .58rem; } .gd-tags em { font-size: .52rem; padding: 2px 5px; } }
+/* Insignia de jugador del plantel (rankings de Prode y Gran DT) */
+.pd-jug { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font: 800 .54rem/1.5 'Inter', sans-serif; font-style: normal; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--v3-brand) 18%, transparent); color: var(--v3-brand); border: 1px solid color-mix(in srgb, var(--v3-brand) 40%, transparent); }
+.pd-quien { margin-top: -2px; }
+/* Gran DT: nombre del equipo y ver equipos */
+.gd-nombre { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 16px; background: var(--v3-surface); border: 1px solid var(--v3-line); }
+.gd-nombre label { font: 800 .66rem 'Inter', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--v3-muted); }
+.gd-nombre > div { display: flex; gap: 8px; }
+.gd-nombre input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--v3-bg-2); border: 1px solid var(--v3-line); color: var(--v3-text); font: 600 .9rem 'Inter', sans-serif; }
+.gd-nombre.show { flex-direction: row; align-items: center; justify-content: space-between; }
+.gd-nombre.show small { display: block; font: 800 .62rem 'Inter', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--v3-muted); }
+.gd-nombre.show b { font: 800 1.15rem var(--v3-display); text-transform: uppercase; }
+.gd-rrow { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.gd-rrow:hover { border-color: color-mix(in srgb, var(--v3-brand) 35%, var(--v3-line)); }
+.gd-rrow .pd-rn small { display: block; color: var(--v3-muted); }
+.gd-ver-b { font-style: normal; font: 800 .72rem 'Inter', sans-serif; color: var(--v3-brand); }
+.gd-ver-h { display: flex; align-items: center; gap: 10px; }
+.gd-ver-h .pd-av { width: 36px; height: 36px; }
+.gd-ver-h b { display: block; font: 800 1.1rem var(--v3-display); text-transform: uppercase; }
+.gd-ver-h small { color: var(--v3-muted); font-size: .74rem; }
+.gd-ver .gd-pitch { margin-top: 8px; }
+.gd-ro .gd-slot, .gd-ver .gd-bench .gd-slot { cursor: default; }
+/* Ficha editable del jugador */
+.cu-fed { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0 2px; border-top: 1px solid var(--v3-line); margin-top: 10px; }
+.cu-fed p { margin: 0; font-size: .86rem; }
+.cu-fed-f { display: grid; grid-template-columns: 1fr 90px; gap: 10px; padding-top: 10px; border-top: 1px solid var(--v3-line); margin-top: 10px; }
+.cu-fed-f .w { grid-column: 1 / -1; }
+.cu-fed-f label { display: flex; flex-direction: column; gap: 4px; font: 700 .68rem 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--v3-muted); }
+.cu-fed-f input { padding: 10px 12px; border-radius: 12px; background: var(--v3-bg-2); border: 1px solid var(--v3-line); color: var(--v3-text); font: 600 .9rem 'Inter', sans-serif; text-transform: none; letter-spacing: 0; }
+/* En el perfil del jugador */
+.pp-ficha-cuenta { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 12px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(52,209,123,.12), rgba(52,209,123,.03)); border: 1px solid rgba(52,209,123,.3); }
+.pp-fc-num { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font: 800 1.7rem var(--v3-display, 'Barlow Condensed', sans-serif); color: #0a1a10; background: #34d17b; }
+.pp-fc-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-fc-t b { font-size: 1.05rem; }
+.pp-fc-t q { font-style: italic; color: rgba(255,255,255,.82); font-size: .9rem; }
+.pp-fc-t small { color: #34d17b; font-weight: 700; font-size: .7rem; letter-spacing: .04em; }

@@ -9226,6 +9226,15 @@ function _pp2RankRow(label, rank, color, unit, value) {
   </div>`;
 }
 
+// Lo que el propio jugador completa en su cuenta (apodo, número y frase)
+function _ppFichaCuentaHtml(nombre) {
+  const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  const f = window.CSB_FICHAS && window.CSB_FICHAS[k]; if (!f) return '';
+  const e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (!f.apodo && f.camiseta == null && !f.frase) return '';
+  return `<div class="pp-ficha-cuenta">${f.camiseta != null ? `<span class="pp-fc-num">${e(f.camiseta)}</span>` : ''}
+    <span class="pp-fc-t">${f.apodo ? `<b>"${e(f.apodo)}"</b>` : ''}${f.frase ? `<q>${e(f.frase)}</q>` : ''}<small>✓ Jugador verificado</small></span></div>`;
+}
 function renderPlayerProfile(nombre) {
   // Stashed so a match row's "Volver" (via _navPush, see _ppStatRowHtml) can
   // reopen this exact profile regardless of which player it belongs to.
@@ -9495,6 +9504,7 @@ function renderPlayerProfile(nombre) {
         <span class="pp-topbar-name">${_ppv3Esc ? _ppv3Esc(s.nombre) : s.nombre}</span>
         <button class="pp-share-trigger-btn" onclick="_ppShareCard('${s.nombre.replace(/'/g, "\\'")}', this)">${_ppShareIconSvg()}<span>Compartir</span></button>
       </div>
+      ${_ppFichaCuentaHtml(s.nombre)}
       <div class="pp2-wrap" id="pp2-wrap"></div>
       <div class="pp-m2-wrap" id="pp-m2-wrap"></div>
       <div id="pp2-modals"></div>
