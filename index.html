@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223i">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223j">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -9107,8 +9107,8 @@ function _ppV2Render() {
     <div class="ppv3-hero-id">
       <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}${_ppFichaNum(fc)}</div>
       <div class="ppv3-hero-txt">
-        <div class="ppv3-hero-kicker">${_ppFichaApodo(fc)}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}${_ppFichaCheck(fc)}</h1>
+        <div class="ppv3-hero-kicker ppv3-meta">${fc && fc.apodo ? `${_ppFichaApodo(fc)}<i class="ppv3-dot">·</i>` : ''}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         ${_ppFichaFrase(fc)}
         ${logros.length ? `<div class="ppv3-logros">${logros.map(l => `<span class="ppv3-logro${l.pos === 1 ? ' gold' : ''}"><span>${l.icon}</span>${l.pos}° ${_ppv3Esc(l.text)}</span>`).join('')}</div>` : ''}
       </div>
