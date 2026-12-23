@@ -9272,7 +9272,7 @@ function _ppPlantelDe(nombre) {
   try { const n = window._nidoFindPlayer && window._nidoFindPlayer(nombre); const t = (n && n.teams) || []; if (t.length) return t.includes('a') ? 'a' : 'b'; } catch (e) {}
   return 'a';
 }
-function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-num-${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
+function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-num-sq${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
 window._ppCamisetaHtml = _ppCamisetaHtml;
 function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }
 function _ppFichaApodo(f) { return f && f.apodo ? `<span class="pp-apodo">"${_ppFichaEsc(f.apodo)}"</span>` : ''; }
