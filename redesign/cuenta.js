@@ -107,6 +107,7 @@
   // la del plantel en toda la página (ver _playerPhotoUrl en index.html).
   const normK = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
   try { window.CSB_FOTOS_CUENTA = JSON.parse(localStorage.getItem('csb-fotos-cuenta') || '{}') || {}; } catch (e) { window.CSB_FOTOS_CUENTA = {}; }
+  try { window.CSB_FICHAS = JSON.parse(localStorage.getItem('csb-fichas') || '{}') || {}; } catch (e) { window.CSB_FICHAS = {}; }
   async function cargarFotosJugadores() {
     const c = client(); if (!c) return;
     let res = await c.from('perfiles').select('jugador,foto_url,apodo,camiseta,frase').not('jugador', 'is', null);
@@ -118,7 +119,7 @@
       if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url;
       if (r.apodo || r.camiseta != null || r.frase) fichas[normK(r.jugador)] = { apodo: r.apodo, camiseta: r.camiseta, frase: r.frase };
     });
-    window.CSB_FICHAS = fichas;
+    window.CSB_FICHAS = fichas; try { localStorage.setItem('csb-fichas', JSON.stringify(fichas)); } catch (e) {}
     const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
     window.CSB_FOTOS_CUENTA = m;
     try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
