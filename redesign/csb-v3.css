@@ -4661,3 +4661,8 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pd-row.gd-rrow { appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-bottom: 1px solid var(--v3-line); border-radius: 0; color: var(--v3-text); }
 .pd-row.gd-rrow.me { background: color-mix(in srgb, var(--v3-brand) 10%, transparent); }
 .pd-row.gd-rrow:hover { background: rgba(255,255,255,.04); }
+/* Perfil del jugador: número, verificado, apodo y frase dentro del encabezado */
+.pp-num-b { position: absolute; left: -6px; bottom: -4px; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #8ef0b6; color: #0d3a22; font: 900 .85rem/1 'Inter', sans-serif; border: 2px solid #0d1a12; z-index: 2; }
+.pp-verif { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #34d17b; color: #0a1a10; font: 900 .7rem/1 'Inter', sans-serif; flex: 0 0 auto; }
+.pp-apodo { font-size: .85rem; font-weight: 700; font-style: italic; color: #8ef0b6; white-space: nowrap; }
+.pp-frase { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid rgba(142, 240, 182, .5); font-size: .86rem; font-style: italic; color: rgba(226, 240, 232, .78); text-align: left; }
