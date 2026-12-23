@@ -1721,7 +1721,10 @@
 
   // ════════════════ ARRANQUE ════════════════
   // Sacar el escudo de carga cuando la versión nueva ya está armada
-  const listo = () => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('v3-boot')));
+  const listo = () => {
+    const fin = () => { if (document.documentElement.classList.contains('v3-boot')) { document.documentElement.classList.remove('v3-boot'); window.__v3Listo = Math.round(performance.now()); } };
+    requestAnimationFrame(() => requestAnimationFrame(fin)); setTimeout(fin, 120);
+  };
   function boot() {
     if (!$('#landing') || !$('#app')) { listo(); return; }
     try { bootIn(); } finally { listo(); }
