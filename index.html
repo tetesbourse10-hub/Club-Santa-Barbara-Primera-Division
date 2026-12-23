@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223n">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223o">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -7850,13 +7850,14 @@ function _ppPremiosCargar() {
 function _ppPremiosDe(nombre) {
   if (!_ppPremiosData) { _ppPremiosCargar(); return []; }
   const l = _ppPremiosData[normName(nombre)] || [];
+  // Un chip por premio y lugar, con todos los años: "Goleador de Primera A · 2023, 2025"
   const grupos = {};
-  l.forEach(x => { const k = x.tipo + '|' + x.y; (grupos[k] = grupos[k] || { tipo: x.tipo, y: x.y, donde: [], n: x.n }).donde.push(x.donde); });
-  const DONDE = { a: 'Primera A', b: 'Primera B', club: 'del club' };
-  return Object.values(grupos).sort((a, b) => b.y - a.y || (a.tipo === 'goles' ? -1 : 1)).map(g => {
-    const orden = ['a', 'b', 'club'].filter(d => g.donde.includes(d)).map(d => d === 'club' ? 'del club' : 'de ' + DONDE[d]);
-    const txt = orden.length > 1 ? orden.slice(0, -1).join(', ') + ' y ' + orden[orden.length - 1] : orden[0];
-    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', text: `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${txt} ${g.y}` };
+  l.forEach(x => { const k = x.tipo + '|' + x.donde; (grupos[k] = grupos[k] || { tipo: x.tipo, donde: x.donde, ys: [] }).ys.push(x.y); });
+  const DONDE = { a: 'de Primera A', b: 'de Primera B', club: 'del club' };
+  const ORD = { club: 0, a: 1, b: 2 };
+  return Object.values(grupos).sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'goles' ? -1 : 1) || ORD[a.donde] - ORD[b.donde]).map(g => {
+    const ys = [...new Set(g.ys)].sort();
+    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', text: `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${DONDE[g.donde]} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
   });
 }
 
@@ -9342,7 +9343,9 @@ function _ppPlantelDe(nombre) {
   try { const n = window._nidoFindPlayer && window._nidoFindPlayer(nombre); const t = (n && n.teams) || []; if (t.length) return t.includes('a') ? 'a' : 'b'; } catch (e) {}
   return 'a';
 }
-function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-num-sq${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_ppCamisetaHtml(f.camiseta)}</span>` : ''; }
+// El número va sobre una camisetita de Santa Bárbara (blanca la A, negra la B, con vivos verdes)
+const _PP_TEE_SVG = '<svg class="pp-tee-svg" viewBox="0 0 64 60" aria-hidden="true"><path class="pp-tee-body" d="M22 3 L9 8 L1.5 21 L10.5 26.5 L14 21.5 L14 57 L50 57 L50 21.5 L53.5 26.5 L62.5 21 L55 8 L42 3 C39 8 25 8 22 3 Z"/><path class="pp-tee-cuello" d="M22 3 C25 8 39 8 42 3"/><path class="pp-tee-vivo" d="M1.5 21 L10.5 26.5 M62.5 21 L53.5 26.5"/></svg>';
+function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-tee pp-num-sq${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_PP_TEE_SVG}<span class="pp-tee-n">${_ppCamisetaHtml(f.camiseta)}</span></span>` : ''; }
 window._ppCamisetaHtml = _ppCamisetaHtml;
 function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }
 function _ppFichaApodo(f) { return f && f.apodo ? `<span class="pp-apodo">"${_ppFichaEsc(f.apodo)}"</span>` : ''; }
