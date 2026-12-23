@@ -119,11 +119,21 @@
       if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url;
       if (r.apodo || r.camiseta != null || r.frase) fichas[normK(r.jugador)] = { apodo: r.apodo, camiseta: r.camiseta, frase: r.frase };
     });
+    const antes = JSON.stringify([window.CSB_FOTOS_CUENTA || {}, window.CSB_FICHAS || {}]);
     window.CSB_FICHAS = fichas; try { localStorage.setItem('csb-fichas', JSON.stringify(fichas)); } catch (e) {}
-    const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
     window.CSB_FOTOS_CUENTA = m;
     try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
-    if (JSON.stringify(m) !== antes && typeof window.refreshCurrentView === 'function') { try { window.refreshCurrentView(); } catch (e) {} }
+    // Si cambió algo (otro jugador completó su ficha o subió foto), se vuelve a
+    // dibujar el perfil abierto, sin esperar a que recargues la página.
+    if (JSON.stringify([m, fichas]) !== antes) {
+      try {
+        const ov = document.getElementById('player-profile-overlay');
+        if (ov && ov.style.display === 'block' && window._ppCurrentNombre && typeof window.renderPlayerProfile === 'function') {
+          const y = ov.scrollTop; window.renderPlayerProfile(window._ppCurrentNombre); ov.scrollTop = y;
+        }
+        if (typeof window.refreshCurrentView === 'function') window.refreshCurrentView();
+      } catch (e) {}
+    }
   }
   async function guardar(cambios) {
     const c = client(); if (!c || !uid()) return false;
