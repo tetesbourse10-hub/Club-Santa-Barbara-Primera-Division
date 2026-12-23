@@ -260,8 +260,14 @@
     if (!('apodo' in p) && !('frase' in p)) return '';
     if (!st.ui.editFicha) {
       const hay = p.apodo || p.camiseta != null || p.frase;
-      return `<div class="cu-fed">${hay ? `<p>${p.camiseta != null ? `<b>#${esc(p.camiseta)}</b> ` : ''}${p.apodo ? `"${esc(p.apodo)}" ` : ''}${p.frase ? `· ${esc(p.frase)}` : ''}</p>` : '<p class="cu-fine">Sumá tu apodo, tu número y una frase: se ven en tu perfil de jugador.</p>'}
-        <button class="cu-link" data-cu="editar-ficha">${hay ? 'Editar' : 'Completar mi ficha'}</button></div>`;
+      if (!hay) return `<div class="cu-fed-cta">
+          <span class="cu-fed-new">Nuevo</span>
+          <span class="cu-fed-num">#</span>
+          <div class="cu-fed-tx"><b>Completá tu ficha de jugador</b><p>Poné tu número de camiseta, tu apodo y una frase. Se ven en tu perfil, al lado de tu nombre, para todos los que lo visiten.</p></div>
+          <button class="cu-btn" data-cu="editar-ficha">Completar mi ficha</button>
+        </div>`;
+      return `<div class="cu-fed"><p>${p.camiseta != null ? `<b>#${esc(p.camiseta)}</b> ` : ''}${p.apodo ? `"${esc(p.apodo)}" ` : ''}${p.frase ? `· ${esc(p.frase)}` : ''}</p>
+        <button class="cu-link" data-cu="editar-ficha">Editar</button></div>`;
     }
     return `<form class="cu-fed-f" data-cu-form="ficha">
         <label>Apodo<input name="apodo" maxlength="30" value="${esc(p.apodo || '')}" placeholder="Opcional"></label>

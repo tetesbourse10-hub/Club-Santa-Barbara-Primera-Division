@@ -4672,3 +4672,11 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .ppv3-hero-kicker .pp-apodo { margin-right: 8px; font-size: .9rem; }
 .ppv3-hero-txt .pp-frase { margin: 0 0 12px; max-width: 520px; }
 @media (max-width: 768px) { .ppv3-name .pp-verif { width: 18px; height: 18px; font-size: .66rem; margin-left: 6px; transform: translateY(-2px); } .ppv3-avatar .pp-num-b { height: 24px; min-width: 26px; font-size: .85rem; } }
+/* Mi perfil: invitación llamativa a completar la ficha */
+.cu-fed-cta { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin-top: 12px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(52,209,123,.18), rgba(52,209,123,.05) 60%); border: 1px solid rgba(52,209,123,.45); }
+.cu-fed-new { position: absolute; top: -9px; right: 14px; padding: 2px 9px; border-radius: 999px; background: #34d17b; color: #0a1a10; font: 900 .6rem/1.6 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.cu-fed-num { grid-row: span 2; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #8ef0b6; color: #0d3a22; font: 900 1.6rem/1 var(--v3-display, 'Barlow Condensed', sans-serif); }
+.cu-fed-tx b { display: block; font: 800 1.05rem var(--v3-display, inherit); text-transform: uppercase; letter-spacing: .02em; color: #fff; }
+.cu-fed-tx p { margin: 3px 0 0; font-size: .8rem; line-height: 1.4; color: var(--v3-muted); }
+.cu-fed-cta .cu-btn { grid-column: 2; justify-self: start; margin-top: 4px; }
+@media (max-width: 420px) { .cu-fed-cta { grid-template-columns: 1fr; } .cu-fed-num { grid-row: auto; width: 44px; height: 44px; } .cu-fed-cta .cu-btn { grid-column: 1; width: 100%; } }
