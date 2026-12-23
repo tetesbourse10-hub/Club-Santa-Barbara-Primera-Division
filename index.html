@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223q">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223r">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -7857,7 +7857,8 @@ function _ppPremiosDe(nombre) {
   const ORD = { club: 0, a: 1, b: 2 };
   return Object.values(grupos).sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'goles' ? -1 : 1) || ORD[a.donde] - ORD[b.donde]).map(g => {
     const ys = [...new Set(g.ys)].sort();
-    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', text: `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${DONDE[g.donde]} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
+    const titulo = `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${DONDE[g.donde]}`;
+    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
   });
 }
 
@@ -9056,6 +9057,11 @@ function _ppGoHist() {
   if (bar && bar.offsetParent !== null) _ppSetPane('part');
   setTimeout(() => document.getElementById('ppv3-hist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
 }
+function _ppGoPalmares() {
+  const bar = document.querySelector('#player-profile-overlay .ppv3-mtabs');
+  if (bar && bar.offsetParent !== null) _ppSetPane('res');
+  setTimeout(() => document.getElementById('ppv3-palmares')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+}
 function _ppSetPane(k) {
   window._ppPane = k;
   const r = document.querySelector('#player-profile-overlay .ppv3');
@@ -9181,7 +9187,7 @@ function _ppV2Render() {
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}${_ppFichaCheck(fc)}</h1>
         <div class="ppv3-hero-kicker ppv3-meta">${fc && fc.apodo ? `${_ppFichaApodo(fc)}<i class="ppv3-dot">·</i>` : ''}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         ${_ppFichaFrase(fc)}
-        ${logros.length || premios.length ? `<div class="ppv3-logros">${logros.map(l => `<span class="ppv3-logro${l.pos === 1 ? ' gold' : ''}"><span>${l.icon}</span>${l.pos}° ${_ppv3Esc(l.text)}</span>`).join('')}${premios.map(l => `<span class="ppv3-logro premio"><span>${l.icon}</span>${_ppv3Esc(l.text)}</span>`).join('')}</div>` : ''}
+        ${logros.length + premios.length ? `<button class="ppv3-palm-chip" onclick="_ppGoPalmares()"><span>🏆</span>${logros.length + premios.length} ${logros.length + premios.length === 1 ? 'logro' : 'logros y premios'}<i>›</i></button>` : ''}
       </div>
     </div>
     <div class="ppv3-hero-side">
@@ -9241,6 +9247,12 @@ function _ppV2Render() {
     </div>
   </div>`;
 
+  // ── Palmarés: logros históricos y premios por temporada (antes iban en el encabezado) ──
+  const palmares = logros.length + premios.length ? `<div class="ppv3-card ppv3-palm" id="ppv3-palmares">
+    <div class="ppv3-card-head"><span class="ppv3-card-title">Palmarés</span></div>
+    <div class="ppv3-palm-grid">${logros.map(l => `<div class="ppv3-palm-it${l.pos === 1 ? ' top' : ''}"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${l.pos}° histórico</b><small>${_ppv3Esc(String(l.text).replace(/^en\s+/i, '').replace(/\s*Histórico/i, '').replace(/del Club/, 'del club'))}</small></span></div>`).join('')}${premios.map(l => `<div class="ppv3-palm-it gold"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${_ppv3Esc(l.titulo)}</b><small>${l.anios.join(' · ')}</small></span></div>`).join('')}</div>
+  </div>` : '';
+
   // ── Historial ──
   let yF = catList; if (yearSel !== 'todos') yF = yF.filter(p => p.anio === yearSel);
   const tipoCounts = { apertura: 0, clausura: 0, copas: 0, otros: 0 };
@@ -9285,7 +9297,7 @@ function _ppV2Render() {
 
   const _pane = window._ppPane || 'res';
   const _pt = (k, l) => `<button class="${_pane === k ? 'on' : ''}" onclick="_ppSetPane('${k}')">${l}</button>`;
-  wrap.innerHTML = `<div class="ppv3" data-pane="${_pane}">${hero}<div class="ppv3-mtabs">${_pt('res', 'Resumen')}${_pt('temp', 'Temporadas')}${_pt('part', 'Partidos')}</div><div data-mpane="res">${kpis}<div class="ppv3-grid3">${recordCard}${rivalsCard}${clubCard}</div></div><div data-mpane="temp">${_ppV3SeasonChart(catList)}</div>${!s.nidoReady ? '<div class="ppv3-note">Sincronizando con El Nido…</div>' : ''}<div data-mpane="part">${hist}</div></div>`;
+  wrap.innerHTML = `<div class="ppv3" data-pane="${_pane}">${hero}<div class="ppv3-mtabs">${_pt('res', 'Resumen')}${_pt('temp', 'Temporadas')}${_pt('part', 'Partidos')}</div><div data-mpane="res">${kpis}<div class="ppv3-grid3">${recordCard}${rivalsCard}${clubCard}</div>${palmares}</div><div data-mpane="temp">${_ppV3SeasonChart(catList)}</div>${!s.nidoReady ? '<div class="ppv3-note">Sincronizando con El Nido…</div>' : ''}<div data-mpane="part">${hist}</div></div>`;
 
   // Modales (mismos ids que antes: los abre _ppV2OpenModal)
   const closeX = id => `<button class="ppv3-x" onclick="_ppV2CloseModal('${id}')" aria-label="Cerrar">✕</button>`;

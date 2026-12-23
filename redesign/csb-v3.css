@@ -4741,3 +4741,23 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pp-tee.pp-num-sqb .pp-tee-body { fill: #0b0d0c; }
 .pp-tee .pp-tee-n { position: absolute !important; left: 0; right: 0; top: 30%; margin: 0 !important; }
 .pp-num-b.pp-tee.pp-num-sqb { filter: drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+
+/* Palmarés: logros y premios en su propia tarjeta, debajo de Récord / Rivales / Historia */
+.ppv3-palm { margin-top: 14px; }
+.ppv3-palm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.ppv3-palm-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--v3-line-2, rgba(255,255,255,.1)); min-width: 0; }
+.ppv3-palm-it b { display: block; font-size: .84rem; font-weight: 800; color: #fff; line-height: 1.2; }
+.ppv3-palm-it small { display: block; font-size: .72rem; color: var(--v3-muted, #9db3a5); margin-top: 2px; line-height: 1.25; }
+.ppv3-palm-it.gold, .ppv3-palm-it.top { border-color: rgba(243,194,79,.35); background: rgba(243,194,79,.06); }
+.ppv3-palm-it.gold b, .ppv3-palm-it.top b { color: #f6d98a; }
+.ppv3-palm-ico { font-size: 1.05rem; flex-shrink: 0; }
+/* Chip del encabezado: cuántos logros tiene, lleva al Palmarés */
+.ppv3-palm-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(243,194,79,.45); background: rgba(243,194,79,.08); color: #f6d98a; font: 700 .74rem 'Inter', sans-serif; cursor: pointer; }
+.ppv3-palm-chip i { font-style: normal; opacity: .8; }
+.ppv3-palm-chip:hover { background: rgba(243,194,79,.14); }
+@media (max-width: 768px) {
+  .ppv3-palm-grid { grid-template-columns: 1fr 1fr; }
+  .ppv3-palm-it { padding: 9px 10px; gap: 8px; }
+  .ppv3-palm-it b { font-size: .76rem; } .ppv3-palm-it small { font-size: .66rem; }
+  .ppv3-hero-txt .ppv3-palm-chip { grid-column: 1 / -1; justify-self: start; margin-top: 12px; font-size: .7rem; }
+}
