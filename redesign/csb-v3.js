@@ -1722,7 +1722,13 @@
   // ════════════════ ARRANQUE ════════════════
   // Sacar el escudo de carga cuando la versión nueva ya está armada
   const listo = () => {
-    const fin = () => { if (document.documentElement.classList.contains('v3-boot')) { document.documentElement.classList.remove('v3-boot'); window.__v3Listo = Math.round(performance.now()); } };
+    // Se muestra al menos un instante (que se vea la presentación) y se va con un fundido
+    let hecho = false;
+    const fin = () => {
+      const h = document.documentElement; if (hecho || !h.classList.contains('v3-boot')) return; hecho = true;
+      const falta = Math.max(0, 650 - performance.now());
+      setTimeout(() => { h.classList.add('v3-boot-out'); window.__v3Listo = Math.round(performance.now()); setTimeout(() => h.classList.remove('v3-boot', 'v3-boot-out'), 480); }, falta);
+    };
     requestAnimationFrame(() => requestAnimationFrame(fin)); setTimeout(fin, 120);
   };
   function boot() {
