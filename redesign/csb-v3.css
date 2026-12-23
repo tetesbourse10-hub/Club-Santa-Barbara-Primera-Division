@@ -4711,3 +4711,12 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .ppv3-avatar .pp-num-b { right: -8px; bottom: -6px; padding: 2px 4px !important; border-radius: 8px !important; }
   .pp-num-b img { height: 16px; }
 }
+
+/* Premios por temporada (máximo goleador / asistidor del año) */
+.ppv3-logro.premio { border-color: rgba(243, 194, 79, 0.45); color: #f6d98a; background: linear-gradient(90deg, rgba(243, 194, 79, 0.14), rgba(243, 194, 79, 0.04)); }
+/* Celular: los logros entran todos en la pantalla, en dos columnas, sin correrlos de costado */
+@media (max-width: 768px) {
+  .ppv3-hero .ppv3-logros { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; overflow: visible !important; flex-wrap: wrap !important; }
+  .ppv3-hero .ppv3-logros > .ppv3-logro { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: normal; line-height: 1.2; font-size: .64rem !important; padding: 6px 9px !important; border-radius: 12px !important; text-align: left; }
+  .ppv3-hero .ppv3-logros > .ppv3-logro > span:first-child { flex-shrink: 0; font-size: .85rem; }
+}

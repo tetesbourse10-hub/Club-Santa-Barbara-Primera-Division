@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223m">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223n">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -7791,6 +7791,75 @@ const PP_LOGRO_META = {
 // mismo pool que usa El Nido) el jugador entra en el TOP 5. Máximo 4 logros
 // para no saturar la tarjeta en jugadores muy históricos, priorizando el
 // mejor puesto primero.
+// Premios por temporada: máximo goleador / asistidor de Primera A, de Primera B
+// o del club (A y B sumados) en cada año, con las mismas planillas que usa
+// Estadísticas anuales. Se cargan una vez; al llegar se redibuja el perfil abierto.
+let _ppPremiosData = null, _ppPremiosLoading = null;
+function _ppPremiosCargarAnio(cat, year) {
+  const isB = cat === 'b';
+  const cache = isB ? (typeof _anualesPlayersB !== 'undefined' ? _anualesPlayersB : {}) : (typeof _anualesPlayers !== 'undefined' ? _anualesPlayers : {});
+  if (cache[year] && cache[year].length) return Promise.resolve(cache[year]);
+  const desde = (ANUALES_DESDE_TORNEOS[cat] || {})[year];
+  const seed = (isB ? SEED_ANUALES_PLAYERS_B : SEED_ANUALES_PLAYERS)[year];
+  if (seed && seed.length) return Promise.resolve(seed);
+  if (desde) return _anualesPlayersDesdeTorneos(cat, year).catch(() => null);
+  const gid = (isB ? ANUALES_LIVE_GID_B : ANUALES_LIVE_GID)[year];
+  if (!gid) return Promise.resolve(null);
+  return fetchGvizByGid(isB ? GS.B_HIST : GS.A_MAIN, gid, 'I2:O60').then(rows => (rows || []).slice(1)
+    .map(r => ({ nombre: String(r[0] || '').trim(), goles: Number(r[2]) || 0, asist: Number(r[3]) || 0, pj: Number(r[5]) || 0 }))
+    .filter(x => x.nombre)).catch(() => null);
+}
+function _ppPremiosCargar() {
+  if (_ppPremiosData || _ppPremiosLoading) return _ppPremiosLoading;
+  const years = cat => [...new Set([
+    ...Object.keys(cat === 'b' ? SEED_ANUALES_PLAYERS_B : SEED_ANUALES_PLAYERS),
+    ...Object.keys((cat === 'b' ? ANUALES_LIVE_GID_B : ANUALES_LIVE_GID) || {}),
+    ...Object.keys(ANUALES_DESDE_TORNEOS[cat] || {})])];
+  const tareas = [];
+  ['a', 'b'].forEach(cat => years(cat).forEach(y => {
+    // La temporada que se está jugando todavía no da premios
+    if (typeof _anualesEnCurso === 'function' && _anualesEnCurso(y, cat === 'b')) return;
+    tareas.push(_ppPremiosCargarAnio(cat, y).then(ps => ({ cat, y, ps: ps || [] })));
+  }));
+  _ppPremiosLoading = Promise.all(tareas).then(res => {
+    const out = {};   // normName → [{tipo, y, donde}]
+    const dar = (lista, y, donde) => {
+      ['goles', 'asist'].forEach(k => {
+        const max = Math.max(0, ...lista.map(p => p[k] || 0)); if (!max) return;
+        lista.filter(p => (p[k] || 0) === max).forEach(p => { const n = normName(p.nombre); (out[n] = out[n] || []).push({ tipo: k, y, donde, n: max }); });
+      });
+    };
+    const porAnio = {};
+    res.forEach(({ cat, y, ps }) => {
+      if (!ps.length) return;
+      dar(ps, y, cat);
+      const club = porAnio[y] = porAnio[y] || {};
+      ps.forEach(p => { const n = normName(p.nombre); const c = club[n] = club[n] || { nombre: p.nombre, goles: 0, asist: 0 }; c.goles += p.goles || 0; c.asist += p.asist || 0; });
+      club.__cats = (club.__cats || 0) + 1;
+    });
+    Object.entries(porAnio).forEach(([y, club]) => { if (club.__cats < 2) return; delete club.__cats; dar(Object.values(club), y, 'club'); });
+    _ppPremiosData = out;
+    try {
+      const ov = document.getElementById('player-profile-overlay');
+      if (ov && ov.style.display === 'block' && window._ppCurrentNombre) { const t = ov.scrollTop; renderPlayerProfile(window._ppCurrentNombre); ov.scrollTop = t; }
+    } catch (e) {}
+  }).catch(() => { _ppPremiosLoading = null; });
+  return _ppPremiosLoading;
+}
+// Chips para el encabezado: "Goleador de Primera A y del club 2024 (12)"
+function _ppPremiosDe(nombre) {
+  if (!_ppPremiosData) { _ppPremiosCargar(); return []; }
+  const l = _ppPremiosData[normName(nombre)] || [];
+  const grupos = {};
+  l.forEach(x => { const k = x.tipo + '|' + x.y; (grupos[k] = grupos[k] || { tipo: x.tipo, y: x.y, donde: [], n: x.n }).donde.push(x.donde); });
+  const DONDE = { a: 'Primera A', b: 'Primera B', club: 'del club' };
+  return Object.values(grupos).sort((a, b) => b.y - a.y || (a.tipo === 'goles' ? -1 : 1)).map(g => {
+    const orden = ['a', 'b', 'club'].filter(d => g.donde.includes(d)).map(d => d === 'club' ? 'del club' : 'de ' + DONDE[d]);
+    const txt = orden.length > 1 ? orden.slice(0, -1).join(', ') + ' y ' + orden[orden.length - 1] : orden[0];
+    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', text: `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${txt} ${g.y}` };
+  });
+}
+
 function _ppComputeTopLogros(nombre) {
   const merged = window._nidoGetMerged ? window._nidoGetMerged() : [];
   if (!merged.length) return [];
@@ -9097,6 +9166,7 @@ function _ppV2Render() {
   const titulosNow = (s.titulosList || []).filter(t => (yearSel === 'todos' || String(t.anio) === String(yearSel)) && (!catName || String(t.categoria || '').includes(catName)));
   const posC = _plantelPosColor(s.pos);
   const logros = _ppComputeTopLogros(s.nombre);
+  const premios = _ppPremiosDe(s.nombre);
   const teams = (window._nidoFindPlayer && window._nidoFindPlayer(s.nombre)) ? (window._nidoFindPlayer(s.nombre).teams || []) : [];
 
   // ── HERO ──
@@ -9110,7 +9180,7 @@ function _ppV2Render() {
         <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}${_ppFichaCheck(fc)}</h1>
         <div class="ppv3-hero-kicker ppv3-meta">${fc && fc.apodo ? `${_ppFichaApodo(fc)}<i class="ppv3-dot">·</i>` : ''}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
         ${_ppFichaFrase(fc)}
-        ${logros.length ? `<div class="ppv3-logros">${logros.map(l => `<span class="ppv3-logro${l.pos === 1 ? ' gold' : ''}"><span>${l.icon}</span>${l.pos}° ${_ppv3Esc(l.text)}</span>`).join('')}</div>` : ''}
+        ${logros.length || premios.length ? `<div class="ppv3-logros">${logros.map(l => `<span class="ppv3-logro${l.pos === 1 ? ' gold' : ''}"><span>${l.icon}</span>${l.pos}° ${_ppv3Esc(l.text)}</span>`).join('')}${premios.map(l => `<span class="ppv3-logro premio"><span>${l.icon}</span>${_ppv3Esc(l.text)}</span>`).join('')}</div>` : ''}
       </div>
     </div>
     <div class="ppv3-hero-side">
