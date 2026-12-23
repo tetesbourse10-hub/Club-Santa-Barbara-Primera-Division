@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <!-- Mientras arranca la versión nueva se muestra el escudo, así no se ve un instante la página vieja -->
+  <script>document.documentElement.classList.add('v3-boot');setTimeout(function(){document.documentElement.classList.remove('v3-boot')},6000);</script>
+  <style>html.v3-boot,html.v3-boot body{background:#0A120E}html.v3-boot body>*{visibility:hidden!important}html.v3-boot body::before{content:'';position:fixed;inset:0;z-index:2147483647;visibility:visible;background:url(/icon-192-v3.png) center/88px no-repeat #0A120E;animation:v3bootp 1s ease-in-out infinite alternate}@keyframes v3bootp{from{opacity:.5}to{opacity:1}}</style>
   <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
   <link rel="icon" type="image/png" href="/favicon-64.png?v=3" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25338,7 +25341,7 @@ if (window.__OG_BUILD__) {
      supabase/schema.sql); la clave secreta nunca va en la página. -->
 <script>window.CSB_SUPABASE = { url: 'https://fqxkabguimryhqdvocnb.supabase.co', key: 'sb_publishable_Md5PHBk4pL0sAyyuzRnUxA_6kvKLWzR' };</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="/redesign/csb-v3.js?v=20261221k" defer></script>
+<script src="/redesign/csb-v3.js?v=20261223a" defer></script>
 <script src="/redesign/cuenta.js?v=9" defer></script>
 <script src="/redesign/figura.js?v=7" defer></script>
 <script src="/redesign/prode.js?v=8" defer></script>

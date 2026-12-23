@@ -1720,8 +1720,13 @@
   }
 
   // ════════════════ ARRANQUE ════════════════
+  // Sacar el escudo de carga cuando la versión nueva ya está armada
+  const listo = () => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('v3-boot')));
   function boot() {
-    if (!$('#landing') || !$('#app')) return;
+    if (!$('#landing') || !$('#app')) { listo(); return; }
+    try { bootIn(); } finally { listo(); }
+  }
+  function bootIn() {
     buildShell();
     buildHome();
     buildSearch();
