@@ -4722,16 +4722,16 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 }
 
 /* Número de camiseta: camisetita de Santa Bárbara en vez de fichita */
-.pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 56px !important; height: 52px !important; min-width: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; right: -12px; bottom: -8px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+.pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 38px !important; height: 32px !important; min-width: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; right: -4px; bottom: -2px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
 .pp-tee .pp-tee-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pp-tee .pp-tee-body { fill: #f4f6f3; stroke: #2f8f3a; stroke-width: 2.5; stroke-linejoin: round; }
+.pp-tee .pp-tee-body { fill: #f4f6f3; stroke: #2f8f3a; stroke-width: 3.5; stroke-linejoin: round; }
 .pp-tee .pp-tee-cuello, .pp-tee .pp-tee-vivo { fill: none; stroke: #2f8f3a; stroke-width: 4; stroke-linecap: round; }
 .pp-tee.pp-num-sqb .pp-tee-body { fill: #0b0d0c; stroke: #3fae4c; }
 .pp-tee.pp-num-sqb .pp-tee-cuello, .pp-tee.pp-num-sqb .pp-tee-vivo { stroke: #3fae4c; }
-.pp-tee .pp-tee-n { position: relative; display: flex; gap: 1px; align-items: center; justify-content: center; margin-top: 9px; }
-.pp-tee .pp-tee-n img { height: 22px !important; width: auto; display: block; }
+.pp-tee .pp-tee-n { position: relative; display: flex; gap: 1px; align-items: center; justify-content: center; margin-top: 6px; }
+.pp-tee .pp-tee-n img { height: 15px !important; width: auto; display: block; }
 @media (max-width: 768px) {
-  .pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 44px !important; height: 41px !important; right: -12px; bottom: -8px; }
-  .pp-tee .pp-tee-n { margin-top: 7px; }
-  .pp-tee .pp-tee-n img { height: 17px !important; }
+  .pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 30px !important; height: 26px !important; right: -4px; bottom: -2px; }
+  .pp-tee .pp-tee-n { margin-top: 5px; }
+  .pp-tee .pp-tee-n img { height: 12px !important; }
 }
