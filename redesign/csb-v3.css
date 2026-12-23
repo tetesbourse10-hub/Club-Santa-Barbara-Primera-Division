@@ -4632,3 +4632,9 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .fg-pl span { color: var(--v3-muted); }
 .gd-ver > * { flex-shrink: 0; }
 .gd-ver { overflow-y: auto; }
+/* Inicio en el celular: "Tus juegos" en lista vertical, los tres a la vista */
+@media (max-width: 768px) {
+  #v3-mhome #v3-tj-m .tj-rows { flex-direction: column !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; gap: 8px; }
+  #v3-mhome #v3-tj-m .tj-row { flex: 0 0 auto !important; width: 100%; padding: 11px 12px; }
+  #v3-mhome #v3-tj-m .tj-ic { width: 36px; height: 36px; }
+}
