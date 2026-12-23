@@ -4666,3 +4666,9 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pp-verif { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #34d17b; color: #0a1a10; font: 900 .7rem/1 'Inter', sans-serif; flex: 0 0 auto; }
 .pp-apodo { font-size: .85rem; font-weight: 700; font-style: italic; color: #8ef0b6; white-space: nowrap; }
 .pp-frase { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid rgba(142, 240, 182, .5); font-size: .86rem; font-style: italic; color: rgba(226, 240, 232, .78); text-align: left; }
+.ppv3-avatar { position: relative; }
+.ppv3-avatar .pp-num-b { left: -4px; bottom: -2px; height: 28px; min-width: 30px; font-size: 1rem; }
+.ppv3-name .pp-verif { width: 22px; height: 22px; font-size: .8rem; margin-left: 10px; vertical-align: middle; transform: translateY(-4px); }
+.ppv3-hero-kicker .pp-apodo { margin-right: 8px; font-size: .9rem; }
+.ppv3-hero-txt .pp-frase { margin: 0 0 12px; max-width: 520px; }
+@media (max-width: 768px) { .ppv3-name .pp-verif { width: 18px; height: 18px; font-size: .66rem; margin-left: 6px; transform: translateY(-2px); } .ppv3-avatar .pp-num-b { height: 24px; min-width: 26px; font-size: .85rem; } }
