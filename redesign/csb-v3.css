@@ -4657,3 +4657,7 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .mh-sq2 .mh-sq-form { justify-content: center; margin-top: 6px; order: initial; }
 /* Celular: la página termina con la última tarjeta (el body ya deja lugar para la barra de abajo) */
 @media (max-width: 768px) { #v3-mhome { padding-bottom: 18px !important; } }
+/* Gran DT: las filas del ranking son botones; sin el fondo claro del navegador */
+.pd-row.gd-rrow { appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-bottom: 1px solid var(--v3-line); border-radius: 0; color: var(--v3-text); }
+.pd-row.gd-rrow.me { background: color-mix(in srgb, var(--v3-brand) 10%, transparent); }
+.pd-row.gd-rrow:hover { background: rgba(255,255,255,.04); }
