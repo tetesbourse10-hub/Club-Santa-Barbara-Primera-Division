@@ -97,7 +97,7 @@
     try {
       const e = est();
       const [cnt, ab, mio] = await Promise.all([
-        c.from('figura_conteo').select('jugador,votos').eq('partido_id', p.id),
+        c.from('figura_conteo').select('jugador,votos,votos_plantel').eq('partido_id', p.id).then(r => r.error ? c.from('figura_conteo').select('jugador,votos').eq('partido_id', p.id) : r),
         c.from('figura_abiertas').select('hasta').eq('partido_id', p.id).maybeSingle(),
         e.conectado ? c.from('figura_votos').select('jugador').eq('partido_id', p.id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
@@ -177,7 +177,15 @@
     const pie = ab
       ? `<div class="fg-foot"><p class="fg-fine">${total} ${total === 1 ? 'voto' : 'votos'} hasta ahora · ${esc(cierreTxt(p))}</p><button class="fg-link" data-fg="cambiar" data-fg-id="${esc(p.id)}">Cambiar mi voto</button></div>`
       : (s.mio ? `<p class="fg-fine">Votaste a ${esc(s.mio)}.</p>` : '');
-    return `${ganador}<div class="fg-rows">${filas}</div>${pie}`;
+    // Los votos de los jugadores del plantel también se muestran aparte
+    const totPl = s.conteo.reduce((a, x) => a + (x.votos_plantel || 0), 0);
+    let plantel = '';
+    if (!ab && totPl) {
+      const maxPl = Math.max(...s.conteo.map(x => x.votos_plantel || 0));
+      const gp = s.conteo.filter(x => (x.votos_plantel || 0) === maxPl).map(x => esc(x.jugador)).join(' y ');
+      plantel = `<p class="fg-pl"><i class="pd-jug">Plantel</i> Para los jugadores: <b>${gp}</b> <span>(${maxPl} de ${totPl} ${totPl === 1 ? 'voto' : 'votos'} del plantel)</span></p>`;
+    }
+    return `${ganador}${plantel}<div class="fg-rows">${filas}</div>${pie}`;
   }
 
   function htmlAdmin(p, s, ab) {

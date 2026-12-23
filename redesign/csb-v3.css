@@ -4627,3 +4627,6 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pp-fc-t b { font-size: 1.05rem; }
 .pp-fc-t q { font-style: italic; color: rgba(255,255,255,.82); font-size: .9rem; }
 .pp-fc-t small { color: #34d17b; font-weight: 700; font-size: .7rem; letter-spacing: .04em; }
+.fg-pl { margin: 8px 0 4px; font-size: .82rem; color: var(--v3-text); }
+.fg-pl .pd-jug { margin: 0 6px 0 0; }
+.fg-pl span { color: var(--v3-muted); }
