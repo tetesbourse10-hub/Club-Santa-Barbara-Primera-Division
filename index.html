@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225d">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225e">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5947,7 +5947,7 @@ const PLAYER_PHOTOS = {
   'jeronimo costa': 'fotos/jeronimo-costa.webp?v=1',
   'ignacio ravagnan': 'fotos/ignacio-ravagnan.webp?v=1',
   'benito jasiukiewicz': 'fotos/benito-jasiukiewicz.webp?v=1',
-  'tomas del frade': 'fotos/tomas-del-frade.webp?v=1',
+  'tomas del frade': 'fotos/tomas-del-frade.webp?v=2',
   'simon gazzera': 'fotos/simon-gazzera.webp?v=1',
 };
 function _playerPhotoUrl(nombre) {
@@ -16778,16 +16778,18 @@ function renderHistorial() {
   };
   window._hvSetFilter = function(f) { window._hvFilter = f; paint(); };
 
+  const _hq = window._histQRestore || ''; window._histQRestore = '';
+  document.getElementById('partidos-grid').style.minHeight = '';
   document.getElementById('partidos-grid').innerHTML = `
     <div class="jx hvx">
       <div id="hist-kpi-bar">${buildKpiBar(data)}</div>
       <div class="jx-controls">
         <label class="jx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="hist-search-input" type="search" placeholder="Buscar entre ${data.length} clubes…" oninput="histFilter(this.value)"></label>
+          <input id="hist-search-input" type="search" placeholder="Buscar entre ${data.length} clubes…" value="${String(_hq).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}" oninput="histFilter(this.value)"></label>
         <div class="jx-tabs" id="hvx-chips">${buildFilterChips()}</div>
         ${buildSortBar()}
       </div>
-      <div id="hist-table-container">${buildTable(getSorted(''))}</div>
+      <div id="hist-table-container">${buildTable(getSorted(_hq))}</div>
     </div>`;
 
   document.getElementById('part-title').textContent = '';
@@ -16808,6 +16810,10 @@ function renderHistorial() {
   // routed to a separate KPI-only view (renderHistorialDetalleB) because it
   // had no real match-level sheet wired up yet.
   window.histDrilldown = rival => {
+    // Se guarda lo que estaba buscado para que al volver la lista quede igual
+    // (si no, volvía la lista completa y el scroll caía en cualquier lado).
+    window._histQRestore = document.getElementById('hist-search-input')?.value || '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     _navPush('Historial vs Clubes', () => renderHistorial());
     renderHistorialDetalle(rival);
     _routeSetPrefix([..._routeTorneoBase, 'rival', rival]);
@@ -17379,6 +17385,10 @@ function _histRefCardHtml(accent, icon, label, top, unit) {
 function renderHistorialDetalle(rival) {
   _histInDrilldown = true;
   const el = document.getElementById('partidos-grid');
+  // Mientras carga se mantiene el alto de la página (si no, se achicaba y
+  // volvía a crecer y la página saltaba) y se sube arriba de una.
+  el.style.minHeight = Math.max(el.offsetHeight, window.innerHeight) + 'px';
+  window.scrollTo(0, 0);
   el.innerHTML = `<div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${rival}…</div>`;
   document.getElementById('part-title').textContent = '';
 
@@ -17537,7 +17547,8 @@ function renderHistorialDetalle(rival) {
         </aside>
       </div>
     </div>`;
-  });
+    el.style.minHeight = '';
+  }).catch(() => { el.style.minHeight = ''; });
 }
 
 function renderPartidos() {
@@ -20577,14 +20588,18 @@ function renderGraficos() {
     const tt = Math.max(1, T.pg + T.pe + T.pp);
     const firstYear = byYear.length ? byYear[byYear.length - 1].anio : '';
 
-    const card = t => {
+    // Qué abre cada torneo (sirve para la ficha y para el palmarés)
+    const clickFnRaw = t => {
       const liveOn = t.live && !_torneoActualTerminado(!isBv);
       const rich = t.live ? { fn: liveOn ? "showTorneo('apertura')" : 'showTorneoTerminado()' } : (TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`]);
+      return rich ? `_navPushTorneosAntiguos(); ${rich.fn}` : `_navPush('Todos los torneos', () => renderGraficos()); grafDetalle(${JSON.stringify(t)})`;
+    };
+    const card = t => {
+      const liveOn = t.live && !_torneoActualTerminado(!isBv);
+      const rich = t.live || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`];
       const esCopa = /recopa|copa/i.test(t.competencia);
       const k = kind(t);
-      const clickFn = rich
-        ? `_navPushTorneosAntiguos(); ${rich.fn}`
-        : `_navPush('Todos los torneos', () => renderGraficos()); grafDetalle(${JSON.stringify(t).replace(/"/g, '&quot;')})`;
+      const clickFn = clickFnRaw(t).replace(/"/g, '&quot;');
       const n = Math.max(1, (t.pg || 0) + (t.pe || 0) + (t.pp || 0));
       return `<div class="tax-card k-${k || (t.descenso ? 'down' : 'n')}" onclick="${clickFn}">
         <div class="tax-card-h"><span class="tax-ic">${cardIcon(t)}</span><span class="tax-card-n"><b>${esc(t.competencia)}</b><small>${esCopa ? 'Copa' : 'Liga'} · ${t.anio}</small></span>${liveOn ? '<span class="tax-live">Actual</span>' : ''}</div>
@@ -20607,7 +20622,7 @@ function renderGraficos() {
           <td class="jx-num">${v(t.gf)}</td><td class="jx-num">${v(t.gc)}</td><td class="jx-num hvx-dif ${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df != null ? (df > 0 ? '+' : '') + df : '—'}</td><td class="jx-num"><b>${v(t.pts)}</b></td></tr>`;
       }).join('') || '<tr><td colspan="11" class="jx-empty">Sin torneos registrados.</td></tr>'}</tbody></table></div>`;
 
-    window._taxTitulosData = titulos.map(t => ({ anio: t.anio, competencia: t.competencia }));
+    window._taxTitulosData = titulos.map(t => ({ anio: t.anio, competencia: t.competencia, fn: clickFnRaw(t) }));
     container.innerHTML = `<div class="jx tax">
       <section class="jx-head tax-head">
         <div class="tax-id"><span class="jx-kicker">${teamName} · Desde ${firstYear}</span><h2 class="jx-h">Todos los torneos</h2>
@@ -25219,14 +25234,23 @@ function _taxPalmares() {
     <button class="tax-ta-sheet-x" data-ta-close title="Cerrar">✕</button>
     <span class="jx-kicker">${currentData === DATA_B ? 'Primera B' : 'Primera A'}</span>
     <h2 class="jx-h">Palmarés</h2>
-    <p class="jxi-lead">${ts.length} título${ts.length > 1 ? 's' : ''}. Tocá uno para ver esa temporada.</p>
-    <div class="tax-trophies">${ts.map(t => `<button onclick="_taxTablaAnualSheetClose(); window._grafYear(${t.anio}); window._grafView('temp'); window.scrollTo({top:0,behavior:'smooth'})"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div>
+    <p class="jxi-lead">${ts.length} título${ts.length > 1 ? 's' : ''}. Tocá uno para ver ese torneo.</p>
+    <div class="tax-trophies">${ts.map((t, i) => `<button onclick="_taxPalmGo(${i})"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div>
   </div>`;
   ov.classList.add('open');
   document.documentElement.classList.add('tax-ta-lock');
   if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
 }
 window._taxPalmares = _taxPalmares;
+// Tocar un título del palmarés abre directamente ese torneo
+function _taxPalmGo(i) {
+  const t = (window._taxTitulosData || [])[i];
+  _taxTablaAnualSheetClose();
+  if (!t) return;
+  try { (new Function(t.fn))(); } catch (e) { window._grafYear && window._grafYear(t.anio); }
+  window.scrollTo(0, 0);
+}
+window._taxPalmGo = _taxPalmGo;
 function _taxTablaAnualSheetClose() {
   const ov = document.getElementById('tax-ta-sheet');
   if (ov) ov.classList.remove('open');

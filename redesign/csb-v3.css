@@ -4844,3 +4844,46 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .tax-ta-sheet .jxt-table .jxt-ac { min-width: 46px; }
   .tax-ta-sheet .jxt-side-pos { font-size: .92rem; }
 }
+
+/* ── Tabla anual en el celular (v2): ocupa toda la pantalla y entra entera,
+   sin deslizar: mismas columnas que en la compu salvo Goles y Copas (las
+   copas quedan como puntitos de color al lado del nombre) ── */
+@media (max-width: 768px) {
+  .tax-ta-sheet { padding: 0 !important; align-items: stretch; }
+  .tax-ta-sheet-in { width: 100% !important; min-height: 100%; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; padding: 12px 6px 28px !important; }
+  .tax-ta-sheet-x { top: 10px !important; right: 10px !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; font-size: .85rem !important; }
+  .tax-ta-sheet .jxt-head { padding: 14px 12px !important; border-radius: 16px; }
+  .tax-ta-sheet .jxt-wrap { overflow: visible !important; border-radius: 12px; }
+  .tax-ta-sheet .jxt-table { width: 100% !important; min-width: 0 !important; table-layout: fixed; font-size: .68rem; }
+  .tax-ta-sheet .jxt-table td, .tax-ta-sheet .jxt-table th { padding: 7px 2px !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(10), .tax-ta-sheet .jxt-table td:nth-child(10),
+  .tax-ta-sheet .jxt-table th:nth-child(12), .tax-ta-sheet .jxt-table td:nth-child(12) { display: none !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(1) { width: 22px; }
+  .tax-ta-sheet .jxt-table th:nth-child(2) { width: auto; min-width: 0 !important; max-width: none !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(3), .tax-ta-sheet .jxt-table th:nth-child(4) { width: 34px; }
+  .tax-ta-sheet .jxt-table th:nth-child(5) { width: 28px; }
+  .tax-ta-sheet .jxt-table th:nth-child(6), .tax-ta-sheet .jxt-table th:nth-child(7),
+  .tax-ta-sheet .jxt-table th:nth-child(8), .tax-ta-sheet .jxt-table th:nth-child(9) { width: 20px; }
+  .tax-ta-sheet .jxt-table th:nth-child(11) { width: 28px; }
+  .tax-ta-sheet .jxt-table thead th { font-size: .5rem !important; letter-spacing: 0 !important; overflow: hidden; text-overflow: clip; }
+  .tax-ta-sheet .jxt-table .jxt-pos, .tax-ta-sheet .jxt-table .jxt-tm { position: static !important; box-shadow: none !important; width: auto; min-width: 0 !important; max-width: none !important; }
+  .tax-ta-sheet .jxt-table thead th:nth-child(1), .tax-ta-sheet .jxt-table thead th:nth-child(2) { position: static !important; }
+  .tax-ta-sheet .jxt-table .jxt-pos { font-size: .8rem; }
+  .tax-ta-sheet .jxt-cup { width: 18px; height: 18px; border-radius: 6px; font-size: .7rem; }
+  .tax-ta-sheet .jxt-team { gap: 4px; min-width: 0; max-width: 100%; display: flex; }
+  .tax-ta-sheet .jxt-team b { max-width: none !important; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: .66rem !important; }
+  .tax-ta-sheet .jxt-crest { width: 16px !important; height: 16px !important; }
+  .tax-ta-sheet .jxt-dots { display: inline-flex !important; gap: 2px; flex-shrink: 0; }
+  .tax-ta-sheet .jxt-dot { width: 5px; height: 5px; }
+  .tax-ta-sheet .jxt-table .jxt-ac { min-width: 0 !important; }
+  .tax-ta-sheet .jxt-side-pos { font-size: .74rem !important; }
+  .tax-ta-sheet .jxt-side-pos i { font-size: .6rem; font-style: normal; }
+  .tax-ta-sheet .jxt-side-pts { display: none; }
+  .tax-ta-sheet .jxt-pts b { font-size: .9rem !important; }
+  .tax-ta-sheet .jxt-table td.m-x, .tax-ta-sheet .jxt-table th.m-x { min-width: 0 !important; }
+  .tax-ta-sheet .jxt-df { font-size: .66rem; }
+}
+/* Buscadores en el celular a 16px: con menos, el iPhone hace zoom al tocarlos y la página queda agrandada */
+@media (max-width: 768px) {
+  input[type="search"], input[type="text"], input[type="email"], input[type="number"], input:not([type]), textarea { font-size: 16px !important; }
+}
