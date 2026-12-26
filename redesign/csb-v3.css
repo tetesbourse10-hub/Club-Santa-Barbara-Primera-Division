@@ -4887,3 +4887,8 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 @media (max-width: 768px) {
   input[type="search"], input[type="text"], input[type="email"], input[type="number"], input:not([type]), textarea { font-size: 16px !important; }
 }
+@media (max-width: 768px) {
+  .tax-ta-sheet .jx.jxt { padding-right: 0 !important; padding-left: 0 !important; }
+  .tax-ta-sheet .jxt-head { margin-top: 34px; }
+  .tax-ta-sheet .jxt-head .jx-h { padding-right: 0 !important; }
+}
