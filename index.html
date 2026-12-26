@@ -7919,7 +7919,7 @@ function _ppPremiosDe(nombre) {
     const quien = g.tipo === 'goles' ? 'Goleador' : 'Asistidor';
     if (g.torneo) {
       const titulo = `${quien} del ${g.torneo}`;
-      return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, sub: `${g.donde === 'b' ? 'Primera B' : 'Primera A'} · ${ys.map(y => g.torneo + " '" + String(y).slice(2)).join(', ')}`, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
+      return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, sub: `${g.donde === 'b' ? 'Primera B' : 'Primera A'} · ${ys.join(' · ')}`, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
     }
     const titulo = `${quien} ${DONDE[g.donde]}`;
     return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
