@@ -17460,7 +17460,7 @@ function renderHistorialDetalle(rival) {
     // Una copa jugada en medio de un torneo (ej. la final de la Copa Challenger
     // 2026, cargada en la planilla del Clausura) va en su propia sección.
     const COPA_RX = /copa|challenger|recopa|supercopa/i;
-    const torneoDe = m => (COPA_RX.test(m.fecha || '') && !COPA_RX.test(m.torneo || '')) ? `${String(m.fecha).trim()} ${m.anio}` : m.torneo;
+    const torneoDe = m => (COPA_RX.test(m.fecha || '') && !COPA_RX.test(m.torneo || '')) ? `${String(m.fecha).trim().toUpperCase()} ${m.anio}` : m.torneo;
     const matchesG = matches.map(m => torneoDe(m) === m.torneo ? m : Object.assign({}, m, { torneo: torneoDe(m), fecha: /final|semi|cuartos|octavos/i.test(m.fecha) ? m.fecha : 'Final' }));
     const grouped = {}, order = [];
     matchesG.forEach(m => { const key = `${m.anio}|${m.torneo}`; if (!grouped[key]) { grouped[key] = []; order.push(key); } grouped[key].push(m); });
