@@ -5947,6 +5947,8 @@ const PLAYER_PHOTOS = {
   'jeronimo costa': 'fotos/jeronimo-costa.webp?v=1',
   'ignacio ravagnan': 'fotos/ignacio-ravagnan.webp?v=1',
   'benito jasiukiewicz': 'fotos/benito-jasiukiewicz.webp?v=1',
+  'tomas del frade': 'fotos/tomas-del-frade.webp?v=1',
+  'simon gazzera': 'fotos/simon-gazzera.webp?v=1',
 };
 function _playerPhotoUrl(nombre) {
   const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
@@ -22557,6 +22559,12 @@ const _CREST_SITAS    = 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/obj
 const _CREST_REGATAS  = '/escudo-regatas.webp';
 const _CREST_GALICIA  = 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/galicia-blanco-1772493842796.jpeg';
 const RIVAL_CREST_URLS = {
+  // Escudos que pasó el club (guardados en /escudos), con los nombres
+  // con los que pueden aparecer en las planillas.
+  'CARACOTXE': '/escudos/caracotxe.webp?v=1', 'CARACOTXE F.C.': '/escudos/caracotxe.webp?v=1', 'CARACOTXE FC': '/escudos/caracotxe.webp?v=1',
+  'ZONA VERDE': '/escudos/zona-verde.webp?v=1', 'CLUB ZONA VERDE': '/escudos/zona-verde.webp?v=1', 'ZONA VERDE F.C.': '/escudos/zona-verde.webp?v=1', 'ZONA VERDE FC': '/escudos/zona-verde.webp?v=1',
+  'SB5 SPORTS': '/escudos/sb5-sports.webp?v=1', 'SB5': '/escudos/sb5-sports.webp?v=1', 'SB5 ACADEMIA': '/escudos/sb5-sports.webp?v=1', 'SB5 SPORTS VILLANUEVA': '/escudos/sb5-sports.webp?v=1', 'VILLANUEVA': '/escudos/sb5-sports.webp?v=1',
+  'ZAFADOS': '/escudos/zafados.webp?v=1', 'ZAFADOS F.C.': '/escudos/zafados.webp?v=1', 'ZAFADOS FC': '/escudos/zafados.webp?v=1',
   'LA PLATA':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-univ-d-l-plata-1771156444571.png',
   'TOCALLI':       'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-academia-tocalli-1768671991345.png',
   // Rivales de Primera B (club-confirmados por URL, ver historial del chat).
@@ -22629,15 +22637,12 @@ const RIVAL_CREST_URLS = {
   'SHOLEM BLANCO':  'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/sholem-1771886781736.jpg',
   'ASTURIANO':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-asturiano-1768672180026.png',
   'ONCE CORAZONES': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/once-corazones-1772111715227.jpg',
-  'ZAFADOS F.C.':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/zafados-f-c-1771433831149.png',
   'EL RETIRO':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/el-retiro-1785502527998.png',
   'REPUBLICA DEL OESTE': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/rep-del-oeste-1770048498290.jpeg',
   'DEFENSORES DE HURLINGHAM': 'https://volleybox.net/media/upload/teams/big_17506958165hEwX.png',
   // Nombres SIN confirmar (nunca vi estos nombres escritos en ningún otro
   // lugar del código) — si alguno no muestra el escudo, avisame el nombre
   // exacto tal cual está en el sheet y corrijo la key.
-  'CARACOTXE':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/caracotxe-f-c-1770301992796.png',
-  'ZONA VERDE':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/club-zona-verde-f-c-1772461658830.jpg',
   'SAN FERNANDO':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/san-fernando-1772549723907.jpg',
   'VIAJANTES':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/viajantes-1770053529282.jpeg',
   'RUTA 28':        'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/a-c-ruta-28-f-c-a-1773440355605.png',
@@ -22646,7 +22651,6 @@ const RIVAL_CREST_URLS = {
   'ROMA':           'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/roma-f-c-b-1771551832738.png',
   'INGENIERIA':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/ingenieria-a-1770049274826.JPG',
   'SAN CARLOS':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/san-carlos-1793120295032.png',
-  'VILLANUEVA':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/sb5-sports-villanueva-1771957072343.jpeg',
   'BANCO NACION':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/banco-nacion-b-1772991368343.jpg',
   'BANCO NACION B': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/banco-nacion-b-1772991368343.jpg',
   'BARKOJBA':       'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/barkojba-35-1775830293252.png',
