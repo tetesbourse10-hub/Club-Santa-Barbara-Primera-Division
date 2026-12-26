@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223r">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225a">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -17457,8 +17457,13 @@ function renderHistorialDetalle(rival) {
     const tName = (t, y) => String(t || '').replace(new RegExp('\\s*' + y + '\\b'), '').trim();
     const mLabel = m => m ? `${esc(m.resultado)} <small>${esc(tName(m.torneo, m.anio))} ${esc(m.anio)}</small>` : '—';
 
+    // Una copa jugada en medio de un torneo (ej. la final de la Copa Challenger
+    // 2026, cargada en la planilla del Clausura) va en su propia sección.
+    const COPA_RX = /copa|challenger|recopa|supercopa/i;
+    const torneoDe = m => (COPA_RX.test(m.fecha || '') && !COPA_RX.test(m.torneo || '')) ? `${String(m.fecha).trim()} ${m.anio}` : m.torneo;
+    const matchesG = matches.map(m => torneoDe(m) === m.torneo ? m : Object.assign({}, m, { torneo: torneoDe(m), fecha: /final|semi|cuartos|octavos/i.test(m.fecha) ? m.fecha : 'Final' }));
     const grouped = {}, order = [];
-    matches.forEach(m => { const key = `${m.anio}|${m.torneo}`; if (!grouped[key]) { grouped[key] = []; order.push(key); } grouped[key].push(m); });
+    matchesG.forEach(m => { const key = `${m.anio}|${m.torneo}`; if (!grouped[key]) { grouped[key] = []; order.push(key); } grouped[key].push(m); });
     order.reverse(); Object.values(grouped).forEach(g => g.reverse());
     const isRoundName = v => /octavos|cuartos|semifinal|final|ronda/i.test(String(v || ''));
     const cleanPos = v => String(v || '').replace(/°+$/, '');
@@ -20600,6 +20605,7 @@ function renderGraficos() {
           <td class="jx-num">${v(t.gf)}</td><td class="jx-num">${v(t.gc)}</td><td class="jx-num hvx-dif ${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df != null ? (df > 0 ? '+' : '') + df : '—'}</td><td class="jx-num"><b>${v(t.pts)}</b></td></tr>`;
       }).join('') || '<tr><td colspan="11" class="jx-empty">Sin torneos registrados.</td></tr>'}</tbody></table></div>`;
 
+    window._taxTitulosData = titulos.map(t => ({ anio: t.anio, competencia: t.competencia }));
     container.innerHTML = `<div class="jx tax">
       <section class="jx-head tax-head">
         <div class="tax-id"><span class="jx-kicker">${teamName} · Desde ${firstYear}</span><h2 class="jx-h">Todos los torneos</h2>
@@ -20608,31 +20614,33 @@ function renderGraficos() {
         </div>
         <div class="jx-kpis tax-kpis">
           <div><b>${sorted.length}</b><span>Torneos</span></div>
-          <div class="tax-k-gold"><b>${titulos.length}</b><span>Títulos</span></div>
+          <button class="tax-k-gold tax-k-btn" onclick="_taxPalmares()" ${titulos.length ? '' : 'disabled'} title="Ver palmarés"><b>${titulos.length}</b><span>Títulos${titulos.length ? ' ›' : ''}</span></button>
           <div><b>${subs}</b><span>Subcampeón</span></div>
           <div><b>${ascensos}</b><span>Ascensos</span></div>
           <div><b>${T.pj}</b><span>Partidos</span></div>
           <div><b>${T.gf}:${T.gc}</b><span>Goles</span></div>
         </div>
       </section>
-      ${_mpTabs('tax', [['temp', 'Temporadas'], ['hist', 'Palmarés y evolución']], 'temp')}
-      <div ${_mpP('tax', 'temp', 'temp')}>
       <div class="tax-bar">
         <div class="jx-tabs"><button class="${view === 'temp' ? 'on' : ''}" onclick="window._grafView('temp')">Por temporada</button><button class="${view === 'tabla' ? 'on' : ''}" onclick="window._grafView('tabla')">Tabla completa</button></div>
         ${view === 'temp' ? `<div class="jxyp-years tax-years">${byYear.map(y => `<button class="${y.anio === selectedYear ? 'on' : ''}" onclick="window._grafYear(${y.anio})">${y.anio}</button>`).join('')}</div>` : ''}
       </div>
       ${view === 'temp'
-        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>
-           ${_taxTablaAnualSlot(String(selectedYear), currentData === DATA_B)}`
+        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>`
         : tabla}
-      </div>
-      <div ${_mpP('tax', 'hist', 'temp')}>
-      ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
-        <div class="tax-trophies">${titulos.map(t => `<button onclick="window._grafYear(${t.anio}); window._grafView('temp')"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div></div>` : ''}
-      <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
-        <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
-      </div>
-      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
+      <section class="tax-more">
+        <div class="tax-more-h">Más de la historia</div>
+        <div class="tax-more-row">
+          ${view === 'temp' ? _taxTablaAnualSlot(String(selectedYear), currentData === DATA_B) : ''}
+          <div class="tax-ta"><button class="tax-ta-card tax-cmp-card" onclick="window.csbCampeones && csbCampeones.open()">
+            <span class="tax-ta-ic">🏆</span>
+            <span class="tax-ta-txt"><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009</small></span>
+            <span class="tax-ta-go">Ver campeones <i>→</i></span>
+          </button></div>
+        </div>
+        <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
+          <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
+      </section>
     </div>`;
     renderEvolucionChart();
   }
@@ -25192,6 +25200,29 @@ function _taxTablaAnualSheet(year, isB) {
   document.documentElement.classList.add('tax-ta-lock');
   if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
 }
+// Palmarés de Todos los torneos: se abre al tocar "Títulos" en el encabezado
+function _taxPalmares() {
+  const ts = window._taxTitulosData || [];
+  if (!ts.length) return;
+  let ov = document.getElementById('tax-ta-sheet');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'tax-ta-sheet'; ov.className = 'tax-ta-sheet';
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-ta-close]')) _taxTablaAnualSheetClose(); });
+    document.body.appendChild(ov);
+  }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  ov.innerHTML = `<div class="tax-ta-sheet-in tax-palm-sheet" role="dialog" aria-label="Palmarés">
+    <button class="tax-ta-sheet-x" data-ta-close title="Cerrar">✕</button>
+    <span class="jx-kicker">${currentData === DATA_B ? 'Primera B' : 'Primera A'}</span>
+    <h2 class="jx-h">Palmarés</h2>
+    <p class="jxi-lead">${ts.length} título${ts.length > 1 ? 's' : ''}. Tocá uno para ver esa temporada.</p>
+    <div class="tax-trophies">${ts.map(t => `<button onclick="_taxTablaAnualSheetClose(); window._grafYear(${t.anio}); window._grafView('temp'); window.scrollTo({top:0,behavior:'smooth'})"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div>
+  </div>`;
+  ov.classList.add('open');
+  document.documentElement.classList.add('tax-ta-lock');
+  if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
+}
+window._taxPalmares = _taxPalmares;
 function _taxTablaAnualSheetClose() {
   const ov = document.getElementById('tax-ta-sheet');
   if (ov) ov.classList.remove('open');
