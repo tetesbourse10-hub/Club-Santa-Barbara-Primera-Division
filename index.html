@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225a">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225b">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -20614,7 +20614,7 @@ function renderGraficos() {
         </div>
         <div class="jx-kpis tax-kpis">
           <div><b>${sorted.length}</b><span>Torneos</span></div>
-          <button class="tax-k-gold tax-k-btn" onclick="_taxPalmares()" ${titulos.length ? '' : 'disabled'} title="Ver palmarés"><b>${titulos.length}</b><span>Títulos${titulos.length ? ' ›' : ''}</span></button>
+          <div class="tax-k-gold${titulos.length ? ' tax-k-btn' : ''}" ${titulos.length ? `role="button" tabindex="0" title="Ver palmarés" onclick="_taxPalmares()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_taxPalmares()}"` : ''}><b>${titulos.length}</b><span>Títulos${titulos.length ? ' ›' : ''}</span></div>
           <div><b>${subs}</b><span>Subcampeón</span></div>
           <div><b>${ascensos}</b><span>Ascensos</span></div>
           <div><b>${T.pj}</b><span>Partidos</span></div>

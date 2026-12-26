@@ -4773,9 +4773,8 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .tax-cmp-card:hover { border-color: rgba(243, 194, 79, 0.5) !important; }
 .tax-more .tax-evol { margin: 0; }
 /* "Títulos" del encabezado es un botón que abre el palmarés */
-.tax-kpis .tax-k-btn { font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.tax-kpis .tax-k-btn:hover:not([disabled]) { border-color: var(--v3-gold); background: rgba(243, 194, 79, 0.14); }
-.tax-kpis .tax-k-btn[disabled] { cursor: default; }
+.tax-kpis .tax-k-btn { cursor: pointer; }
+.tax-kpis .tax-k-btn:hover { border-color: var(--v3-gold); background: rgba(243, 194, 79, 0.14); }
 .tax-palm-sheet { width: min(760px, 100%) !important; display: flex; flex-direction: column; gap: 8px; }
 .tax-palm-sheet .tax-trophies { flex-wrap: wrap; margin-top: 8px; overflow: visible; }
 @media (max-width: 768px) {
