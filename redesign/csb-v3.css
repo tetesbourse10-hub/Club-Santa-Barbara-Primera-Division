@@ -4831,3 +4831,16 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .tax-ta-sheet .jxt-copas { white-space: nowrap; min-width: 190px; text-align: left !important; }
   .tax-ta-sheet .jxt-copas .jxt-cp { display: inline-flex; margin: 1px 2px; }
 }
+@media (max-width: 768px) {
+  .tax-ta-sheet .jxt-head { align-items: stretch !important; text-align: left; }
+  .tax-ta-sheet .jxt-head .jx-kicker { text-align: left; display: block; }
+  .tax-ta-sheet .jxt-head .jx-kpis { grid-template-columns: 1fr 1fr !important; }
+  .tax-ta-sheet .jxt-head .jx-kpis span { font-size: .6rem !important; }
+  .tax-ta-sheet-in { padding: 14px 8px 16px; }
+  .tax-ta-sheet .jxt-table thead th { font-size: .55rem !important; letter-spacing: .02em; }
+  .tax-ta-sheet .jxt-table td, .tax-ta-sheet .jxt-table th { padding: 9px 4px !important; }
+  .tax-ta-sheet .jxt-table .jxt-tm, .tax-ta-sheet .jxt-table thead th:nth-child(2) { width: 114px; min-width: 114px; max-width: 114px; }
+  .tax-ta-sheet .jxt-team b { max-width: 82px; font-size: .74rem; }
+  .tax-ta-sheet .jxt-table .jxt-ac { min-width: 46px; }
+  .tax-ta-sheet .jxt-side-pos { font-size: .92rem; }
+}
