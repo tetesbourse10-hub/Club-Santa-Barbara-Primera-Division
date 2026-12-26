@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225f">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225g">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5983,6 +5983,9 @@ function _playerAvatarInner(nombre, initials) {
   return u ? `<img class="csb-ph" src="${u}" alt="" loading="lazy">` : initials;
 }
 function _playerAvatarHtml(nombre) {
+  // Con foto del jugador, la foto; si no, las iniciales
+  const u = _playerPhotoUrl(nombre);
+  if (u) return `<span class="rival-avatar pl-av"><img class="csb-ph" src="${u}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="rival-avatar-fallback">${_rivalInitials(nombre)}</span></span>`;
   return `<span class="rival-avatar"><span class="rival-avatar-fallback" style="display:flex">${_rivalInitials(nombre)}</span></span>`;
 }
 function _rivalAvatarHtml(nombre) {
@@ -7797,6 +7800,53 @@ const PP_LOGRO_META = {
 // o del club (A y B sumados) en cada año, con las mismas planillas que usa
 // Estadísticas anuales. Se cargan una vez; al llegar se redibuja el perfil abierto.
 let _ppPremiosData = null, _ppPremiosLoading = null;
+// Goleadores y asistidores de cada torneo de liga ya terminado (planilla del
+// plantel de cada torneo). Son temporadas cerradas, así que se dejan fijas
+// acá en vez de bajar 20 planillas cada vez que se abre un perfil. Los
+// torneos que se juegan desde ahora se calculan solos (ver _ppPremiosTorneo).
+// [torneo, año, categoría, goleadores, asistidores]
+const PP_PREMIOS_TORNEO_FIJOS = [
+  ['Apertura', 2021, 'a', ['Fernando Cobian'], ['Adrian Cavallero']],
+  ['Apertura', 2022, 'a', ['Fernando Cobian'], ['Felipe Bello']],
+  ['Clausura', 2022, 'a', ['Felipe Bello'], ['Felipe Bello']],
+  ['Apertura', 2023, 'a', ['Ramiro Hermida'], ['Ramiro Hermida']],
+  ['Clausura', 2023, 'a', ['Felipe Bello'], ['Ramiro Hermida', 'Felipe Bello']],
+  ['Apertura', 2024, 'a', ['Lorenzo Pellegrino'], ['Lorenzo Pellegrino', 'Felipe Bello']],
+  ['Clausura', 2024, 'a', ['Lorenzo Pellegrino'], ['Bautista Elhaiek', 'Ramiro Hermida']],
+  ['Apertura', 2025, 'a', ['Felipe Bello'], ['Santiago Bassi', 'Mateo Schwartz', 'Bautista Elhaiek']],
+  ['Clausura', 2025, 'a', ['Ramiro Hermida'], ['Francisco Vittar', 'Ramiro Hermida', 'Felipe Bello']],
+  ['Apertura', 2026, 'a', ['Lorenzo Pellegrino'], ['Francisco Vittar', 'Ramiro Hermida']],
+  ['Clausura', 2026, 'a', ['Ramiro Hermida', 'Justo Gottlieb'], ['Carlos Marcelo Cecchi', 'Marcos Gicovate']],
+  ['Apertura', 2021, 'b', ['Segundo Bourse'], ['Francisco Moresco']],
+  ['Apertura', 2022, 'b', ['Jonatan Lopez', 'Francisco Preuss'], ['Carlos Marcelo Cecchi']],
+  ['Clausura', 2022, 'b', ['Joaquin Cadenas'], ['Carlos Marcelo Cecchi']],
+  ['Apertura', 2023, 'b', ['Guillermo Diaz Mayer'], ['Segundo Bourse']],
+  ['Clausura', 2023, 'b', ['Tobias Ricciardelli'], ['Juan Bautista Basavilbaso']],
+  ['Apertura', 2024, 'b', ['Vicente Fiore'], ['Segundo Bourse', 'Joaquin Cadenas']],
+  ['Clausura', 2024, 'b', ['Vicente Fiore'], ['Segundo Bourse', 'Juan Vigano']],
+  ['Apertura', 2025, 'b', ['Ivan Daverio'], ['Mateo Alfonso', 'Joaquin Cadenas']],
+  ['Clausura', 2025, 'b', ['Urbano Ledesma'], ['Carlos Marcelo Cecchi', 'Joaquin Cadenas']],
+  ['Apertura', 2026, 'b', ['Francisco Moresco'], ['Matias Gerber', 'Patricio Garre', 'Tomas Del Frade']],
+  ['Clausura', 2026, 'b', ['Vicente Fiore'], ['Bautista Fossa']],
+];
+// Premios por torneo: los fijos + los torneos en juego que ya terminaron
+function _ppPremiosTorneo() {
+  const lista = PP_PREMIOS_TORNEO_FIJOS.map(([t, y, cat, g, a]) => ({ t, y, cat, g, a }));
+  const ya = new Set(lista.map(x => x.t + x.y + x.cat));
+  try {
+    _allPlayerTorneoSources().filter(s => s.equipo).forEach(s => {
+      const m = String(s.torneo || '').match(/(apertura|clausura).*?(\d{4})/i); if (!m) return;
+      const t = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), y = Number(m[2]);
+      if (ya.has(t + y + s.cat)) return;
+      const terminado = s.historic || (typeof _torneoActualTerminado === 'function' && _torneoActualTerminado(s.cat === 'a'));
+      if (!terminado) return;
+      const js = (s.d && s.d.jugadores) || []; if (!js.length) return;
+      const top = k => { const mx = Math.max(0, ...js.map(j => Number(j[k]) || 0)); return mx ? js.filter(j => (Number(j[k]) || 0) === mx).map(j => String(j.nombre).trim()) : []; };
+      lista.push({ t, y, cat: s.cat, g: top('goles'), a: top('asist') });
+    });
+  } catch (e) {}
+  return lista;
+}
 function _ppPremiosCargarAnio(cat, year) {
   const isB = cat === 'b';
   const cache = isB ? (typeof _anualesPlayersB !== 'undefined' ? _anualesPlayersB : {}) : (typeof _anualesPlayers !== 'undefined' ? _anualesPlayers : {});
@@ -7840,6 +7890,12 @@ function _ppPremiosCargar() {
       club.__cats = (club.__cats || 0) + 1;
     });
     Object.entries(porAnio).forEach(([y, club]) => { if (club.__cats < 2) return; delete club.__cats; dar(Object.values(club), y, 'club'); });
+    // Premios por torneo (Apertura / Clausura de cada categoría)
+    _ppPremiosTorneo().forEach(x => {
+      [['goles', x.g], ['asist', x.a]].forEach(([tipo, ns]) => (ns || []).forEach(n => {
+        const k = normName(n); (out[k] = out[k] || []).push({ tipo, y: String(x.y), donde: x.cat, torneo: x.t });
+      }));
+    });
     _ppPremiosData = out;
     try {
       const ov = document.getElementById('player-profile-overlay');
@@ -7854,12 +7910,18 @@ function _ppPremiosDe(nombre) {
   const l = _ppPremiosData[normName(nombre)] || [];
   // Un chip por premio y lugar, con todos los años: "Goleador de Primera A · 2023, 2025"
   const grupos = {};
-  l.forEach(x => { const k = x.tipo + '|' + x.donde; (grupos[k] = grupos[k] || { tipo: x.tipo, donde: x.donde, ys: [] }).ys.push(x.y); });
+  l.forEach(x => { const k = x.tipo + '|' + x.donde + '|' + (x.torneo || ''); (grupos[k] = grupos[k] || { tipo: x.tipo, donde: x.donde, torneo: x.torneo || '', ys: [] }).ys.push(x.y); });
   const DONDE = { a: 'de Primera A', b: 'de Primera B', club: 'del club' };
   const ORD = { club: 0, a: 1, b: 2 };
-  return Object.values(grupos).sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'goles' ? -1 : 1) || ORD[a.donde] - ORD[b.donde]).map(g => {
+  // Primero los del año (anuales), después los de cada torneo
+  return Object.values(grupos).sort((a, b) => (a.torneo ? 1 : 0) - (b.torneo ? 1 : 0) || (a.tipo === b.tipo ? 0 : a.tipo === 'goles' ? -1 : 1) || ORD[a.donde] - ORD[b.donde] || a.torneo.localeCompare(b.torneo)).map(g => {
     const ys = [...new Set(g.ys)].sort();
-    const titulo = `${g.tipo === 'goles' ? 'Goleador' : 'Asistidor'} ${DONDE[g.donde]}`;
+    const quien = g.tipo === 'goles' ? 'Goleador' : 'Asistidor';
+    if (g.torneo) {
+      const titulo = `${quien} del ${g.torneo}`;
+      return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, sub: `${g.donde === 'b' ? 'Primera B' : 'Primera A'} · ${ys.map(y => g.torneo + " '" + String(y).slice(2)).join(', ')}`, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
+    }
+    const titulo = `${quien} ${DONDE[g.donde]}`;
     return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
   });
 }
@@ -9252,7 +9314,7 @@ function _ppV2Render() {
   // ── Palmarés: logros históricos y premios por temporada (antes iban en el encabezado) ──
   const palmares = logros.length + premios.length ? `<div class="ppv3-card ppv3-palm" id="ppv3-palmares">
     <div class="ppv3-card-head"><span class="ppv3-card-title">Palmarés</span></div>
-    <div class="ppv3-palm-grid">${logros.map(l => `<div class="ppv3-palm-it${l.pos === 1 ? ' top' : ''}"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${l.pos}° histórico</b><small>${_ppv3Esc(String(l.text).replace(/^en\s+/i, '').replace(/\s*Histórico/i, '').replace(/del Club/, 'del club'))}</small></span></div>`).join('')}${premios.map(l => `<div class="ppv3-palm-it gold"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${_ppv3Esc(l.titulo)}</b><small>${l.anios.join(' · ')}</small></span></div>`).join('')}</div>
+    <div class="ppv3-palm-grid">${logros.map(l => `<div class="ppv3-palm-it${l.pos === 1 ? ' top' : ''}"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${l.pos}° histórico</b><small>${_ppv3Esc(String(l.text).replace(/^en\s+/i, '').replace(/\s*Histórico/i, '').replace(/del Club/, 'del club'))}</small></span></div>`).join('')}${premios.map(l => `<div class="ppv3-palm-it gold"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${_ppv3Esc(l.titulo)}</b><small>${_ppv3Esc(l.sub || l.anios.join(' · '))}</small></span></div>`).join('')}</div>
   </div>` : '';
 
   // ── Historial ──

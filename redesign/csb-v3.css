@@ -4892,3 +4892,6 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
   .tax-ta-sheet .jxt-head { margin-top: 34px; }
   .tax-ta-sheet .jxt-head .jx-h { padding-right: 0 !important; }
 }
+.rival-avatar.pl-av { background: #1a2e22; overflow: hidden; }
+.rival-avatar.pl-av img { object-fit: cover !important; padding: 0 !important; border-radius: 50%; }
+.edv-row .rival-avatar.pl-av { display: inline-flex !important; }
