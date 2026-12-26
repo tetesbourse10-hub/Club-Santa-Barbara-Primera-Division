@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════
    Gran DT (Etapa 5)
    window.csbGdt.mount(el) dibuja el juego en la página Juegos.
-   · 11 titulares + 3 suplentes (ARQ, DEF y uno de MED/DEL), jugadores de
+   · 11 titulares + 4 suplentes (uno por puesto: ARQ, DEF, MED y DEL), jugadores de
      Primera A y B, presupuesto de 100 M con precios por estadísticas.
    · Fecha = semana de lunes a domingo; cierra con el primer partido.
    · 3 cambios por fecha, capitán x2, el equipo se arrastra.
@@ -32,7 +32,8 @@
   const diaHora = d => `${DIAS[new Date(d.toLocaleString('en-US', { timeZone: TZ })).getDay()]} ${d.toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })}`;
   const lineaDe = pos => { pos = String(pos || '').toUpperCase(); return pos === 'ARQ' ? 'ARQ' : ['LI', 'DFC', 'LD', 'DFI', 'DFD', 'DEF'].includes(pos) ? 'DEF' : ['MC', 'MD', 'MCO', 'MI', 'MED', 'VOL'].includes(pos) ? 'MED' : 'DEL'; };
   const cuentaForm = f => { const [d, m, a] = f.split('-').map(Number); return { ARQ: 1, DEF: d, MED: m, DEL: a }; };
-  const lineaSup = l => (l === 'MED' || l === 'DEL') ? 'ATK' : l;
+  const lineaSup = l => l;
+  const SUPS = ['ARQ', 'DEF', 'MED', 'DEL'];
 
   // ── Partidos (torneo y copas del año) ──
   function isoDe(dia) {
@@ -155,17 +156,21 @@
     draft: null, dirty: false, picker: null, q: '', guardando: false, error: '', msg: '', rankLiga: 'todos', rankModo: 'total', verJornada: null };
   let rootEl = null;
 
-  function vacio(form) { const c = cuentaForm(form); return { formacion: form, slots: { ARQ: Array(1).fill(null), DEF: Array(c.DEF).fill(null), MED: Array(c.MED).fill(null), DEL: Array(c.DEL).fill(null) }, sup: { ARQ: null, DEF: null, ATK: null }, capitan: null }; }
+  function vacio(form) { const c = cuentaForm(form); return { formacion: form, slots: { ARQ: Array(1).fill(null), DEF: Array(c.DEF).fill(null), MED: Array(c.MED).fill(null), DEL: Array(c.DEL).fill(null) }, sup: { ARQ: null, DEF: null, MED: null, DEL: null }, capitan: null }; }
   function desdeFila(r) {
     const d = vacio(r.formacion); const c = cuentaForm(r.formacion); let i = 0;
     LINEAS.forEach(l => { for (let k = 0; k < c[l]; k++) d.slots[l][k] = r.titulares[i++] || null; });
-    d.sup = { ARQ: r.suplentes[0] || null, DEF: r.suplentes[1] || null, ATK: r.suplentes[2] || null };
+    const su = r.suplentes || [];
+    d.sup = { ARQ: su[0] || null, DEF: su[1] || null, MED: null, DEL: null };
+    if (su.length >= 4) { d.sup.MED = su[2] || null; d.sup.DEL = su[3] || null; }
+    else if (su[2]) { const l = (pool()[su[2]] || {}).linea; d.sup[l === 'DEL' ? 'DEL' : 'MED'] = su[2]; }   // equipos viejos (3 suplentes)
     d.capitan = r.capitan; return d;
   }
   const titularesDe = d => LINEAS.flatMap(l => d.slots[l]);
+  const suplentesDe = d => SUPS.map(l => d.sup[l] || null);
   // Borrador: lo que estás armando queda guardado en el teléfono/compu hasta
   // que lo guardás; con cuenta, "Guardar equipo" lo guarda también afuera de una fecha.
-  const aFila = d => ({ formacion: d.formacion, titulares: titularesDe(d), suplentes: [d.sup.ARQ, d.sup.DEF, d.sup.ATK], capitan: d.capitan || null });
+  const aFila = d => ({ formacion: d.formacion, titulares: titularesDe(d), suplentes: suplentesDe(d), capitan: d.capitan || null });
   const claveLocal = () => { const e = est(); return 'csb-gdt-draft-' + (e.conectado && e.uid ? e.uid : 'anon'); };
   function guardarLocal() { try { localStorage.setItem(claveLocal(), JSON.stringify({ eq: aFila(S.draft), ts: Date.now() })); } catch (e) {} }
   function leerLocal() {
@@ -177,7 +182,7 @@
     } catch (e) { return null; }
   }
   function borrarLocal() { try { localStorage.removeItem(claveLocal()); } catch (e) {} }
-  const suplentesDe = d => [d.sup.ARQ, d.sup.DEF, d.sup.ATK];
+  
   const todosDe = d => [...titularesDe(d), ...suplentesDe(d)].filter(Boolean);
   const costoDe = d => Math.round(todosDe(d).reduce((a, n) => a + precio(n), 0) * 10) / 10;
   function filaEquipo(uid, jornada) {   // equipo vigente para esa fecha (se arrastra)
@@ -187,7 +192,8 @@
   function cambiosDe(d, j, uid) {
     const prev = anterior(uid, j.jornada); if (!prev) return null;
     const set = new Set([...prev.titulares, ...prev.suplentes]);
-    return todosDe(d).filter(n => !set.has(n)).length;
+    const n = todosDe(d).filter(n => !set.has(n)).length;
+    return (prev.suplentes || []).length === 3 ? Math.max(n - 1, 0) : n;   // el 4° suplente nuevo no cuenta
   }
 
   async function cargar() {
@@ -364,11 +370,11 @@
   function vistaEquipo(e) {
     const j = abierta(); const d = S.draft;
     const costo = costoDe(d), libre = Math.round((PRESUPUESTO - costo) * 10) / 10;
-    const completos = titularesDe(d).filter(Boolean).length === 11 && suplentesDe(d).filter(Boolean).length === 3;
+    const completos = titularesDe(d).filter(Boolean).length === 11 && suplentesDe(d).filter(Boolean).length === 4;
     const cambios = e.conectado && j ? cambiosDe(d, j, e.uid) : null;
     const mia = e.conectado && j ? S.equipos.find(x => x.user_id === e.uid && x.jornada === j.jornada) : null;
     const problemas = [];
-    if (!completos) problemas.push('Completá los 11 titulares y los 3 suplentes.');
+    if (!completos) problemas.push(titularesDe(d).filter(Boolean).length === 11 ? 'Completá el banco: un suplente por puesto (arquero, defensor, mediocampista y delantero).' : 'Completá los 11 titulares y los 4 suplentes.');
     if (costo > PRESUPUESTO) problemas.push(`Te pasaste ${(-libre).toFixed(1)} M del presupuesto.`);
     if (completos && !d.capitan) problemas.push('Elegí un capitán: tocá a un titular y "Hacer capitán".');
     if (cambios != null && cambios > CAMBIOS) problemas.push(`Hiciste ${cambios} cambios y el máximo es ${CAMBIOS} por fecha.`);
@@ -379,7 +385,7 @@
     const avisoBorrador = j && !mia && e.conectado && S.desdeBorrador && !S.dirty ? `<p class="pd-ok">Este es el equipo que dejaste guardado. Tocá "Guardar equipo" para anotarlo en esta fecha.</p>` : '';
     const forms = `<div class="gd-forms" role="group" aria-label="Formación">${FORMACIONES.map(f => `<button data-gd="form" data-v="${f}" class="${d.formacion === f ? 'on' : ''}">${f}</button>`).join('')}</div>`;
     const cancha = `<div class="gd-pitch">${['DEL', 'MED', 'DEF', 'ARQ'].map(l => `<div class="gd-line">${d.slots[l].map((n, i) => slotHtml(n, l, i)).join('')}</div>`).join('')}</div>`;
-    const banco = `<div class="gd-bench"><span>Suplentes</span><div>${slotHtml(d.sup.ARQ, 'ARQ', 0, true)}${slotHtml(d.sup.DEF, 'DEF', 0, true)}${slotHtml(d.sup.ATK, 'ATK', 0, true)}</div></div>`;
+    const banco = `<div class="gd-bench"><span>Suplentes</span><div>${SUPS.map(l => slotHtml(d.sup[l], l, 0, true)).join('')}</div></div>`;
     const barra = `<div class="gd-budget"><div class="gd-bar"><span style="width:${Math.min(100, costo)}%" class="${costo > PRESUPUESTO ? 'over' : ''}"></span></div>
         <div class="gd-bud-t"><span>Gastaste <b>${costo.toFixed(1)} M</b> de ${PRESUPUESTO} M</span><span>${libre >= 0 ? `Te quedan <b>${libre.toFixed(1)} M</b>` : `<b class="red">Te pasaste ${(-libre).toFixed(1)} M</b>`}</span></div>
         ${cambios != null ? `<div class="gd-bud-t"><span>Cambios para esta fecha: <b>${cambios} de ${CAMBIOS}</b></span></div>` : ''}</div>`;
@@ -388,15 +394,15 @@
       : j ? `<div class="gd-save">${problemas.length ? `<ul class="gd-probs">${problemas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           <button class="pd-btn" data-gd="guardar" ${problemas.length || S.guardando || (!S.dirty && mia) ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : (S.dirty || !mia) ? 'Guardar equipo' : 'Equipo guardado'}</button>
           ${j.prueba && e.admin ? `<button class="pd-link red" data-gd="borrar-prueba">Borrar fecha de prueba</button>` : ''}</div>`
-      : `<div class="gd-save"><button class="pd-btn" data-gd="guardar-borrador" ${S.guardando || !S.dirty ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : S.dirty ? 'Guardar equipo' : 'Equipo guardado'}</button>
-          <p class="pd-fine">Queda guardado aunque esté incompleto. Cuando abra la primera fecha lo vas a tener listo para anotarlo.</p></div>`;
+      : `<div class="gd-save">${problemas.length ? `<ul class="gd-probs">${problemas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<button class="pd-btn" data-gd="guardar-borrador" ${problemas.length || S.guardando || !S.dirty ? 'disabled' : ''}>${S.guardando ? 'Guardando…' : S.dirty ? 'Guardar equipo' : 'Equipo guardado'}</button>
+          <p class="pd-fine">Mientras armás, lo que elegís queda en este dispositivo. Para guardarlo en tu cuenta tiene que estar completo, con el banco lleno. Cuando abra la primera fecha lo vas a tener listo para anotarlo.</p></div>`;
     const pn = (S.perfiles[e.uid] || {}).gdt_nombre || '';
     const nombreBox = !e.conectado ? '' : (S.editNombre || !pn)
       ? `<div class="gd-nombre"><label for="gd-nombre">Nombre de tu equipo</label><div><input id="gd-nombre" maxlength="30" placeholder="Ej: La Peste FC" value="${esc(pn)}" autocomplete="off"><button class="pd-btn sm" data-gd="guardar-nombre">Guardar</button></div></div>`
       : `<div class="gd-nombre show"><span><small>Tu equipo</small><b>${esc(pn)}</b></span><button class="pd-link" data-gd="editar-nombre">Cambiar nombre</button></div>`;
     return `${cabecera}${avisoBorrador}${nombreBox}${barra}${forms}${cancha}${banco}${accion}
       <details class="gd-rules"><summary>Cómo se juega</summary>
-        <p>Armá 11 titulares y 3 suplentes (un arquero, un defensor y uno de mitad de cancha para adelante) con jugadores de Primera A y B, sin pasarte de ${PRESUPUESTO} millones. Los precios salen de las estadísticas de cada jugador y se actualizan solos.</p>
+        <p>Armá 11 titulares y 4 suplentes (un arquero, un defensor, un mediocampista y un delantero) con jugadores de Primera A y B, sin pasarte de ${PRESUPUESTO} millones. Los precios salen de las estadísticas de cada jugador y se actualizan solos.</p>
         <p>Cada fecha es una semana de lunes a domingo y cierra cuando empieza el primer partido. Después del primer equipo podés hacer hasta ${CAMBIOS} cambios por fecha. Si no tocás nada, tu equipo sigue igual.</p>
         <p><b>Puntos:</b> titular 2, entró 1 · gol de arquero o defensor 6, de mediocampista 5, de delantero 4 · asistencia 3 · valla invicta: arquero y defensor 4, mediocampista y delantero 1 · ganar 2, empatar 1 · roja −3 · figura del partido +3. El capitán suma doble. Si un titular no juega, entra el suplente de su puesto.</p>
       </details>`;
@@ -412,7 +418,7 @@
     const uid = S.ver; const fila = equipoActual(uid); const p = S.perfiles[uid] || {};
     const d = fila ? desdeFila(fila) : null;
     const cuerpo = d ? `<div class="gd-pitch gd-ro">${['DEL', 'MED', 'DEF', 'ARQ'].map(l => `<div class="gd-line">${d.slots[l].map(n => slotVer(n, l, d.capitan)).join('')}</div>`).join('')}</div>
-        <div class="gd-bench"><span>Suplentes</span><div>${slotVer(d.sup.ARQ, 'ARQ')}${slotVer(d.sup.DEF, 'DEF')}${slotVer(d.sup.ATK, 'ATK')}</div></div>
+        <div class="gd-bench"><span>Suplentes</span><div>${SUPS.map(l => slotVer(d.sup[l], l)).join('')}</div></div>
         <p class="pd-fine">${esc(d.formacion)} · ${costoDe(d).toFixed(1)} M de ${PRESUPUESTO} M</p>`
       : '<p class="pd-fine pd-pad">Todavía no armó su equipo.</p>';
     return `<div class="gd-sheet" role="dialog" aria-modal="true" aria-label="${esc(nombreEquipo(uid))}">

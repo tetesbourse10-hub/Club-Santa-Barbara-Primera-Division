@@ -107,6 +107,7 @@
   // la del plantel en toda la página (ver _playerPhotoUrl en index.html).
   const normK = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
   try { window.CSB_FOTOS_CUENTA = JSON.parse(localStorage.getItem('csb-fotos-cuenta') || '{}') || {}; } catch (e) { window.CSB_FOTOS_CUENTA = {}; }
+  try { window.CSB_FICHAS = JSON.parse(localStorage.getItem('csb-fichas') || '{}') || {}; } catch (e) { window.CSB_FICHAS = {}; }
   async function cargarFotosJugadores() {
     const c = client(); if (!c) return;
     let res = await c.from('perfiles').select('jugador,foto_url,apodo,camiseta,frase').not('jugador', 'is', null);
@@ -118,11 +119,21 @@
       if (esSubida(r.foto_url)) m[normK(r.jugador)] = r.foto_url;
       if (r.apodo || r.camiseta != null || r.frase) fichas[normK(r.jugador)] = { apodo: r.apodo, camiseta: r.camiseta, frase: r.frase };
     });
-    window.CSB_FICHAS = fichas;
-    const antes = JSON.stringify(window.CSB_FOTOS_CUENTA || {});
+    const antes = JSON.stringify([window.CSB_FOTOS_CUENTA || {}, window.CSB_FICHAS || {}]);
+    window.CSB_FICHAS = fichas; try { localStorage.setItem('csb-fichas', JSON.stringify(fichas)); } catch (e) {}
     window.CSB_FOTOS_CUENTA = m;
     try { localStorage.setItem('csb-fotos-cuenta', JSON.stringify(m)); } catch (e) {}
-    if (JSON.stringify(m) !== antes && typeof window.refreshCurrentView === 'function') { try { window.refreshCurrentView(); } catch (e) {} }
+    // Si cambió algo (otro jugador completó su ficha o subió foto), se vuelve a
+    // dibujar el perfil abierto, sin esperar a que recargues la página.
+    if (JSON.stringify([m, fichas]) !== antes) {
+      try {
+        const ov = document.getElementById('player-profile-overlay');
+        if (ov && ov.style.display === 'block' && window._ppCurrentNombre && typeof window.renderPlayerProfile === 'function') {
+          const y = ov.scrollTop; window.renderPlayerProfile(window._ppCurrentNombre); ov.scrollTop = y;
+        }
+        if (typeof window.refreshCurrentView === 'function') window.refreshCurrentView();
+      } catch (e) {}
+    }
   }
   async function guardar(cambios) {
     const c = client(); if (!c || !uid()) return false;
@@ -259,8 +270,14 @@
     if (!('apodo' in p) && !('frase' in p)) return '';
     if (!st.ui.editFicha) {
       const hay = p.apodo || p.camiseta != null || p.frase;
-      return `<div class="cu-fed">${hay ? `<p>${p.camiseta != null ? `<b>#${esc(p.camiseta)}</b> ` : ''}${p.apodo ? `"${esc(p.apodo)}" ` : ''}${p.frase ? `· ${esc(p.frase)}` : ''}</p>` : '<p class="cu-fine">Sumá tu apodo, tu número y una frase: se ven en tu perfil de jugador.</p>'}
-        <button class="cu-link" data-cu="editar-ficha">${hay ? 'Editar' : 'Completar mi ficha'}</button></div>`;
+      if (!hay) return `<div class="cu-fed-cta">
+          <span class="cu-fed-new">Nuevo</span>
+          <span class="cu-fed-num">#</span>
+          <div class="cu-fed-tx"><b>Completá tu ficha de jugador</b><p>Poné tu número de camiseta, tu apodo y una frase. Se ven en tu perfil, al lado de tu nombre, para todos los que lo visiten.</p></div>
+          <button class="cu-btn" data-cu="editar-ficha">Completar mi ficha</button>
+        </div>`;
+      return `<div class="cu-fed"><p>${p.camiseta != null ? `<b>#${esc(p.camiseta)}</b> ` : ''}${p.apodo ? `"${esc(p.apodo)}" ` : ''}${p.frase ? `· ${esc(p.frase)}` : ''}</p>
+        <button class="cu-link" data-cu="editar-ficha">Editar</button></div>`;
     }
     return `<form class="cu-fed-f" data-cu-form="ficha">
         <label>Apodo<input name="apodo" maxlength="30" value="${esc(p.apodo || '')}" placeholder="Opcional"></label>

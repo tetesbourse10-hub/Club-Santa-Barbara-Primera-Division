@@ -4428,7 +4428,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261223f">
+  <link rel="stylesheet" href="/redesign/csb-v3.css?v=20261225g">
   <link rel="stylesheet" href="/redesign/wrapped.css?v=16">
 </head>
 <body>
@@ -5947,6 +5947,8 @@ const PLAYER_PHOTOS = {
   'jeronimo costa': 'fotos/jeronimo-costa.webp?v=1',
   'ignacio ravagnan': 'fotos/ignacio-ravagnan.webp?v=1',
   'benito jasiukiewicz': 'fotos/benito-jasiukiewicz.webp?v=1',
+  'tomas del frade': 'fotos/tomas-del-frade.webp?v=2',
+  'simon gazzera': 'fotos/simon-gazzera.webp?v=1',
 };
 function _playerPhotoUrl(nombre) {
   const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
@@ -5981,6 +5983,9 @@ function _playerAvatarInner(nombre, initials) {
   return u ? `<img class="csb-ph" src="${u}" alt="" loading="lazy">` : initials;
 }
 function _playerAvatarHtml(nombre) {
+  // Con foto del jugador, la foto; si no, las iniciales
+  const u = _playerPhotoUrl(nombre);
+  if (u) return `<span class="rival-avatar pl-av"><img class="csb-ph" src="${u}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="rival-avatar-fallback">${_rivalInitials(nombre)}</span></span>`;
   return `<span class="rival-avatar"><span class="rival-avatar-fallback" style="display:flex">${_rivalInitials(nombre)}</span></span>`;
 }
 function _rivalAvatarHtml(nombre) {
@@ -7791,6 +7796,136 @@ const PP_LOGRO_META = {
 // mismo pool que usa El Nido) el jugador entra en el TOP 5. Máximo 4 logros
 // para no saturar la tarjeta en jugadores muy históricos, priorizando el
 // mejor puesto primero.
+// Premios por temporada: máximo goleador / asistidor de Primera A, de Primera B
+// o del club (A y B sumados) en cada año, con las mismas planillas que usa
+// Estadísticas anuales. Se cargan una vez; al llegar se redibuja el perfil abierto.
+let _ppPremiosData = null, _ppPremiosLoading = null;
+// Goleadores y asistidores de cada torneo de liga ya terminado (planilla del
+// plantel de cada torneo). Son temporadas cerradas, así que se dejan fijas
+// acá en vez de bajar 20 planillas cada vez que se abre un perfil. Los
+// torneos que se juegan desde ahora se calculan solos (ver _ppPremiosTorneo).
+// [torneo, año, categoría, goleadores, asistidores]
+const PP_PREMIOS_TORNEO_FIJOS = [
+  ['Apertura', 2021, 'a', ['Fernando Cobian'], ['Adrian Cavallero']],
+  ['Apertura', 2022, 'a', ['Fernando Cobian'], ['Felipe Bello']],
+  ['Clausura', 2022, 'a', ['Felipe Bello'], ['Felipe Bello']],
+  ['Apertura', 2023, 'a', ['Ramiro Hermida'], ['Ramiro Hermida']],
+  ['Clausura', 2023, 'a', ['Felipe Bello'], ['Ramiro Hermida', 'Felipe Bello']],
+  ['Apertura', 2024, 'a', ['Lorenzo Pellegrino'], ['Lorenzo Pellegrino', 'Felipe Bello']],
+  ['Clausura', 2024, 'a', ['Lorenzo Pellegrino'], ['Bautista Elhaiek', 'Ramiro Hermida']],
+  ['Apertura', 2025, 'a', ['Felipe Bello'], ['Santiago Bassi', 'Mateo Schwartz', 'Bautista Elhaiek']],
+  ['Clausura', 2025, 'a', ['Ramiro Hermida'], ['Francisco Vittar', 'Ramiro Hermida', 'Felipe Bello']],
+  ['Apertura', 2026, 'a', ['Lorenzo Pellegrino'], ['Francisco Vittar', 'Ramiro Hermida']],
+  ['Clausura', 2026, 'a', ['Ramiro Hermida', 'Justo Gottlieb'], ['Carlos Marcelo Cecchi', 'Marcos Gicovate']],
+  ['Apertura', 2021, 'b', ['Segundo Bourse'], ['Francisco Moresco']],
+  ['Apertura', 2022, 'b', ['Jonatan Lopez', 'Francisco Preuss'], ['Carlos Marcelo Cecchi']],
+  ['Clausura', 2022, 'b', ['Joaquin Cadenas'], ['Carlos Marcelo Cecchi']],
+  ['Apertura', 2023, 'b', ['Guillermo Diaz Mayer'], ['Segundo Bourse']],
+  ['Clausura', 2023, 'b', ['Tobias Ricciardelli'], ['Juan Bautista Basavilbaso']],
+  ['Apertura', 2024, 'b', ['Vicente Fiore'], ['Segundo Bourse', 'Joaquin Cadenas']],
+  ['Clausura', 2024, 'b', ['Vicente Fiore'], ['Segundo Bourse', 'Juan Vigano']],
+  ['Apertura', 2025, 'b', ['Ivan Daverio'], ['Mateo Alfonso', 'Joaquin Cadenas']],
+  ['Clausura', 2025, 'b', ['Urbano Ledesma'], ['Carlos Marcelo Cecchi', 'Joaquin Cadenas']],
+  ['Apertura', 2026, 'b', ['Francisco Moresco'], ['Matias Gerber', 'Patricio Garre', 'Tomas Del Frade']],
+  ['Clausura', 2026, 'b', ['Vicente Fiore'], ['Bautista Fossa']],
+];
+// Premios por torneo: los fijos + los torneos en juego que ya terminaron
+function _ppPremiosTorneo() {
+  const lista = PP_PREMIOS_TORNEO_FIJOS.map(([t, y, cat, g, a]) => ({ t, y, cat, g, a }));
+  const ya = new Set(lista.map(x => x.t + x.y + x.cat));
+  try {
+    _allPlayerTorneoSources().filter(s => s.equipo).forEach(s => {
+      const m = String(s.torneo || '').match(/(apertura|clausura).*?(\d{4})/i); if (!m) return;
+      const t = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), y = Number(m[2]);
+      if (ya.has(t + y + s.cat)) return;
+      const terminado = s.historic || (typeof _torneoActualTerminado === 'function' && _torneoActualTerminado(s.cat === 'a'));
+      if (!terminado) return;
+      const js = (s.d && s.d.jugadores) || []; if (!js.length) return;
+      const top = k => { const mx = Math.max(0, ...js.map(j => Number(j[k]) || 0)); return mx ? js.filter(j => (Number(j[k]) || 0) === mx).map(j => String(j.nombre).trim()) : []; };
+      lista.push({ t, y, cat: s.cat, g: top('goles'), a: top('asist') });
+    });
+  } catch (e) {}
+  return lista;
+}
+function _ppPremiosCargarAnio(cat, year) {
+  const isB = cat === 'b';
+  const cache = isB ? (typeof _anualesPlayersB !== 'undefined' ? _anualesPlayersB : {}) : (typeof _anualesPlayers !== 'undefined' ? _anualesPlayers : {});
+  if (cache[year] && cache[year].length) return Promise.resolve(cache[year]);
+  const desde = (ANUALES_DESDE_TORNEOS[cat] || {})[year];
+  const seed = (isB ? SEED_ANUALES_PLAYERS_B : SEED_ANUALES_PLAYERS)[year];
+  if (seed && seed.length) return Promise.resolve(seed);
+  if (desde) return _anualesPlayersDesdeTorneos(cat, year).catch(() => null);
+  const gid = (isB ? ANUALES_LIVE_GID_B : ANUALES_LIVE_GID)[year];
+  if (!gid) return Promise.resolve(null);
+  return fetchGvizByGid(isB ? GS.B_HIST : GS.A_MAIN, gid, 'I2:O60').then(rows => (rows || []).slice(1)
+    .map(r => ({ nombre: String(r[0] || '').trim(), goles: Number(r[2]) || 0, asist: Number(r[3]) || 0, pj: Number(r[5]) || 0 }))
+    .filter(x => x.nombre)).catch(() => null);
+}
+function _ppPremiosCargar() {
+  if (_ppPremiosData || _ppPremiosLoading) return _ppPremiosLoading;
+  const years = cat => [...new Set([
+    ...Object.keys(cat === 'b' ? SEED_ANUALES_PLAYERS_B : SEED_ANUALES_PLAYERS),
+    ...Object.keys((cat === 'b' ? ANUALES_LIVE_GID_B : ANUALES_LIVE_GID) || {}),
+    ...Object.keys(ANUALES_DESDE_TORNEOS[cat] || {})])];
+  const tareas = [];
+  ['a', 'b'].forEach(cat => years(cat).forEach(y => {
+    // La temporada que se está jugando todavía no da premios
+    if (typeof _anualesEnCurso === 'function' && _anualesEnCurso(y, cat === 'b')) return;
+    tareas.push(_ppPremiosCargarAnio(cat, y).then(ps => ({ cat, y, ps: ps || [] })));
+  }));
+  _ppPremiosLoading = Promise.all(tareas).then(res => {
+    const out = {};   // normName → [{tipo, y, donde}]
+    const dar = (lista, y, donde) => {
+      ['goles', 'asist'].forEach(k => {
+        const max = Math.max(0, ...lista.map(p => p[k] || 0)); if (!max) return;
+        lista.filter(p => (p[k] || 0) === max).forEach(p => { const n = normName(p.nombre); (out[n] = out[n] || []).push({ tipo: k, y, donde, n: max }); });
+      });
+    };
+    const porAnio = {};
+    res.forEach(({ cat, y, ps }) => {
+      if (!ps.length) return;
+      dar(ps, y, cat);
+      const club = porAnio[y] = porAnio[y] || {};
+      ps.forEach(p => { const n = normName(p.nombre); const c = club[n] = club[n] || { nombre: p.nombre, goles: 0, asist: 0 }; c.goles += p.goles || 0; c.asist += p.asist || 0; });
+      club.__cats = (club.__cats || 0) + 1;
+    });
+    Object.entries(porAnio).forEach(([y, club]) => { if (club.__cats < 2) return; delete club.__cats; dar(Object.values(club), y, 'club'); });
+    // Premios por torneo (Apertura / Clausura de cada categoría)
+    _ppPremiosTorneo().forEach(x => {
+      [['goles', x.g], ['asist', x.a]].forEach(([tipo, ns]) => (ns || []).forEach(n => {
+        const k = normName(n); (out[k] = out[k] || []).push({ tipo, y: String(x.y), donde: x.cat, torneo: x.t });
+      }));
+    });
+    _ppPremiosData = out;
+    try {
+      const ov = document.getElementById('player-profile-overlay');
+      if (ov && ov.style.display === 'block' && window._ppCurrentNombre) { const t = ov.scrollTop; renderPlayerProfile(window._ppCurrentNombre); ov.scrollTop = t; }
+    } catch (e) {}
+  }).catch(() => { _ppPremiosLoading = null; });
+  return _ppPremiosLoading;
+}
+// Chips para el encabezado: "Goleador de Primera A y del club 2024 (12)"
+function _ppPremiosDe(nombre) {
+  if (!_ppPremiosData) { _ppPremiosCargar(); return []; }
+  const l = _ppPremiosData[normName(nombre)] || [];
+  // Un chip por premio y lugar, con todos los años: "Goleador de Primera A · 2023, 2025"
+  const grupos = {};
+  l.forEach(x => { const k = x.tipo + '|' + x.donde + '|' + (x.torneo || ''); (grupos[k] = grupos[k] || { tipo: x.tipo, donde: x.donde, torneo: x.torneo || '', ys: [] }).ys.push(x.y); });
+  const DONDE = { a: 'de Primera A', b: 'de Primera B', club: 'del club' };
+  const ORD = { club: 0, a: 1, b: 2 };
+  // Primero los del año (anuales), después los de cada torneo
+  return Object.values(grupos).sort((a, b) => (a.torneo ? 1 : 0) - (b.torneo ? 1 : 0) || (a.tipo === b.tipo ? 0 : a.tipo === 'goles' ? -1 : 1) || ORD[a.donde] - ORD[b.donde] || a.torneo.localeCompare(b.torneo)).map(g => {
+    const ys = [...new Set(g.ys)].sort();
+    const quien = g.tipo === 'goles' ? 'Goleador' : 'Asistidor';
+    if (g.torneo) {
+      const titulo = `${quien} del ${g.torneo}`;
+      return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, sub: `${g.donde === 'b' ? 'Primera B' : 'Primera A'} · ${ys.join(' · ')}`, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
+    }
+    const titulo = `${quien} ${DONDE[g.donde]}`;
+    return { icon: g.tipo === 'goles' ? '⚽' : '🎯', titulo, anios: ys, text: `${titulo} · ${ys.map(y => "'" + String(y).slice(2)).join(', ')}` };
+  });
+}
+
 function _ppComputeTopLogros(nombre) {
   const merged = window._nidoGetMerged ? window._nidoGetMerged() : [];
   if (!merged.length) return [];
@@ -8354,11 +8489,13 @@ function _ppV2RenderLegacy() {
             <div class="w-20 h-20 sm:w-[5.5rem] sm:h-[5.5rem] rounded-full bg-[#0d3a22] flex items-center justify-center shadow-lg">
               <span class="text-2xl sm:text-3xl font-black text-[#8ef0b6] tracking-widest">${initials}</span>
             </div>
+            ${_ppFichaNum(_ppFichaDe(s.nombre), s.nombre)}
             ${esCapitanEquipo ? `<span class="absolute -bottom-1 -right-1 bg-[#8ef0b6] text-[#0d3a22] text-[10px] font-black px-1.5 py-0.5 rounded-full border border-slate-900 shadow" title="Capitán en al menos un partido">(C)</span>` : ''}
           </div>
           <div class="space-y-2">
             <div class="flex items-center justify-center sm:justify-start gap-2.5">
-              <h1 class="text-2xl font-black text-white tracking-tight leading-none">${s.nombre}</h1>
+              <h1 class="text-2xl font-black text-white tracking-tight leading-none">${s.nombre}</h1>${_ppFichaCheck(_ppFichaDe(s.nombre))}
+              ${_ppFichaApodo(_ppFichaDe(s.nombre))}
               <span class="font-extrabold text-[10px] px-2.5 py-1 rounded-md uppercase tracking-wider border" style="background:${posColor}1a;color:${posColor};border-color:${posColor}4d">${posLabel}</span>
             </div>
             <div class="flex items-center justify-center sm:justify-start gap-1.5 pt-1">
@@ -8367,6 +8504,7 @@ function _ppV2RenderLegacy() {
               ${catBtn('b', 'Primera B')}
               <span class="text-slate-600 font-bold text-xs ml-1">• ${cs.pj} Partidos</span>
             </div>
+            ${_ppFichaFrase(_ppFichaDe(s.nombre))}
             ${logrosHtml}
           </div>
         </div>
@@ -8661,11 +8799,13 @@ function _ppV2RenderLegacy() {
       <div class="flex items-center gap-3">
         <div class="relative shrink-0">
           <div class="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-xl shadow-lg" style="background:#0d3a22;border:2px solid rgba(142,240,182,0.3);color:#8ef0b6">${initials}</div>
+          ${_ppFichaNum(_ppFichaDe(s.nombre), s.nombre)}
           ${esCapitanEquipo ? `<span class="absolute -bottom-1 -right-1 bg-[#8ef0b6] text-[#0d3a22] text-[9px] font-black px-1 py-0.5 rounded-full border border-slate-900 shadow" title="Capitán en al menos un partido">(C)</span>` : ''}
         </div>
         <div class="space-y-1 overflow-hidden">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-xl font-black text-white tracking-tight truncate">${s.nombre}</h1>
+            <h1 class="text-xl font-black text-white tracking-tight truncate">${s.nombre}</h1>${_ppFichaCheck(_ppFichaDe(s.nombre))}
+            ${_ppFichaApodo(_ppFichaDe(s.nombre))}
             <span class="text-[10px] font-black px-2 py-0.5 rounded-md uppercase border" style="background:${posColor}1a;color:${posColor};border-color:${posColor}4d">${posLabel}</span>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto text-xs pb-1 no-scrollbar">
@@ -8673,6 +8813,7 @@ function _ppV2RenderLegacy() {
           </div>
         </div>
       </div>
+      ${_ppFichaFrase(_ppFichaDe(s.nombre))}
       ${m2LogrosHtml}
       <div class="grid grid-cols-2 gap-2 text-xs">
         <div class="bg-[#0c1511] border border-slate-800 rounded-xl p-2 flex items-center gap-2 cursor-pointer" onclick="_ppV2OpenModal('pp2-modal-titulos')">
@@ -8980,6 +9121,11 @@ function _ppGoHist() {
   if (bar && bar.offsetParent !== null) _ppSetPane('part');
   setTimeout(() => document.getElementById('ppv3-hist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
 }
+function _ppGoPalmares() {
+  const bar = document.querySelector('#player-profile-overlay .ppv3-mtabs');
+  if (bar && bar.offsetParent !== null) _ppSetPane('res');
+  setTimeout(() => document.getElementById('ppv3-palmares')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+}
 function _ppSetPane(k) {
   window._ppPane = k;
   const r = document.querySelector('#player-profile-overlay .ppv3');
@@ -9091,18 +9237,21 @@ function _ppV2Render() {
   const titulosNow = (s.titulosList || []).filter(t => (yearSel === 'todos' || String(t.anio) === String(yearSel)) && (!catName || String(t.categoria || '').includes(catName)));
   const posC = _plantelPosColor(s.pos);
   const logros = _ppComputeTopLogros(s.nombre);
+  const premios = _ppPremiosDe(s.nombre);
   const teams = (window._nidoFindPlayer && window._nidoFindPlayer(s.nombre)) ? (window._nidoFindPlayer(s.nombre).teams || []) : [];
 
   // ── HERO ──
   const catBtn = (v, l) => `<button class="${cat === v ? 'on' : ''}" data-c="${v}" onclick="_ppV2SetCat('${v}')">${l}</button>`;
+  const fc = typeof _ppFichaDe === 'function' ? _ppFichaDe(s.nombre) : null;
   const hero = `<section class="ppv3-hero" style="--pc:${posC}">
     <svg class="ppv3-hero-lines" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c8ffe0" stroke-width="2"><circle cx="520" cy="150" r="80"/><line x1="520" y1="0" x2="520" y2="300"/><rect x="-20" y="70" width="130" height="160"/></svg>
     <div class="ppv3-hero-id">
-      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}</div>
+      <div class="ppv3-avatar${_playerPhotoUrl(s.nombre) ? ' has-ph' : ''}"${_playerPhotoUrl(s.nombre) ? ` onclick="_csbPhotoZoom('${s.nombre.replace(/'/g, "\\'")}')" title="Ver foto"` : ''}>${_playerAvatarInner(s.nombre, initials)}${capTotal ? `<span class="ppv3-avatar-c" title="Capitán en ${capTotal} partido${capTotal === 1 ? '' : 's'}">C</span>` : ''}${_ppFichaNum(fc, s.nombre)}</div>
       <div class="ppv3-hero-txt">
-        <div class="ppv3-hero-kicker"><span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
-        <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}</h1>
-        ${logros.length ? `<div class="ppv3-logros">${logros.map(l => `<span class="ppv3-logro${l.pos === 1 ? ' gold' : ''}"><span>${l.icon}</span>${l.pos}° ${_ppv3Esc(l.text)}</span>`).join('')}</div>` : ''}
+        <h1 class="ppv3-name">${_ppv3Esc(s.nombre)}${_ppFichaCheck(fc)}</h1>
+        <div class="ppv3-hero-kicker ppv3-meta">${fc && fc.apodo ? `${_ppFichaApodo(fc)}<i class="ppv3-dot">·</i>` : ''}<span class="ppv3-pos">${_ppv3Esc(posLabel)}</span>${teams.map(t => `<span class="ppv3-sq ppv3-sq-${t}">Primera ${t.toUpperCase()}</span>`).join('')}</div>
+        ${_ppFichaFrase(fc)}
+        ${logros.length + premios.length ? `<button class="ppv3-palm-chip" onclick="_ppGoPalmares()"><span>🏆</span>${logros.length + premios.length} ${logros.length + premios.length === 1 ? 'logro' : 'logros y premios'}<i>›</i></button>` : ''}
       </div>
     </div>
     <div class="ppv3-hero-side">
@@ -9162,6 +9311,12 @@ function _ppV2Render() {
     </div>
   </div>`;
 
+  // ── Palmarés: logros históricos y premios por temporada (antes iban en el encabezado) ──
+  const palmares = logros.length + premios.length ? `<div class="ppv3-card ppv3-palm" id="ppv3-palmares">
+    <div class="ppv3-card-head"><span class="ppv3-card-title">Palmarés</span></div>
+    <div class="ppv3-palm-grid">${logros.map(l => `<div class="ppv3-palm-it${l.pos === 1 ? ' top' : ''}"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${l.pos}° histórico</b><small>${_ppv3Esc(String(l.text).replace(/^en\s+/i, '').replace(/\s*Histórico/i, '').replace(/del Club/, 'del club'))}</small></span></div>`).join('')}${premios.map(l => `<div class="ppv3-palm-it gold"><span class="ppv3-palm-ico">${l.icon}</span><span><b>${_ppv3Esc(l.titulo)}</b><small>${_ppv3Esc(l.sub || l.anios.join(' · '))}</small></span></div>`).join('')}</div>
+  </div>` : '';
+
   // ── Historial ──
   let yF = catList; if (yearSel !== 'todos') yF = yF.filter(p => p.anio === yearSel);
   const tipoCounts = { apertura: 0, clausura: 0, copas: 0, otros: 0 };
@@ -9206,7 +9361,7 @@ function _ppV2Render() {
 
   const _pane = window._ppPane || 'res';
   const _pt = (k, l) => `<button class="${_pane === k ? 'on' : ''}" onclick="_ppSetPane('${k}')">${l}</button>`;
-  wrap.innerHTML = `<div class="ppv3" data-pane="${_pane}">${hero}<div class="ppv3-mtabs">${_pt('res', 'Resumen')}${_pt('temp', 'Temporadas')}${_pt('part', 'Partidos')}</div><div data-mpane="res">${kpis}<div class="ppv3-grid3">${recordCard}${rivalsCard}${clubCard}</div></div><div data-mpane="temp">${_ppV3SeasonChart(catList)}</div>${!s.nidoReady ? '<div class="ppv3-note">Sincronizando con El Nido…</div>' : ''}<div data-mpane="part">${hist}</div></div>`;
+  wrap.innerHTML = `<div class="ppv3" data-pane="${_pane}">${hero}<div class="ppv3-mtabs">${_pt('res', 'Resumen')}${_pt('temp', 'Temporadas')}${_pt('part', 'Partidos')}</div><div data-mpane="res">${kpis}<div class="ppv3-grid3">${recordCard}${rivalsCard}${clubCard}</div>${palmares}</div><div data-mpane="temp">${_ppV3SeasonChart(catList)}</div>${!s.nidoReady ? '<div class="ppv3-note">Sincronizando con El Nido…</div>' : ''}<div data-mpane="part">${hist}</div></div>`;
 
   // Modales (mismos ids que antes: los abre _ppV2OpenModal)
   const closeX = id => `<button class="ppv3-x" onclick="_ppV2CloseModal('${id}')" aria-label="Cerrar">✕</button>`;
@@ -9245,6 +9400,32 @@ function _pp2RankRow(label, rank, color, unit, value) {
 }
 
 // Lo que el propio jugador completa en su cuenta (apodo, número y frase)
+function _ppFichaDe(nombre) {
+  const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
+  const f = window.CSB_FICHAS && window.CSB_FICHAS[k];
+  return f && (f.apodo || f.camiseta != null || f.frase) ? f : null;
+}
+function _ppFichaEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+// Número sobre la foto, tilde de verificado, apodo y frase dentro del encabezado
+// El número con la tipografía de la camiseta (una imagen por dígito, sacada del manual de indumentaria)
+function _ppCamisetaHtml(n) { return String(n).split('').filter(c => /\d/.test(c)).map(c => `<img src="/fotos/numeros/${c}.webp?v=1" alt="">`).join(''); }
+// Plantel en el que juega ahora (el de más partidos en el torneo actual; si no, el de El Nido):
+// Primera A va con la camiseta blanca y Primera B con la negra.
+function _ppPlantelDe(nombre) {
+  const k = String(nombre || '').toLowerCase().trim();
+  const pj = d => { const j = ((d && d.jugadores) || []).find(x => String(x.nombre || '').toLowerCase().trim() === k); return j ? (Number(j.pj) || 1) : 0; };
+  let a = 0, b = 0; try { a = pj(DATA_A); b = pj(DATA_B); } catch (e) {}
+  if (a || b) return a >= b ? 'a' : 'b';
+  try { const n = window._nidoFindPlayer && window._nidoFindPlayer(nombre); const t = (n && n.teams) || []; if (t.length) return t.includes('a') ? 'a' : 'b'; } catch (e) {}
+  return 'a';
+}
+// El número va sobre una camisetita de Santa Bárbara (blanca la A, negra la B, con vivos verdes)
+const _PP_TEE_SVG = '<svg class="pp-tee-svg" viewBox="0 0 64 54" aria-hidden="true"><path class="pp-tee-body" d="M21 3 L9 8 L2.5 18 L11 22 L15 18.5 C13.5 30 16.5 40 15 50 Q32 54 49 50 C47.5 40 50.5 30 49 18.5 L53 22 L61.5 18 L55 8 L43 3 C40 8 24 8 21 3 Z"/></svg>';
+function _ppFichaNum(f, nombre) { return f && f.camiseta != null ? `<span class="pp-num-b pp-tee pp-num-sq${nombre ? _ppPlantelDe(nombre) : 'a'}" title="Número de camiseta" aria-label="Número ${_ppFichaEsc(f.camiseta)}">${_PP_TEE_SVG}<span class="pp-tee-n">${_ppCamisetaHtml(f.camiseta)}</span></span>` : ''; }
+window._ppCamisetaHtml = _ppCamisetaHtml;
+function _ppFichaCheck(f) { return f ? '<span class="pp-verif" title="Jugador verificado" aria-label="Jugador verificado">✓</span>' : ''; }
+function _ppFichaApodo(f) { return f && f.apodo ? `<span class="pp-apodo">"${_ppFichaEsc(f.apodo)}"</span>` : ''; }
+function _ppFichaFrase(f) { return f && f.frase ? `<p class="pp-frase">${_ppFichaEsc(f.frase)}</p>` : ''; }
 function _ppFichaCuentaHtml(nombre) {
   const k = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(c\)/g, '').replace(/\s+/g, ' ').trim();
   const f = window.CSB_FICHAS && window.CSB_FICHAS[k]; if (!f) return '';
@@ -9522,7 +9703,6 @@ function renderPlayerProfile(nombre) {
         <span class="pp-topbar-name">${_ppv3Esc ? _ppv3Esc(s.nombre) : s.nombre}</span>
         <button class="pp-share-trigger-btn" onclick="_ppShareCard('${s.nombre.replace(/'/g, "\\'")}', this)">${_ppShareIconSvg()}<span>Compartir</span></button>
       </div>
-      ${_ppFichaCuentaHtml(s.nombre)}
       <div class="pp2-wrap" id="pp2-wrap"></div>
       <div class="pp-m2-wrap" id="pp-m2-wrap"></div>
       <div id="pp2-modals"></div>
@@ -16660,16 +16840,18 @@ function renderHistorial() {
   };
   window._hvSetFilter = function(f) { window._hvFilter = f; paint(); };
 
+  const _hq = window._histQRestore || ''; window._histQRestore = '';
+  document.getElementById('partidos-grid').style.minHeight = '';
   document.getElementById('partidos-grid').innerHTML = `
     <div class="jx hvx">
       <div id="hist-kpi-bar">${buildKpiBar(data)}</div>
       <div class="jx-controls">
         <label class="jx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="hist-search-input" type="search" placeholder="Buscar entre ${data.length} clubes…" oninput="histFilter(this.value)"></label>
+          <input id="hist-search-input" type="search" placeholder="Buscar entre ${data.length} clubes…" value="${String(_hq).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}" oninput="histFilter(this.value)"></label>
         <div class="jx-tabs" id="hvx-chips">${buildFilterChips()}</div>
         ${buildSortBar()}
       </div>
-      <div id="hist-table-container">${buildTable(getSorted(''))}</div>
+      <div id="hist-table-container">${buildTable(getSorted(_hq))}</div>
     </div>`;
 
   document.getElementById('part-title').textContent = '';
@@ -16690,6 +16872,10 @@ function renderHistorial() {
   // routed to a separate KPI-only view (renderHistorialDetalleB) because it
   // had no real match-level sheet wired up yet.
   window.histDrilldown = rival => {
+    // Se guarda lo que estaba buscado para que al volver la lista quede igual
+    // (si no, volvía la lista completa y el scroll caía en cualquier lado).
+    window._histQRestore = document.getElementById('hist-search-input')?.value || '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     _navPush('Historial vs Clubes', () => renderHistorial());
     renderHistorialDetalle(rival);
     _routeSetPrefix([..._routeTorneoBase, 'rival', rival]);
@@ -17261,6 +17447,10 @@ function _histRefCardHtml(accent, icon, label, top, unit) {
 function renderHistorialDetalle(rival) {
   _histInDrilldown = true;
   const el = document.getElementById('partidos-grid');
+  // Mientras carga se mantiene el alto de la página (si no, se achicaba y
+  // volvía a crecer y la página saltaba) y se sube arriba de una.
+  el.style.minHeight = Math.max(el.offsetHeight, window.innerHeight) + 'px';
+  window.scrollTo(0, 0);
   el.innerHTML = `<div class="jx-loading"><span class="spinner"></span>Cargando historial vs ${rival}…</div>`;
   document.getElementById('part-title').textContent = '';
 
@@ -17341,8 +17531,13 @@ function renderHistorialDetalle(rival) {
     const tName = (t, y) => String(t || '').replace(new RegExp('\\s*' + y + '\\b'), '').trim();
     const mLabel = m => m ? `${esc(m.resultado)} <small>${esc(tName(m.torneo, m.anio))} ${esc(m.anio)}</small>` : '—';
 
+    // Una copa jugada en medio de un torneo (ej. la final de la Copa Challenger
+    // 2026, cargada en la planilla del Clausura) va en su propia sección.
+    const COPA_RX = /copa|challenger|recopa|supercopa/i;
+    const torneoDe = m => (COPA_RX.test(m.fecha || '') && !COPA_RX.test(m.torneo || '')) ? `${String(m.fecha).trim().toUpperCase()} ${m.anio}` : m.torneo;
+    const matchesG = matches.map(m => torneoDe(m) === m.torneo ? m : Object.assign({}, m, { torneo: torneoDe(m), fecha: /final|semi|cuartos|octavos/i.test(m.fecha) ? m.fecha : 'Final' }));
     const grouped = {}, order = [];
-    matches.forEach(m => { const key = `${m.anio}|${m.torneo}`; if (!grouped[key]) { grouped[key] = []; order.push(key); } grouped[key].push(m); });
+    matchesG.forEach(m => { const key = `${m.anio}|${m.torneo}`; if (!grouped[key]) { grouped[key] = []; order.push(key); } grouped[key].push(m); });
     order.reverse(); Object.values(grouped).forEach(g => g.reverse());
     const isRoundName = v => /octavos|cuartos|semifinal|final|ronda/i.test(String(v || ''));
     const cleanPos = v => String(v || '').replace(/°+$/, '');
@@ -17414,7 +17609,8 @@ function renderHistorialDetalle(rival) {
         </aside>
       </div>
     </div>`;
-  });
+    el.style.minHeight = '';
+  }).catch(() => { el.style.minHeight = ''; });
 }
 
 function renderPartidos() {
@@ -20454,14 +20650,18 @@ function renderGraficos() {
     const tt = Math.max(1, T.pg + T.pe + T.pp);
     const firstYear = byYear.length ? byYear[byYear.length - 1].anio : '';
 
-    const card = t => {
+    // Qué abre cada torneo (sirve para la ficha y para el palmarés)
+    const clickFnRaw = t => {
       const liveOn = t.live && !_torneoActualTerminado(!isBv);
       const rich = t.live ? { fn: liveOn ? "showTorneo('apertura')" : 'showTorneoTerminado()' } : (TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`]);
+      return rich ? `_navPushTorneosAntiguos(); ${rich.fn}` : `_navPush('Todos los torneos', () => renderGraficos()); grafDetalle(${JSON.stringify(t)})`;
+    };
+    const card = t => {
+      const liveOn = t.live && !_torneoActualTerminado(!isBv);
+      const rich = t.live || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}|${isBv ? 'B' : 'A'}`] || TORNEO_NAV_MAP[`${t.anio}|${t.competencia}`];
       const esCopa = /recopa|copa/i.test(t.competencia);
       const k = kind(t);
-      const clickFn = rich
-        ? `_navPushTorneosAntiguos(); ${rich.fn}`
-        : `_navPush('Todos los torneos', () => renderGraficos()); grafDetalle(${JSON.stringify(t).replace(/"/g, '&quot;')})`;
+      const clickFn = clickFnRaw(t).replace(/"/g, '&quot;');
       const n = Math.max(1, (t.pg || 0) + (t.pe || 0) + (t.pp || 0));
       return `<div class="tax-card k-${k || (t.descenso ? 'down' : 'n')}" onclick="${clickFn}">
         <div class="tax-card-h"><span class="tax-ic">${cardIcon(t)}</span><span class="tax-card-n"><b>${esc(t.competencia)}</b><small>${esCopa ? 'Copa' : 'Liga'} · ${t.anio}</small></span>${liveOn ? '<span class="tax-live">Actual</span>' : ''}</div>
@@ -20484,6 +20684,7 @@ function renderGraficos() {
           <td class="jx-num">${v(t.gf)}</td><td class="jx-num">${v(t.gc)}</td><td class="jx-num hvx-dif ${df > 0 ? 'pos' : df < 0 ? 'neg' : ''}">${df != null ? (df > 0 ? '+' : '') + df : '—'}</td><td class="jx-num"><b>${v(t.pts)}</b></td></tr>`;
       }).join('') || '<tr><td colspan="11" class="jx-empty">Sin torneos registrados.</td></tr>'}</tbody></table></div>`;
 
+    window._taxTitulosData = titulos.map(t => ({ anio: t.anio, competencia: t.competencia, fn: clickFnRaw(t) }));
     container.innerHTML = `<div class="jx tax">
       <section class="jx-head tax-head">
         <div class="tax-id"><span class="jx-kicker">${teamName} · Desde ${firstYear}</span><h2 class="jx-h">Todos los torneos</h2>
@@ -20492,31 +20693,33 @@ function renderGraficos() {
         </div>
         <div class="jx-kpis tax-kpis">
           <div><b>${sorted.length}</b><span>Torneos</span></div>
-          <div class="tax-k-gold"><b>${titulos.length}</b><span>Títulos</span></div>
+          <div class="tax-k-gold${titulos.length ? ' tax-k-btn' : ''}" ${titulos.length ? `role="button" tabindex="0" title="Ver palmarés" onclick="_taxPalmares()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_taxPalmares()}"` : ''}><b>${titulos.length}</b><span>Títulos${titulos.length ? ' ›' : ''}</span></div>
           <div><b>${subs}</b><span>Subcampeón</span></div>
           <div><b>${ascensos}</b><span>Ascensos</span></div>
           <div><b>${T.pj}</b><span>Partidos</span></div>
           <div><b>${T.gf}:${T.gc}</b><span>Goles</span></div>
         </div>
       </section>
-      ${_mpTabs('tax', [['temp', 'Temporadas'], ['hist', 'Palmarés y evolución']], 'temp')}
-      <div ${_mpP('tax', 'temp', 'temp')}>
       <div class="tax-bar">
         <div class="jx-tabs"><button class="${view === 'temp' ? 'on' : ''}" onclick="window._grafView('temp')">Por temporada</button><button class="${view === 'tabla' ? 'on' : ''}" onclick="window._grafView('tabla')">Tabla completa</button></div>
         ${view === 'temp' ? `<div class="jxyp-years tax-years">${byYear.map(y => `<button class="${y.anio === selectedYear ? 'on' : ''}" onclick="window._grafYear(${y.anio})">${y.anio}</button>`).join('')}</div>` : ''}
       </div>
       ${view === 'temp'
-        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>
-           ${_taxTablaAnualSlot(String(selectedYear), currentData === DATA_B)}`
+        ? `<div class="tax-grid">${(yearGroup?.torneos || []).map(card).join('') || '<div class="v3-card jx-empty">Sin torneos registrados para este año.</div>'}</div>`
         : tabla}
-      </div>
-      <div ${_mpP('tax', 'hist', 'temp')}>
-      ${titulos.length ? `<div class="v3-card tax-palmares"><div class="hdx-card-h">Palmarés <small>${titulos.length} título${titulos.length > 1 ? 's' : ''}</small></div>
-        <div class="tax-trophies">${titulos.map(t => `<button onclick="window._grafYear(${t.anio}); window._grafView('temp')"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div></div>` : ''}
-      <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
-        <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
-      </div>
-      <button class="cmp-banner" onclick="window.csbCampeones && csbCampeones.open()"><span>🏆</span><span><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009 · títulos por club</small></span><i>→</i></button>
+      <section class="tax-more">
+        <div class="tax-more-h">Más de la historia</div>
+        <div class="tax-more-row">
+          ${view === 'temp' ? _taxTablaAnualSlot(String(selectedYear), currentData === DATA_B) : ''}
+          <div class="tax-ta"><button class="tax-ta-card tax-cmp-card" onclick="window.csbCampeones && csbCampeones.open()">
+            <span class="tax-ta-ic">🏆</span>
+            <span class="tax-ta-txt"><b>Campeones de AIFA</b><small>Todas las categorías y copas desde 2009</small></span>
+            <span class="tax-ta-go">Ver campeones <i>→</i></span>
+          </button></div>
+        </div>
+        <div class="v3-card tax-evol"><div class="hdx-card-h">Evolución histórica <small>posición final en cada torneo de liga · 🏆 campeón · ⬆️ ascenso</small></div>
+          <div class="tax-evol-scroll"><div style="position:relative;height:230px" id="hist-evol-canvas-wrap"><canvas id="hist-evol-canvas"></canvas></div></div></div>
+      </section>
     </div>`;
     renderEvolucionChart();
   }
@@ -22433,6 +22636,12 @@ const _CREST_SITAS    = 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/obj
 const _CREST_REGATAS  = '/escudo-regatas.webp';
 const _CREST_GALICIA  = 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/galicia-blanco-1772493842796.jpeg';
 const RIVAL_CREST_URLS = {
+  // Escudos que pasó el club (guardados en /escudos), con los nombres
+  // con los que pueden aparecer en las planillas.
+  'CARACOTXE': '/escudos/caracotxe.webp?v=1', 'CARACOTXE F.C.': '/escudos/caracotxe.webp?v=1', 'CARACOTXE FC': '/escudos/caracotxe.webp?v=1',
+  'ZONA VERDE': '/escudos/zona-verde.webp?v=1', 'CLUB ZONA VERDE': '/escudos/zona-verde.webp?v=1', 'ZONA VERDE F.C.': '/escudos/zona-verde.webp?v=1', 'ZONA VERDE FC': '/escudos/zona-verde.webp?v=1',
+  'SB5 SPORTS': '/escudos/sb5-sports.webp?v=1', 'SB5': '/escudos/sb5-sports.webp?v=1', 'SB5 ACADEMIA': '/escudos/sb5-sports.webp?v=1', 'SB5 SPORTS VILLANUEVA': '/escudos/sb5-sports.webp?v=1', 'VILLANUEVA': '/escudos/sb5-sports.webp?v=1',
+  'ZAFADOS': '/escudos/zafados.webp?v=1', 'ZAFADOS F.C.': '/escudos/zafados.webp?v=1', 'ZAFADOS FC': '/escudos/zafados.webp?v=1',
   'LA PLATA':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-univ-d-l-plata-1771156444571.png',
   'TOCALLI':       'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-academia-tocalli-1768671991345.png',
   // Rivales de Primera B (club-confirmados por URL, ver historial del chat).
@@ -22505,15 +22714,12 @@ const RIVAL_CREST_URLS = {
   'SHOLEM BLANCO':  'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/sholem-1771886781736.jpg',
   'ASTURIANO':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/team-asturiano-1768672180026.png',
   'ONCE CORAZONES': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/once-corazones-1772111715227.jpg',
-  'ZAFADOS F.C.':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/zafados-f-c-1771433831149.png',
   'EL RETIRO':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/el-retiro-1785502527998.png',
   'REPUBLICA DEL OESTE': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/rep-del-oeste-1770048498290.jpeg',
   'DEFENSORES DE HURLINGHAM': 'https://volleybox.net/media/upload/teams/big_17506958165hEwX.png',
   // Nombres SIN confirmar (nunca vi estos nombres escritos en ningún otro
   // lugar del código) — si alguno no muestra el escudo, avisame el nombre
   // exacto tal cual está en el sheet y corrijo la key.
-  'CARACOTXE':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/caracotxe-f-c-1770301992796.png',
-  'ZONA VERDE':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/club-zona-verde-f-c-1772461658830.jpg',
   'SAN FERNANDO':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/san-fernando-1772549723907.jpg',
   'VIAJANTES':      'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/viajantes-1770053529282.jpeg',
   'RUTA 28':        'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/a-c-ruta-28-f-c-a-1773440355605.png',
@@ -22522,7 +22728,6 @@ const RIVAL_CREST_URLS = {
   'ROMA':           'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/roma-f-c-b-1771551832738.png',
   'INGENIERIA':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/ingenieria-a-1770049274826.JPG',
   'SAN CARLOS':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/san-carlos-1793120295032.png',
-  'VILLANUEVA':     'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/sb5-sports-villanueva-1771957072343.jpeg',
   'BANCO NACION':   'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/banco-nacion-b-1772991368343.jpg',
   'BANCO NACION B': 'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/banco-nacion-b-1772991368343.jpg',
   'BARKOJBA':       'https://qchoexcmznexambpkdeb.supabase.co/storage/v1/object/public/team-logos/logos/barkojba-35-1775830293252.png',
@@ -25076,6 +25281,38 @@ function _taxTablaAnualSheet(year, isB) {
   document.documentElement.classList.add('tax-ta-lock');
   if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
 }
+// Palmarés de Todos los torneos: se abre al tocar "Títulos" en el encabezado
+function _taxPalmares() {
+  const ts = window._taxTitulosData || [];
+  if (!ts.length) return;
+  let ov = document.getElementById('tax-ta-sheet');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'tax-ta-sheet'; ov.className = 'tax-ta-sheet';
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-ta-close]')) _taxTablaAnualSheetClose(); });
+    document.body.appendChild(ov);
+  }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  ov.innerHTML = `<div class="tax-ta-sheet-in tax-palm-sheet" role="dialog" aria-label="Palmarés">
+    <button class="tax-ta-sheet-x" data-ta-close title="Cerrar">✕</button>
+    <span class="jx-kicker">${currentData === DATA_B ? 'Primera B' : 'Primera A'}</span>
+    <h2 class="jx-h">Palmarés</h2>
+    <p class="jxi-lead">${ts.length} título${ts.length > 1 ? 's' : ''}. Tocá uno para ver ese torneo.</p>
+    <div class="tax-trophies">${ts.map((t, i) => `<button onclick="_taxPalmGo(${i})"><span>🏆</span><b>${t.anio}</b><small>${esc(t.competencia)}</small></button>`).join('')}</div>
+  </div>`;
+  ov.classList.add('open');
+  document.documentElement.classList.add('tax-ta-lock');
+  if (!window._taxTaEsc) { window._taxTaEsc = true; document.addEventListener('keydown', e => { if (e.key === 'Escape') _taxTablaAnualSheetClose(); }); }
+}
+window._taxPalmares = _taxPalmares;
+// Tocar un título del palmarés abre directamente ese torneo
+function _taxPalmGo(i) {
+  const t = (window._taxTitulosData || [])[i];
+  _taxTablaAnualSheetClose();
+  if (!t) return;
+  try { (new Function(t.fn))(); } catch (e) { window._grafYear && window._grafYear(t.anio); }
+  window.scrollTo(0, 0);
+}
+window._taxPalmGo = _taxPalmGo;
 function _taxTablaAnualSheetClose() {
   const ov = document.getElementById('tax-ta-sheet');
   if (ov) ov.classList.remove('open');
@@ -25357,10 +25594,10 @@ if (window.__OG_BUILD__) {
 <script>window.CSB_SUPABASE = { url: 'https://fqxkabguimryhqdvocnb.supabase.co', key: 'sb_publishable_Md5PHBk4pL0sAyyuzRnUxA_6kvKLWzR' };</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 <script src="/redesign/csb-v3.js?v=20261223e" defer></script>
-<script src="/redesign/cuenta.js?v=9" defer></script>
+<script src="/redesign/cuenta.js?v=12" defer></script>
 <script src="/redesign/figura.js?v=7" defer></script>
 <script src="/redesign/prode.js?v=8" defer></script>
-<script src="/redesign/gdt.js?v=14" defer></script>
+<script src="/redesign/gdt.js?v=15" defer></script>
 <script src="/redesign/portada.js?v=8" defer></script>
 <script src="/redesign/campeones.js?v=5" defer></script>
 <script src="/redesign/wrapped.js?v=28" defer></script>

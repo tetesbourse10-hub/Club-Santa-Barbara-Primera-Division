@@ -4661,3 +4661,237 @@ html.gd-sheet-open, html.gd-sheet-open body { overflow: hidden; }
 .pd-row.gd-rrow { appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-bottom: 1px solid var(--v3-line); border-radius: 0; color: var(--v3-text); }
 .pd-row.gd-rrow.me { background: color-mix(in srgb, var(--v3-brand) 10%, transparent); }
 .pd-row.gd-rrow:hover { background: rgba(255,255,255,.04); }
+/* Perfil del jugador: número, verificado, apodo y frase dentro del encabezado */
+.pp-num-b { position: absolute; left: -6px; bottom: -4px; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #8ef0b6; color: #0d3a22; font: 900 .85rem/1 'Inter', sans-serif; border: 2px solid #0d1a12; z-index: 2; }
+.pp-verif { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #34d17b; color: #0a1a10; font: 900 .7rem/1 'Inter', sans-serif; flex: 0 0 auto; }
+.pp-apodo { font-size: .85rem; font-weight: 700; font-style: italic; color: #8ef0b6; white-space: nowrap; }
+.pp-frase { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid rgba(142, 240, 182, .5); font-size: .86rem; font-style: italic; color: rgba(226, 240, 232, .78); text-align: left; }
+.ppv3-avatar { position: relative; }
+.ppv3-avatar .pp-num-b { left: -4px; bottom: -2px; height: 28px; min-width: 30px; font-size: 1rem; }
+.ppv3-name .pp-verif { width: 22px; height: 22px; font-size: .8rem; margin-left: 10px; vertical-align: middle; transform: translateY(-4px); }
+.ppv3-hero-kicker .pp-apodo { margin-right: 8px; font-size: .9rem; }
+.ppv3-hero-txt .pp-frase { margin: 0 0 12px; max-width: 520px; }
+@media (max-width: 768px) { .ppv3-name .pp-verif { width: 18px; height: 18px; font-size: .66rem; margin-left: 6px; transform: translateY(-2px); } .ppv3-avatar .pp-num-b { height: 24px; min-width: 26px; font-size: .85rem; } }
+/* Mi perfil: invitación llamativa a completar la ficha */
+.cu-fed-cta { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin-top: 12px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(52,209,123,.18), rgba(52,209,123,.05) 60%); border: 1px solid rgba(52,209,123,.45); }
+.cu-fed-new { position: absolute; top: -9px; right: 14px; padding: 2px 9px; border-radius: 999px; background: #34d17b; color: #0a1a10; font: 900 .6rem/1.6 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.cu-fed-num { grid-row: span 2; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #8ef0b6; color: #0d3a22; font: 900 1.6rem/1 var(--v3-display, 'Barlow Condensed', sans-serif); }
+.cu-fed-tx b { display: block; font: 800 1.05rem var(--v3-display, inherit); text-transform: uppercase; letter-spacing: .02em; color: #fff; }
+.cu-fed-tx p { margin: 3px 0 0; font-size: .8rem; line-height: 1.4; color: var(--v3-muted); }
+.cu-fed-cta .cu-btn { grid-column: 2; justify-self: start; margin-top: 4px; }
+@media (max-width: 420px) { .cu-fed-cta { grid-template-columns: 1fr; } .cu-fed-num { grid-row: auto; width: 44px; height: 44px; } .cu-fed-cta .cu-btn { grid-column: 1; width: 100%; } }
+/* Perfil del jugador: nombre arriba; abajo apodo · puesto · planteles; después la frase */
+.ppv3-hero-txt .ppv3-name { margin-top: 0; }
+.ppv3-meta { margin: 0 0 10px; }
+.ppv3-meta .pp-apodo { margin-right: 0; font-size: 1rem; color: #fff; font-style: italic; }
+.ppv3-dot { font-style: normal; color: var(--v3-muted); margin: 0 2px; }
+.ppv3-hero-txt .pp-frase { margin: 0 0 12px; font-size: .95rem; }
+.ppv3-avatar .pp-num-b { left: auto; right: -6px; bottom: -4px; }
+.ppv3-avatar:has(.pp-num-b) .ppv3-avatar-c { left: -2px; right: auto; }
+/* Número de camiseta con la tipografía oficial */
+.pp-num-b, .ppv3-avatar .pp-num-b { gap: 1px; height: auto !important; min-width: 0 !important; padding: 4px 6px !important; background: #0d1a12 !important; border: 2px solid rgba(142,240,182,.45) !important; border-radius: 10px !important; }
+.pp-num-b img { display: block; height: 26px; width: auto; }
+@media (max-width: 768px) { .pp-num-b img { height: 20px; } .ppv3-avatar .pp-num-b { padding: 3px 5px !important; } }
+/* Número según el plantel: Primera A camiseta blanca, Primera B camiseta negra */
+.pp-num-b.pp-num-sqa { background: #f4f6f3 !important; border-color: #4f9a45 !important; }
+.pp-num-b.pp-num-sqb { background: #0b0d0c !important; border-color: rgba(142,240,182,.45) !important; }
+/* Perfil del jugador en el celular: foto + nombre arriba en una fila; frase y logros a lo ancho abajo */
+@media (max-width: 768px) {
+  .ppv3-hero-id { display: grid !important; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 0; align-items: center; }
+  .ppv3-hero-id > .ppv3-avatar { grid-row: 1 / span 2; width: 84px !important; height: 84px !important; font-size: 1.6rem !important; align-self: center; }
+  .ppv3-hero-txt { display: contents; }
+  .ppv3-hero-txt .ppv3-name { grid-column: 2; margin: 0 0 4px !important; font-size: 1.7rem !important; line-height: 1; align-self: end; }
+  .ppv3-hero-txt .ppv3-meta { grid-column: 2; align-self: start; margin: 0 !important; gap: 4px 6px; }
+  .ppv3-meta .pp-apodo { font-size: .9rem; }
+  .ppv3-meta .ppv3-pos { font-size: .7rem; }
+  .ppv3-meta .ppv3-sq { font-size: .58rem; padding: 2px 7px; }
+  .ppv3-hero-txt .pp-frase { grid-column: 1 / -1; margin: 14px 0 0 !important; font-size: .9rem; }
+  .ppv3-hero-txt .ppv3-logros { grid-column: 1 / -1; margin-top: 12px; }
+  .ppv3-avatar .ppv3-avatar-c { width: 22px; height: 22px; font-size: .62rem; border-width: 2px; }
+  .ppv3-avatar .pp-num-b { right: -8px; bottom: -6px; padding: 2px 4px !important; border-radius: 8px !important; }
+  .pp-num-b img { height: 16px; }
+}
+
+/* Premios por temporada (máximo goleador / asistidor del año) */
+.ppv3-logro.premio { border-color: rgba(243, 194, 79, 0.45); color: #f6d98a; background: linear-gradient(90deg, rgba(243, 194, 79, 0.14), rgba(243, 194, 79, 0.04)); }
+/* Celular: los logros entran todos en la pantalla, en dos columnas, sin correrlos de costado */
+@media (max-width: 768px) {
+  .ppv3-hero .ppv3-logros { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; overflow: visible !important; flex-wrap: wrap !important; }
+  .ppv3-hero .ppv3-logros > .ppv3-logro { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: normal; line-height: 1.2; font-size: .64rem !important; padding: 6px 9px !important; border-radius: 12px !important; text-align: left; }
+  .ppv3-hero .ppv3-logros > .ppv3-logro > span:first-child { flex-shrink: 0; font-size: .85rem; }
+}
+
+/* Número de camiseta: camisetita de Santa Bárbara en vez de fichita */
+.pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 38px !important; height: 32px !important; min-width: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; right: -4px; bottom: -2px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+.pp-tee .pp-tee-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pp-tee .pp-tee-body { fill: #f4f6f3; stroke: #2f8f3a; stroke-width: 3.5; stroke-linejoin: round; }
+.pp-tee .pp-tee-cuello, .pp-tee .pp-tee-vivo { fill: none; stroke: #2f8f3a; stroke-width: 4; stroke-linecap: round; }
+.pp-tee.pp-num-sqb .pp-tee-body { fill: #0b0d0c; stroke: #3fae4c; }
+.pp-tee.pp-num-sqb .pp-tee-cuello, .pp-tee.pp-num-sqb .pp-tee-vivo { stroke: #3fae4c; }
+.pp-tee .pp-tee-n { position: relative; display: flex; gap: 1px; align-items: center; justify-content: center; margin-top: 6px; }
+.pp-tee .pp-tee-n img { height: 15px !important; width: auto; display: block; }
+@media (max-width: 768px) {
+  .pp-num-b.pp-tee, .ppv3-avatar .pp-num-b.pp-tee { width: 30px !important; height: 26px !important; right: -4px; bottom: -2px; }
+  .pp-tee .pp-tee-n { margin-top: 5px; }
+  .pp-tee .pp-tee-n img { height: 12px !important; }
+}
+/* Camisetita: silueta lisa entallada, número a la altura del pecho */
+.pp-tee .pp-tee-body, .pp-tee.pp-num-sqb .pp-tee-body { stroke: none !important; }
+.pp-tee.pp-num-sqa .pp-tee-body { fill: #f4f6f3; }
+.pp-tee.pp-num-sqb .pp-tee-body { fill: #0b0d0c; }
+.pp-tee .pp-tee-n { position: absolute !important; left: 0; right: 0; top: 30%; margin: 0 !important; }
+.pp-num-b.pp-tee.pp-num-sqb { filter: drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+
+/* Palmarés: logros y premios en su propia tarjeta, debajo de Récord / Rivales / Historia */
+.ppv3-palm { margin-top: 12px; }
+.ppv3-palm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.ppv3-palm-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--v3-line-2, rgba(255,255,255,.1)); min-width: 0; }
+.ppv3-palm-it b { display: block; font-size: .84rem; font-weight: 800; color: #fff; line-height: 1.2; }
+.ppv3-palm-it small { display: block; font-size: .72rem; color: var(--v3-muted, #9db3a5); margin-top: 2px; line-height: 1.25; }
+.ppv3-palm-it.gold, .ppv3-palm-it.top { border-color: rgba(243,194,79,.35); background: rgba(243,194,79,.06); }
+.ppv3-palm-it.gold b, .ppv3-palm-it.top b { color: #f6d98a; }
+.ppv3-palm-ico { font-size: 1.05rem; flex-shrink: 0; }
+/* Chip del encabezado: cuántos logros tiene, lleva al Palmarés */
+.ppv3-palm-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(243,194,79,.45); background: rgba(243,194,79,.08); color: #f6d98a; font: 700 .74rem 'Inter', sans-serif; cursor: pointer; }
+.ppv3-palm-chip i { font-style: normal; opacity: .8; }
+.ppv3-palm-chip:hover { background: rgba(243,194,79,.14); }
+@media (max-width: 768px) {
+  .ppv3-palm-grid { grid-template-columns: 1fr 1fr; }
+  .ppv3-palm-it { padding: 9px 10px; gap: 8px; }
+  .ppv3-palm-it b { font-size: .76rem; } .ppv3-palm-it small { font-size: .66rem; }
+  .ppv3-hero-txt .ppv3-palm-chip { grid-column: 1 / -1; justify-self: start; margin-top: 12px; font-size: .7rem; }
+}
+
+/* ── Todos los torneos: "Más de la historia" ordenado debajo de las fichas ── */
+.tax-more { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+.tax-more-h { font-family: var(--v3-display); font-size: 1.05rem; text-transform: uppercase; letter-spacing: .02em; color: #fff; padding: 0 2px; }
+.tax-more-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.tax-more-row > .tax-ta { margin-top: 0; }
+.tax-more-row .tax-ta-card { height: 100%; }
+.tax-cmp-card .tax-ta-ic { background: rgba(243, 194, 79, 0.14); font-size: 1.25rem; }
+.tax-cmp-card .tax-ta-go { color: var(--v3-gold); }
+.tax-cmp-card:hover { border-color: rgba(243, 194, 79, 0.5) !important; }
+.tax-more .tax-evol { margin: 0; }
+/* "Títulos" del encabezado es un botón que abre el palmarés */
+.tax-kpis .tax-k-btn { cursor: pointer; }
+.tax-kpis .tax-k-btn:hover { border-color: var(--v3-gold); background: rgba(243, 194, 79, 0.14); }
+.tax-palm-sheet { width: min(760px, 100%) !important; display: flex; flex-direction: column; gap: 8px; }
+.tax-palm-sheet .tax-trophies { flex-wrap: wrap; margin-top: 8px; overflow: visible; }
+@media (max-width: 768px) {
+  .tax-more { margin-top: 18px; gap: 10px; }
+  .tax-more-row { grid-template-columns: 1fr; gap: 8px; }
+  .tax-more .tax-ta-card { padding: 12px 14px; gap: 12px; }
+  .tax-more .tax-ta-ic { width: 36px; height: 36px; }
+  .tax-more .tax-ta-txt b { font-size: 1rem; white-space: nowrap; }
+  .tax-more .tax-ta-txt small { font-size: .72rem; }
+  .tax-more .tax-ta-go em, .tax-more .tax-cmp-card .tax-ta-go { font-size: 0; }
+  .tax-more .tax-ta-go i { font-size: 1rem; }
+  .tax-palm-sheet .tax-trophies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Tabla anual en el celular: igual que en la compu, con todas las
+   columnas y deslizando de costado (el # y el equipo quedan fijos) ── */
+@media (max-width: 768px) {
+  .tax-ta-sheet { padding: 10px 8px; }
+  .tax-ta-sheet-in { padding: 16px 12px 18px; border-radius: 18px; }
+  .tax-ta-sheet .jxt-head { display: flex; flex-direction: column; gap: 12px; }
+  .tax-ta-sheet .jxt-head .jx-h { font-size: 1.7rem; padding-right: 40px; }
+  .tax-ta-sheet .jxt-head .jxi-lead { font-size: .78rem; margin: 2px 0 0; }
+  .tax-ta-sheet .jxt-head .jx-kpis { display: grid !important; grid-template-columns: 1.4fr 1fr 1fr 1fr !important; gap: 6px !important; width: 100%; }
+  .tax-ta-sheet .jxt-head .jx-kpis > * { padding: 8px 8px !important; min-width: 0; }
+  .tax-ta-sheet .jxt-head .jx-kpis b { font-size: 1.05rem !important; white-space: nowrap; }
+  .tax-ta-sheet .jxt-head .jx-kpis span, .tax-ta-sheet .jxt-head .jx-kpis em { font-size: .56rem !important; }
+  .tax-ta-sheet .jxt-wrap { overflow-x: auto; border-radius: 14px; }
+  .tax-ta-sheet .jxt-table { min-width: 820px; font-size: .8rem; }
+  .tax-ta-sheet .jxt-table .m-x { display: table-cell !important; }
+  .tax-ta-sheet .jxt-dots { display: none !important; }
+  .tax-ta-sheet .jxt-table .jxt-pos { position: sticky; left: 0; z-index: 2; width: 30px; min-width: 30px; background: #0e1d15; font-size: .95rem; }
+  .tax-ta-sheet .jxt-table .jxt-tm { position: sticky; left: 30px; z-index: 2; background: #0e1d15; box-shadow: 6px 0 8px -6px rgba(0,0,0,.6); }
+  .tax-ta-sheet .jxt-table tr.csb .jxt-pos, .tax-ta-sheet .jxt-table tr.csb .jxt-tm { background: #10301f; }
+  .tax-ta-sheet .jxt-table thead th:nth-child(1) { position: sticky; left: 0; z-index: 3; }
+  .tax-ta-sheet .jxt-table thead th:nth-child(2) { position: sticky; left: 30px; z-index: 3; }
+  .tax-ta-sheet .jxt-team b { max-width: 104px; font-size: .78rem; }
+  .tax-ta-sheet .jxt-crest { width: 22px; height: 22px; }
+  .tax-ta-sheet .jxt-pts b { font-size: 1.15rem; }
+  .tax-ta-sheet .jxt-legend { font-size: .7rem; }
+}
+@media (max-width: 768px) {
+  .tax-more .tax-evol .hdx-card-h { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .tax-ta-sheet .jxt-head > div:first-child { text-align: left; }
+  .tax-ta-sheet .jxt-head .jx-kpis > * { overflow: hidden; }
+  .tax-ta-sheet .jxt-head .jx-kpis span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+  .tax-ta-sheet .jxt-table { min-width: 0; width: max-content; table-layout: auto; }
+  .tax-ta-sheet .jxt-table td, .tax-ta-sheet .jxt-table th { padding: 9px 6px !important; }
+  .tax-ta-sheet .jxt-table .jxt-tm, .tax-ta-sheet .jxt-table thead th:nth-child(2) { width: 124px; min-width: 124px; max-width: 124px; }
+  .tax-ta-sheet .jxt-team { gap: 6px; }
+  .tax-ta-sheet .jxt-team b { max-width: 90px; }
+  .tax-ta-sheet .jxt-table .jxt-ac { min-width: 50px; }
+  .tax-ta-sheet .jxt-table .jxt-pts { width: auto; min-width: 40px; }
+  .tax-ta-sheet .jxt-table td.m-x, .tax-ta-sheet .jxt-table th.m-x { min-width: 30px; }
+  .tax-ta-sheet .jxt-copas { white-space: nowrap; min-width: 190px; text-align: left !important; }
+  .tax-ta-sheet .jxt-copas .jxt-cp { display: inline-flex; margin: 1px 2px; }
+}
+@media (max-width: 768px) {
+  .tax-ta-sheet .jxt-head { align-items: stretch !important; text-align: left; }
+  .tax-ta-sheet .jxt-head .jx-kicker { text-align: left; display: block; }
+  .tax-ta-sheet .jxt-head .jx-kpis { grid-template-columns: 1fr 1fr !important; }
+  .tax-ta-sheet .jxt-head .jx-kpis span { font-size: .6rem !important; }
+  .tax-ta-sheet-in { padding: 14px 8px 16px; }
+  .tax-ta-sheet .jxt-table thead th { font-size: .55rem !important; letter-spacing: .02em; }
+  .tax-ta-sheet .jxt-table td, .tax-ta-sheet .jxt-table th { padding: 9px 4px !important; }
+  .tax-ta-sheet .jxt-table .jxt-tm, .tax-ta-sheet .jxt-table thead th:nth-child(2) { width: 114px; min-width: 114px; max-width: 114px; }
+  .tax-ta-sheet .jxt-team b { max-width: 82px; font-size: .74rem; }
+  .tax-ta-sheet .jxt-table .jxt-ac { min-width: 46px; }
+  .tax-ta-sheet .jxt-side-pos { font-size: .92rem; }
+}
+
+/* ── Tabla anual en el celular (v2): ocupa toda la pantalla y entra entera,
+   sin deslizar: mismas columnas que en la compu salvo Goles y Copas (las
+   copas quedan como puntitos de color al lado del nombre) ── */
+@media (max-width: 768px) {
+  .tax-ta-sheet { padding: 0 !important; align-items: stretch; }
+  .tax-ta-sheet-in { width: 100% !important; min-height: 100%; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; padding: 12px 6px 28px !important; }
+  .tax-ta-sheet-x { top: 10px !important; right: 10px !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; font-size: .85rem !important; }
+  .tax-ta-sheet .jxt-head { padding: 14px 12px !important; border-radius: 16px; }
+  .tax-ta-sheet .jxt-wrap { overflow: visible !important; border-radius: 12px; }
+  .tax-ta-sheet .jxt-table { width: 100% !important; min-width: 0 !important; table-layout: fixed; font-size: .68rem; }
+  .tax-ta-sheet .jxt-table td, .tax-ta-sheet .jxt-table th { padding: 7px 2px !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(10), .tax-ta-sheet .jxt-table td:nth-child(10),
+  .tax-ta-sheet .jxt-table th:nth-child(12), .tax-ta-sheet .jxt-table td:nth-child(12) { display: none !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(1) { width: 22px; }
+  .tax-ta-sheet .jxt-table th:nth-child(2) { width: auto; min-width: 0 !important; max-width: none !important; }
+  .tax-ta-sheet .jxt-table th:nth-child(3), .tax-ta-sheet .jxt-table th:nth-child(4) { width: 34px; }
+  .tax-ta-sheet .jxt-table th:nth-child(5) { width: 28px; }
+  .tax-ta-sheet .jxt-table th:nth-child(6), .tax-ta-sheet .jxt-table th:nth-child(7),
+  .tax-ta-sheet .jxt-table th:nth-child(8), .tax-ta-sheet .jxt-table th:nth-child(9) { width: 20px; }
+  .tax-ta-sheet .jxt-table th:nth-child(11) { width: 28px; }
+  .tax-ta-sheet .jxt-table thead th { font-size: .5rem !important; letter-spacing: 0 !important; overflow: hidden; text-overflow: clip; }
+  .tax-ta-sheet .jxt-table .jxt-pos, .tax-ta-sheet .jxt-table .jxt-tm { position: static !important; box-shadow: none !important; width: auto; min-width: 0 !important; max-width: none !important; }
+  .tax-ta-sheet .jxt-table thead th:nth-child(1), .tax-ta-sheet .jxt-table thead th:nth-child(2) { position: static !important; }
+  .tax-ta-sheet .jxt-table .jxt-pos { font-size: .8rem; }
+  .tax-ta-sheet .jxt-cup { width: 18px; height: 18px; border-radius: 6px; font-size: .7rem; }
+  .tax-ta-sheet .jxt-team { gap: 4px; min-width: 0; max-width: 100%; display: flex; }
+  .tax-ta-sheet .jxt-team b { max-width: none !important; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: .66rem !important; }
+  .tax-ta-sheet .jxt-crest { width: 16px !important; height: 16px !important; }
+  .tax-ta-sheet .jxt-dots { display: inline-flex !important; gap: 2px; flex-shrink: 0; }
+  .tax-ta-sheet .jxt-dot { width: 5px; height: 5px; }
+  .tax-ta-sheet .jxt-table .jxt-ac { min-width: 0 !important; }
+  .tax-ta-sheet .jxt-side-pos { font-size: .74rem !important; }
+  .tax-ta-sheet .jxt-side-pos i { font-size: .6rem; font-style: normal; }
+  .tax-ta-sheet .jxt-side-pts { display: none; }
+  .tax-ta-sheet .jxt-pts b { font-size: .9rem !important; }
+  .tax-ta-sheet .jxt-table td.m-x, .tax-ta-sheet .jxt-table th.m-x { min-width: 0 !important; }
+  .tax-ta-sheet .jxt-df { font-size: .66rem; }
+}
+/* Buscadores en el celular a 16px: con menos, el iPhone hace zoom al tocarlos y la página queda agrandada */
+@media (max-width: 768px) {
+  input[type="search"], input[type="text"], input[type="email"], input[type="number"], input:not([type]), textarea { font-size: 16px !important; }
+}
+@media (max-width: 768px) {
+  .tax-ta-sheet .jx.jxt { padding-right: 0 !important; padding-left: 0 !important; }
+  .tax-ta-sheet .jxt-head { margin-top: 34px; }
+  .tax-ta-sheet .jxt-head .jx-h { padding-right: 0 !important; }
+}
+.rival-avatar.pl-av { background: #1a2e22; overflow: hidden; }
+.rival-avatar.pl-av img { object-fit: cover !important; padding: 0 !important; border-radius: 50%; }
+.edv-row .rival-avatar.pl-av { display: inline-flex !important; }
